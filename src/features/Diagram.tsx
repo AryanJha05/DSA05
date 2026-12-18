@@ -1,0 +1,44 @@
+import {useRef,useState} from 'react'
+import {Minus,Plus,Trash2} from 'lucide-react'
+import {type Frame,type Graph,type Edge,seq} from '../algorithms/core'
+export function GraphEditor({g,set}:{g:Graph,set:(g:Graph)=>void}){
+ const [u,U]=useState(0),[v,V]=useState(Math.min(1,g.n-1)),[w,W]=useState(1)
+ const opts=seq(g.n).map(i=><option key={i}>{i}</option>)
+ function resize(n:number){if(n<1||n>9)return;U(0);V(Math.min(n-1,1));set({...g,n,edges:g.edges.filter(([a,b])=>a<n&&b<n),target:Math.min(n-1,g.target),source:Math.min(n-1,g.source)})}
+ return <div className="stack"><div className="row wrap"><button aria-label="Delete last node" onClick={()=>resize(g.n-1)} disabled={g.n===1}><Minus/></button>{g.n} nodes<button aria-label="Add node" onClick={()=>resize(g.n+1)} disabled={g.n===9}><Plus/></button>
+ <label><input type="checkbox" checked={g.directed} onChange={()=>set({...g,directed:!g.directed})}/> Directed</label></div>
+ <div className="row"><label>Source <select value={g.source} onChange={e=>set({...g,source:+e.target.value})}>{opts}</select></label><label>Destination <select value={g.target} onChange={e=>set({...g,target:+e.target.value})}>{opts}</select></label></div>
+ <div className="edgelist">{g.edges.map(([a,b,x],i)=><div className="row" key={i}>{a} {g.directed?'→':'—'} {b}<input type="number" aria-label={'Weight '+a+' to '+b} value={x} min={-99} max={99} onChange={e=>set({...g,edges:g.edges.map((r,j)=>j===i?[a,b,+e.target.value]:r)})}/><button aria-label="Remove edge" onClick={()=>set({...g,edges:g.edges.filter((_,j)=>j!==i)})}><Trash2/></button></div>)}</div>
+ <div className="row wrap"><select aria-label="From" value={u} onChange={e=>U(+e.target.value)}>{opts}</select> → <select aria-label="To" value={v} onChange={e=>V(+e.target.value)}>{opts}</select>
+ <input type="number" aria-label="New weight" value={w} onChange={e=>W(+e.target.value)}/><button disabled={u===v} onClick={()=>set({...g,edges:[...g.edges,[u,v,w]]})}>Add edge</button></div><small>Drag a vertex on the canvas or use its arrow keys. Remove the last node to drop its incident edges.</small></div>
+}
+type XY=[number,number]
+function Network({f,g}:{f:Frame,g?:Graph}){
+ const svg=useRef<SVGSVGElement>(null),drag=useRef(-1)
+ const [pos,set]=useState<Record<number,XY>>({})
+ const depth=f.values.map(()=>0)
+ for(const [u,v] of f.edges)depth[v]=depth[u]+1
+ const coords=f.values.map((_,i):XY=>{
+ if(!f.tree){const theta=Math.PI*2*i/f.values.length-Math.PI/2;return pos[i]||[280+192*Math.cos(theta),155+123*Math.sin(theta)]}
+ const level=depth[i],row=seq(depth.length).filter(j=>depth[j]===level)
+ return [560*(row.indexOf(i)+1)/(row.length+1),28+level*252/Math.max(1,...depth)]
+ })
+ function move(i:number,x:number,y:number){set(p=>({...p,[i]:[Math.min(536,Math.max(24,x)),Math.min(286,Math.max(24,y))]}))}
+ return <svg ref={svg} viewBox="0 0 560 310" className="network" aria-label={f.tree?'Tree structure':'Graph. Move nodes with arrow keys.'} onPointerMove={e=>{if(drag.current>=0){const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.current!.getScreenCTM()!.inverse());move(drag.current,p.x,p.y)}}} onPointerUp={()=>drag.current=-1} onPointerCancel={()=>drag.current=-1}>
+ <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="var(--muted)"/></marker></defs>
+ {f.edges.map(([a,b,w],i)=>{const [x,y]=coords[a],[u,v]=coords[b],l=Math.hypot(u-x,v-y)||1,dx=(u-x)/l,dy=(v-y)/l,chosen=f.selected.some(([j,k]:Edge)=>j===a&&k===b||j===b&&k===a)
+ const offset=g?.directed&&f.edges.some(([p,q])=>p===b&&q===a)?9:0
+ return <g key={i} transform={`translate(${-dy*offset} ${dx*offset})`}><line x1={x} y1={y} x2={u-dx*21} y2={v-dy*21} stroke={chosen?'var(--good)':'var(--muted)'} strokeWidth={chosen?4:1.6} markerEnd={g?.directed?'url(#arr)':undefined}/>{!f.tree&&<text x={(x+u)/2} y={(y+v)/2+5} paintOrder="stroke" stroke="var(--surface)" strokeWidth={6}>{w}</text>}</g>})}
+ {coords.map(([x,y],i)=><g key={i} transform={`translate(${x} ${y})`} tabIndex={g?0:undefined} aria-label={'Node '+f.values[i]} onKeyDown={e=>{if(g&&e.key.startsWith('Arrow')){e.preventDefault();move(i,x+(e.key==='ArrowLeft'?-8:e.key==='ArrowRight'?8:0),y+(e.key==='ArrowUp'?-8:e.key==='ArrowDown'?8:0))}}} onPointerDown={e=>{if(g){drag.current=i;e.currentTarget.setPointerCapture(e.pointerId)}}}><circle r={19} fill="var(--panel)" stroke={f.active.includes(i)?'var(--gold)':f.done.includes(i)?'var(--good)':'var(--bar)'} strokeWidth={f.active.includes(i)?5:2}/><text y={5}>{f.values[i]}</text></g>)}</svg>
+}
+export function Diagram({f,sort,list,g}:{f:Frame,sort:boolean,list:boolean,g?:Graph}){
+ const state=(i:number)=>f.active.includes(i)?'hot':f.done.includes(i)?'settled':''
+ const nums=f.values.map(Number),min=Math.min(0,...nums),range=Math.max(...nums)-min||1
+ return <div className={'stage '+(sort?'sortstage':'')}>
+ {sort?<div className="bars">{f.values.map((v,i)=><div key={i} className={'bar '+state(i)}><span style={{height:(6+85*(Number(v)-min)/range)+'%'}}><b>{v}</b></span><small>{i}</small></div>)}</div>:<>
+ {(f.tree||g)?<Network f={f} g={g}/>:!!f.values.length&&<div className="cells">{f.values.map((v,i)=><div key={i} className={state(i)}><b>{v}</b><small>{i}</small>{list&&i<f.values.length-1&&<i>→</i>}</div>)}</div>}
+ {f.grid.length>0&&<div className="tablewrap"><table className="matrix"><tbody>{f.grid.map((row,i)=><tr key={i}>{row.map((x,j)=><td key={j} className={i===f.v.row&&j===f.v.col?'hot':''}>{x===Infinity?'∞':x}</td>)}</tr>)}</tbody></table></div>}
+ {f.calls.length>0&&<div className="row wrap calls"><small>Call stack</small>{f.calls.map((v,i)=><code key={i}>{v}</code>)}</div>}
+ </>}
+ </div>
+}
