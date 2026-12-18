@@ -16,6 +16,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+      - run: python3 scripts/check_examples.py
       - run: npm run validate
       - run: npm run build
       - run: npx playwright install --with-deps chromium

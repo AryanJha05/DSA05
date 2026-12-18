@@ -1,0 +1,233 @@
+{
+  "insert": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int[] solve(int[] a, int k, int x) {\n        int n = a.length;\n        int[] b = new int[(n + 1)];\n        for (int i = 0; i < k; i++) {\n            b[i] = a[i];\n        }\n        b[k] = x;\n        for (int i = k; i < n; i++) {\n            b[(i + 1)] = a[i];\n        }\n        return b;\n    }\n}",
+      "def solve(a, k, x):\n    n = len(a)\n    b = [0] * (n + 1)\n    for i in range(k):\n        b[i] = a[i]\n    b[k] = x\n    for i in range(k, n):\n        b[i + 1] = a[i]\n    return b",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> solve(vector<int>& a, int k, int x) {\n    int n = int(a.size());\n    vector<int> b = vector<int>((n + 1));\n    for (int i = 0; i < k; i++) {\n        b[i] = a[i];\n    }\n    b[k] = x;\n    for (int i = k; i < n; i++) {\n        b[(i + 1)] = a[i];\n    }\n    return b;\n}",
+      "function solve([a, k, x]) {\n    let n = a.length;\n    let b = Array((n + 1)).fill(0);\n    for (let i = 0; i < k; i++) {\n        b[i] = a[i];\n    }\n    b[k] = x;\n    for (let i = k; i < n; i++) {\n        b[(i + 1)] = a[i];\n    }\n    return b;\n}"
+    ],
+    "input": "[[4,2,7,1],1,6]",
+    "expected": "[4,6,2,7,1]",
+    "note": "Copying variant with O(n) extra space. Use a valid zero-based index."
+  },
+  "delete": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int[] solve(int[] a, int k) {\n        int n = a.length;\n        int[] b = new int[(n - 1)];\n        for (int i = 0; i < k; i++) {\n            b[i] = a[i];\n        }\n        for (int i = (k + 1); i < n; i++) {\n            b[(i - 1)] = a[i];\n        }\n        return b;\n    }\n}",
+      "def solve(a, k):\n    n = len(a)\n    b = [0] * (n - 1)\n    for i in range(k):\n        b[i] = a[i]\n    for i in range(k + 1, n):\n        b[i - 1] = a[i]\n    return b",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> solve(vector<int>& a, int k) {\n    int n = int(a.size());\n    vector<int> b = vector<int>((n - 1));\n    for (int i = 0; i < k; i++) {\n        b[i] = a[i];\n    }\n    for (int i = (k + 1); i < n; i++) {\n        b[(i - 1)] = a[i];\n    }\n    return b;\n}",
+      "function solve([a, k]) {\n    let n = a.length;\n    let b = Array((n - 1)).fill(0);\n    for (let i = 0; i < k; i++) {\n        b[i] = a[i];\n    }\n    for (let i = (k + 1); i < n; i++) {\n        b[(i - 1)] = a[i];\n    }\n    return b;\n}"
+    ],
+    "input": "[[4,2,7,1],1]",
+    "expected": "[4,7,1]",
+    "note": "Copying variant with O(n) extra space. Use a valid zero-based index."
+  },
+  "rotate": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static void flip(int[] a, int l, int r) {\n        while (l < r) {\n            int temp = a[l];\n            a[l] = a[r];\n            a[r] = temp;\n            l = (l + 1);\n            r = (r - 1);\n        }\n    }\n\n    static int[] solve(int[] a, int k) {\n        int n = a.length;\n        if (n == 0) {\n            return a;\n        }\n        k = (((k % n) + n) % n);\n        flip(a, 0, (n - 1));\n        flip(a, 0, (k - 1));\n        flip(a, k, (n - 1));\n        return a;\n    }\n}",
+      "def flip(a, l, r):\n    while l < r:\n        temp = a[l]\n        a[l] = a[r]\n        a[r] = temp\n        l = l + 1\n        r = r - 1\n\ndef solve(a, k):\n    n = len(a)\n    if n == 0:\n        return a\n    k = (k % n + n) % n\n    flip(a, 0, n - 1)\n    flip(a, 0, k - 1)\n    flip(a, k, n - 1)\n    return a",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid flip(vector<int>& a, int l, int r) {\n    while (l < r) {\n        int temp = a[l];\n        a[l] = a[r];\n        a[r] = temp;\n        l = (l + 1);\n        r = (r - 1);\n    }\n}\n\nvector<int> solve(vector<int>& a, int k) {\n    int n = int(a.size());\n    if (n == 0) {\n        return a;\n    }\n    k = (((k % n) + n) % n);\n    flip(a, 0, (n - 1));\n    flip(a, 0, (k - 1));\n    flip(a, k, (n - 1));\n    return a;\n}",
+      "function flip(a, l, r) {\n    while (l < r) {\n        let temp = a[l];\n        a[l] = a[r];\n        a[r] = temp;\n        l = (l + 1);\n        r = (r - 1);\n    }\n}\n\nfunction solve([a, k]) {\n    let n = a.length;\n    if (n == 0) {\n        return a;\n    }\n    k = (((k % n) + n) % n);\n    flip(a, 0, (n - 1));\n    flip(a, 0, (k - 1));\n    flip(a, k, (n - 1));\n    return a;\n}"
+    ],
+    "input": "[[4,2,7,1],2]",
+    "expected": "[7,1,4,2]",
+    "note": ""
+  },
+  "recBinary": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int search(int[] a, int x, int l, int h) {\n        if (l > h) {\n            return -1;\n        }\n        int mid = (l + ((h - l) / 2));\n        if (a[mid] == x) {\n            return mid;\n        }\n        if (a[mid] < x) {\n            return search(a, x, (mid + 1), h);\n        }\n        return search(a, x, l, (mid - 1));\n    }\n\n    static int solve(int[] a, int x) {\n        return search(a, x, 0, (a.length - 1));\n    }\n}",
+      "def search(a, x, l, h):\n    if l > h:\n        return -1\n    mid = l + (h - l) // 2\n    if a[mid] == x:\n        return mid\n    if a[mid] < x:\n        return search(a, x, mid + 1, h)\n    return search(a, x, l, mid - 1)\n\ndef solve(a, x):\n    return search(a, x, 0, len(a) - 1)",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nint search(vector<int>& a, int x, int l, int h) {\n    if (l > h) {\n        return -1;\n    }\n    int mid = (l + ((h - l) / 2));\n    if (a[mid] == x) {\n        return mid;\n    }\n    if (a[mid] < x) {\n        return search(a, x, (mid + 1), h);\n    }\n    return search(a, x, l, (mid - 1));\n}\n\nint solve(vector<int>& a, int x) {\n    return search(a, x, 0, (int(a.size()) - 1));\n}",
+      "function search(a, x, l, h) {\n    if (l > h) {\n        return -1;\n    }\n    let mid = (l + Math.floor((h - l) / 2));\n    if (a[mid] == x) {\n        return mid;\n    }\n    if (a[mid] < x) {\n        return search(a, x, (mid + 1), h);\n    }\n    return search(a, x, l, (mid - 1));\n}\n\nfunction solve([a, x]) {\n    return search(a, x, 0, (a.length - 1));\n}"
+    ],
+    "input": "[[1,2,4,8],4]",
+    "expected": "2",
+    "note": ""
+  },
+  "merge": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static void divide(int[] a, int l, int r) {\n        if ((r - l) < 2) {\n            return;\n        }\n        int m = ((l + r) / 2);\n        divide(a, l, m);\n        divide(a, m, r);\n        int[] b = new int[(r - l)];\n        int i = l;\n        int j = m;\n        for (int p = 0; p < (r - l); p++) {\n            if ((j == r || (i < m && a[i] <= a[j]))) {\n                b[p] = a[i];\n                i = (i + 1);\n            } else {\n                b[p] = a[j];\n                j = (j + 1);\n            }\n        }\n        for (int p = 0; p < (r - l); p++) {\n            a[(l + p)] = b[p];\n        }\n    }\n\n    static int[] solve(int[] a) {\n        divide(a, 0, a.length);\n        return a;\n    }\n}",
+      "def divide(a, l, r):\n    if r - l < 2:\n        return\n    m = (l + r) // 2\n    divide(a, l, m)\n    divide(a, m, r)\n    b = [0] * (r - l)\n    i = l\n    j = m\n    for p in range(r - l):\n        if j == r or (i < m and a[i] <= a[j]):\n            b[p] = a[i]\n            i = i + 1\n        else:\n            b[p] = a[j]\n            j = j + 1\n    for p in range(r - l):\n        a[l + p] = b[p]\n\ndef solve(a):\n    divide(a, 0, len(a))\n    return a",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid divide(vector<int>& a, int l, int r) {\n    if ((r - l) < 2) {\n        return;\n    }\n    int m = ((l + r) / 2);\n    divide(a, l, m);\n    divide(a, m, r);\n    vector<int> b = vector<int>((r - l));\n    int i = l;\n    int j = m;\n    for (int p = 0; p < (r - l); p++) {\n        if ((j == r || (i < m && a[i] <= a[j]))) {\n            b[p] = a[i];\n            i = (i + 1);\n        } else {\n            b[p] = a[j];\n            j = (j + 1);\n        }\n    }\n    for (int p = 0; p < (r - l); p++) {\n        a[(l + p)] = b[p];\n    }\n}\n\nvector<int> solve(vector<int>& a) {\n    divide(a, 0, int(a.size()));\n    return a;\n}",
+      "function divide(a, l, r) {\n    if ((r - l) < 2) {\n        return;\n    }\n    let m = Math.floor((l + r) / 2);\n    divide(a, l, m);\n    divide(a, m, r);\n    let b = Array((r - l)).fill(0);\n    let i = l;\n    let j = m;\n    for (let p = 0; p < (r - l); p++) {\n        if ((j == r || (i < m && a[i] <= a[j]))) {\n            b[p] = a[i];\n            i = (i + 1);\n        } else {\n            b[p] = a[j];\n            j = (j + 1);\n        }\n    }\n    for (let p = 0; p < (r - l); p++) {\n        a[(l + p)] = b[p];\n    }\n}\n\nfunction solve(a) {\n    divide(a, 0, a.length);\n    return a;\n}"
+    ],
+    "input": "[4,2,7,1]",
+    "expected": "[1,2,4,7]",
+    "note": ""
+  },
+  "quick": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static void sortRange(int[] a, int l, int r) {\n        if (l >= r) {\n            return;\n        }\n        int m = l;\n        for (int i = l; i < (r + 1); i++) {\n            if (a[i] <= a[r]) {\n                int temp = a[i];\n                a[i] = a[m];\n                a[m] = temp;\n                m = (m + 1);\n            }\n        }\n        sortRange(a, l, (m - 2));\n        sortRange(a, m, r);\n    }\n\n    static int[] solve(int[] a) {\n        sortRange(a, 0, (a.length - 1));\n        return a;\n    }\n}",
+      "def sortRange(a, l, r):\n    if l >= r:\n        return\n    m = l\n    for i in range(l, r + 1):\n        if a[i] <= a[r]:\n            temp = a[i]\n            a[i] = a[m]\n            a[m] = temp\n            m = m + 1\n    sortRange(a, l, m - 2)\n    sortRange(a, m, r)\n\ndef solve(a):\n    sortRange(a, 0, len(a) - 1)\n    return a",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid sortRange(vector<int>& a, int l, int r) {\n    if (l >= r) {\n        return;\n    }\n    int m = l;\n    for (int i = l; i < (r + 1); i++) {\n        if (a[i] <= a[r]) {\n            int temp = a[i];\n            a[i] = a[m];\n            a[m] = temp;\n            m = (m + 1);\n        }\n    }\n    sortRange(a, l, (m - 2));\n    sortRange(a, m, r);\n}\n\nvector<int> solve(vector<int>& a) {\n    sortRange(a, 0, (int(a.size()) - 1));\n    return a;\n}",
+      "function sortRange(a, l, r) {\n    if (l >= r) {\n        return;\n    }\n    let m = l;\n    for (let i = l; i < (r + 1); i++) {\n        if (a[i] <= a[r]) {\n            let temp = a[i];\n            a[i] = a[m];\n            a[m] = temp;\n            m = (m + 1);\n        }\n    }\n    sortRange(a, l, (m - 2));\n    sortRange(a, m, r);\n}\n\nfunction solve(a) {\n    sortRange(a, 0, (a.length - 1));\n    return a;\n}"
+    ],
+    "input": "[4,2,7,1]",
+    "expected": "[1,2,4,7]",
+    "note": ""
+  },
+  "count": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int[] solve(int[] a) {\n        if (a.length == 0) {\n            return a;\n        }\n        int low = a[0];\n        int high = a[0];\n        for (int i = 0; i < a.length; i++) {\n            low = Math.min(low, a[i]);\n            high = Math.max(high, a[i]);\n        }\n        int[] counts = new int[((high - low) + 1)];\n        for (int i = 0; i < a.length; i++) {\n            int x = (a[i] - low);\n            counts[x] = (counts[x] + 1);\n        }\n        int j = 0;\n        for (int x = 0; x < counts.length; x++) {\n            for (int k = 0; k < counts[x]; k++) {\n                a[j] = (x + low);\n                j = (j + 1);\n            }\n        }\n        return a;\n    }\n}",
+      "def solve(a):\n    if len(a) == 0:\n        return a\n    low = a[0]\n    high = a[0]\n    for i in range(len(a)):\n        low = min(low, a[i])\n        high = max(high, a[i])\n    counts = [0] * (high - low + 1)\n    for i in range(len(a)):\n        x = a[i] - low\n        counts[x] = counts[x] + 1\n    j = 0\n    for x in range(len(counts)):\n        for k in range(counts[x]):\n            a[j] = x + low\n            j = j + 1\n    return a",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> solve(vector<int>& a) {\n    if (int(a.size()) == 0) {\n        return a;\n    }\n    int low = a[0];\n    int high = a[0];\n    for (int i = 0; i < int(a.size()); i++) {\n        low = min(low, a[i]);\n        high = max(high, a[i]);\n    }\n    vector<int> counts = vector<int>(((high - low) + 1));\n    for (int i = 0; i < int(a.size()); i++) {\n        int x = (a[i] - low);\n        counts[x] = (counts[x] + 1);\n    }\n    int j = 0;\n    for (int x = 0; x < int(counts.size()); x++) {\n        for (int k = 0; k < counts[x]; k++) {\n            a[j] = (x + low);\n            j = (j + 1);\n        }\n    }\n    return a;\n}",
+      "function solve(a) {\n    if (a.length == 0) {\n        return a;\n    }\n    let low = a[0];\n    let high = a[0];\n    for (let i = 0; i < a.length; i++) {\n        low = Math.min(low, a[i]);\n        high = Math.max(high, a[i]);\n    }\n    let counts = Array(((high - low) + 1)).fill(0);\n    for (let i = 0; i < a.length; i++) {\n        let x = (a[i] - low);\n        counts[x] = (counts[x] + 1);\n    }\n    let j = 0;\n    for (let x = 0; x < counts.length; x++) {\n        for (let k = 0; k < counts[x]; k++) {\n            a[j] = (x + low);\n            j = (j + 1);\n        }\n    }\n    return a;\n}"
+    ],
+    "input": "[4,2,7,1]",
+    "expected": "[1,2,4,7]",
+    "note": "Use a small key range."
+  },
+  "radix": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int[] solve(int[] a) {\n        int high = 0;\n        for (int i = 0; i < a.length; i++) {\n            high = Math.max(a[i], high);\n        }\n        int place = 1;\n        while (place <= high) {\n            int[] count = new int[10];\n            int[] b = new int[a.length];\n            for (int i = 0; i < a.length; i++) {\n                int d = ((a[i] / place) % 10);\n                count[d] = (count[d] + 1);\n            }\n            for (int d = 1; d < 10; d++) {\n                count[d] = (count[d] + count[(d - 1)]);\n            }\n            for (int j = (a.length - 1); j > -1; j--) {\n                int digit = ((a[j] / place) % 10);\n                count[digit] = (count[digit] - 1);\n                b[count[digit]] = a[j];\n            }\n            for (int j = 0; j < a.length; j++) {\n                a[j] = b[j];\n            }\n            place = (place * 10);\n        }\n        return a;\n    }\n}",
+      "def solve(a):\n    high = 0\n    for i in range(len(a)):\n        high = max(a[i], high)\n    place = 1\n    while place <= high:\n        count = [0] * 10\n        b = [0] * len(a)\n        for i in range(len(a)):\n            d = a[i] // place % 10\n            count[d] = count[d] + 1\n        for d in range(1, 10):\n            count[d] = count[d] + count[d - 1]\n        for j in range(len(a) - 1, -1, -1):\n            digit = a[j] // place % 10\n            count[digit] = count[digit] - 1\n            b[count[digit]] = a[j]\n        for j in range(len(a)):\n            a[j] = b[j]\n        place = place * 10\n    return a",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> solve(vector<int>& a) {\n    int high = 0;\n    for (int i = 0; i < int(a.size()); i++) {\n        high = max(a[i], high);\n    }\n    int place = 1;\n    while (place <= high) {\n        vector<int> count = vector<int>(10);\n        vector<int> b = vector<int>(int(a.size()));\n        for (int i = 0; i < int(a.size()); i++) {\n            int d = ((a[i] / place) % 10);\n            count[d] = (count[d] + 1);\n        }\n        for (int d = 1; d < 10; d++) {\n            count[d] = (count[d] + count[(d - 1)]);\n        }\n        for (int j = (int(a.size()) - 1); j > -1; j--) {\n            int digit = ((a[j] / place) % 10);\n            count[digit] = (count[digit] - 1);\n            b[count[digit]] = a[j];\n        }\n        for (int j = 0; j < int(a.size()); j++) {\n            a[j] = b[j];\n        }\n        place = (place * 10);\n    }\n    return a;\n}",
+      "function solve(a) {\n    let high = 0;\n    for (let i = 0; i < a.length; i++) {\n        high = Math.max(a[i], high);\n    }\n    let place = 1;\n    while (place <= high) {\n        let count = Array(10).fill(0);\n        let b = Array(a.length).fill(0);\n        for (let i = 0; i < a.length; i++) {\n            let d = (Math.floor(a[i] / place) % 10);\n            count[d] = (count[d] + 1);\n        }\n        for (let d = 1; d < 10; d++) {\n            count[d] = (count[d] + count[(d - 1)]);\n        }\n        for (let j = (a.length - 1); j > -1; j--) {\n            let digit = (Math.floor(a[j] / place) % 10);\n            count[digit] = (count[digit] - 1);\n            b[count[digit]] = a[j];\n        }\n        for (let j = 0; j < a.length; j++) {\n            a[j] = b[j];\n        }\n        place = (place * 10);\n    }\n    return a;\n}"
+    ],
+    "input": "[12,4,70,3]",
+    "expected": "[3,4,12,70]",
+    "note": "This variant assumes nonnegative keys below 100 million."
+  },
+  "heap": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static void sift(int[] a, int i, int n) {\n        while (((2 * i) + 1) < n) {\n            int child = ((2 * i) + 1);\n            if (((child + 1) < n && a[(child + 1)] > a[child])) {\n                child = (child + 1);\n            }\n            if (a[i] >= a[child]) {\n                break;\n            }\n            int temp = a[i];\n            a[i] = a[child];\n            a[child] = temp;\n            i = child;\n        }\n    }\n\n    static int[] solve(int[] a) {\n        int n = a.length;\n        for (int i = ((n / 2) - 1); i > -1; i--) {\n            sift(a, i, n);\n        }\n        for (int end = (n - 1); end > 0; end--) {\n            int temp = a[0];\n            a[0] = a[end];\n            a[end] = temp;\n            sift(a, 0, end);\n        }\n        return a;\n    }\n}",
+      "def sift(a, i, n):\n    while 2 * i + 1 < n:\n        child = 2 * i + 1\n        if child + 1 < n and a[child + 1] > a[child]:\n            child = child + 1\n        if a[i] >= a[child]:\n            break\n        temp = a[i]\n        a[i] = a[child]\n        a[child] = temp\n        i = child\n\ndef solve(a):\n    n = len(a)\n    for i in range(n // 2 - 1, -1, -1):\n        sift(a, i, n)\n    for end in range(n - 1, 0, -1):\n        temp = a[0]\n        a[0] = a[end]\n        a[end] = temp\n        sift(a, 0, end)\n    return a",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid sift(vector<int>& a, int i, int n) {\n    while (((2 * i) + 1) < n) {\n        int child = ((2 * i) + 1);\n        if (((child + 1) < n && a[(child + 1)] > a[child])) {\n            child = (child + 1);\n        }\n        if (a[i] >= a[child]) {\n            break;\n        }\n        int temp = a[i];\n        a[i] = a[child];\n        a[child] = temp;\n        i = child;\n    }\n}\n\nvector<int> solve(vector<int>& a) {\n    int n = int(a.size());\n    for (int i = ((n / 2) - 1); i > -1; i--) {\n        sift(a, i, n);\n    }\n    for (int end = (n - 1); end > 0; end--) {\n        int temp = a[0];\n        a[0] = a[end];\n        a[end] = temp;\n        sift(a, 0, end);\n    }\n    return a;\n}",
+      "function sift(a, i, n) {\n    while (((2 * i) + 1) < n) {\n        let child = ((2 * i) + 1);\n        if (((child + 1) < n && a[(child + 1)] > a[child])) {\n            child = (child + 1);\n        }\n        if (a[i] >= a[child]) {\n            break;\n        }\n        let temp = a[i];\n        a[i] = a[child];\n        a[child] = temp;\n        i = child;\n    }\n}\n\nfunction solve(a) {\n    let n = a.length;\n    for (let i = (Math.floor(n / 2) - 1); i > -1; i--) {\n        sift(a, i, n);\n    }\n    for (let end = (n - 1); end > 0; end--) {\n        let temp = a[0];\n        a[0] = a[end];\n        a[end] = temp;\n        sift(a, 0, end);\n    }\n    return a;\n}"
+    ],
+    "input": "[4,2,7,1]",
+    "expected": "[1,2,4,7]",
+    "note": ""
+  },
+  "heapify": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static void sift(int[] a, int i, int n) {\n        while (((2 * i) + 1) < n) {\n            int child = ((2 * i) + 1);\n            if (((child + 1) < n && a[(child + 1)] < a[child])) {\n                child = (child + 1);\n            }\n            if (a[i] <= a[child]) {\n                break;\n            }\n            int temp = a[i];\n            a[i] = a[child];\n            a[child] = temp;\n            i = child;\n        }\n    }\n\n    static int[] solve(int[] a) {\n        int n = a.length;\n        for (int i = ((n / 2) - 1); i > -1; i--) {\n            sift(a, i, n);\n        }\n        return a;\n    }\n}",
+      "def sift(a, i, n):\n    while 2 * i + 1 < n:\n        child = 2 * i + 1\n        if child + 1 < n and a[child + 1] < a[child]:\n            child = child + 1\n        if a[i] <= a[child]:\n            break\n        temp = a[i]\n        a[i] = a[child]\n        a[child] = temp\n        i = child\n\ndef solve(a):\n    n = len(a)\n    for i in range(n // 2 - 1, -1, -1):\n        sift(a, i, n)\n    return a",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid sift(vector<int>& a, int i, int n) {\n    while (((2 * i) + 1) < n) {\n        int child = ((2 * i) + 1);\n        if (((child + 1) < n && a[(child + 1)] < a[child])) {\n            child = (child + 1);\n        }\n        if (a[i] <= a[child]) {\n            break;\n        }\n        int temp = a[i];\n        a[i] = a[child];\n        a[child] = temp;\n        i = child;\n    }\n}\n\nvector<int> solve(vector<int>& a) {\n    int n = int(a.size());\n    for (int i = ((n / 2) - 1); i > -1; i--) {\n        sift(a, i, n);\n    }\n    return a;\n}",
+      "function sift(a, i, n) {\n    while (((2 * i) + 1) < n) {\n        let child = ((2 * i) + 1);\n        if (((child + 1) < n && a[(child + 1)] < a[child])) {\n            child = (child + 1);\n        }\n        if (a[i] <= a[child]) {\n            break;\n        }\n        let temp = a[i];\n        a[i] = a[child];\n        a[child] = temp;\n        i = child;\n    }\n}\n\nfunction solve(a) {\n    let n = a.length;\n    for (let i = (Math.floor(n / 2) - 1); i > -1; i--) {\n        sift(a, i, n);\n    }\n    return a;\n}"
+    ],
+    "input": "[4,2,7,1]",
+    "expected": "[1,2,7,4]",
+    "note": ""
+  },
+  "heapDel": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static void sift(int[] a, int i, int n) {\n        while (((2 * i) + 1) < n) {\n            int child = ((2 * i) + 1);\n            if (((child + 1) < n && a[(child + 1)] < a[child])) {\n                child = (child + 1);\n            }\n            if (a[i] <= a[child]) {\n                break;\n            }\n            int temp = a[i];\n            a[i] = a[child];\n            a[child] = temp;\n            i = child;\n        }\n    }\n\n    static int[] solve(int[] a) {\n        int n = a.length;\n        for (int i = ((n / 2) - 1); i > -1; i--) {\n            sift(a, i, n);\n        }\n        if (n == 0) {\n            return a;\n        }\n        a[0] = a[(n - 1)];\n        sift(a, 0, (n - 1));\n        int[] b = new int[(n - 1)];\n        for (int j = 0; j < (n - 1); j++) {\n            b[j] = a[j];\n        }\n        return b;\n    }\n}",
+      "def sift(a, i, n):\n    while 2 * i + 1 < n:\n        child = 2 * i + 1\n        if child + 1 < n and a[child + 1] < a[child]:\n            child = child + 1\n        if a[i] <= a[child]:\n            break\n        temp = a[i]\n        a[i] = a[child]\n        a[child] = temp\n        i = child\n\ndef solve(a):\n    n = len(a)\n    for i in range(n // 2 - 1, -1, -1):\n        sift(a, i, n)\n    if n == 0:\n        return a\n    a[0] = a[n - 1]\n    sift(a, 0, n - 1)\n    b = [0] * (n - 1)\n    for j in range(n - 1):\n        b[j] = a[j]\n    return b",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nvoid sift(vector<int>& a, int i, int n) {\n    while (((2 * i) + 1) < n) {\n        int child = ((2 * i) + 1);\n        if (((child + 1) < n && a[(child + 1)] < a[child])) {\n            child = (child + 1);\n        }\n        if (a[i] <= a[child]) {\n            break;\n        }\n        int temp = a[i];\n        a[i] = a[child];\n        a[child] = temp;\n        i = child;\n    }\n}\n\nvector<int> solve(vector<int>& a) {\n    int n = int(a.size());\n    for (int i = ((n / 2) - 1); i > -1; i--) {\n        sift(a, i, n);\n    }\n    if (n == 0) {\n        return a;\n    }\n    a[0] = a[(n - 1)];\n    sift(a, 0, (n - 1));\n    vector<int> b = vector<int>((n - 1));\n    for (int j = 0; j < (n - 1); j++) {\n        b[j] = a[j];\n    }\n    return b;\n}",
+      "function sift(a, i, n) {\n    while (((2 * i) + 1) < n) {\n        let child = ((2 * i) + 1);\n        if (((child + 1) < n && a[(child + 1)] < a[child])) {\n            child = (child + 1);\n        }\n        if (a[i] <= a[child]) {\n            break;\n        }\n        let temp = a[i];\n        a[i] = a[child];\n        a[child] = temp;\n        i = child;\n    }\n}\n\nfunction solve(a) {\n    let n = a.length;\n    for (let i = (Math.floor(n / 2) - 1); i > -1; i--) {\n        sift(a, i, n);\n    }\n    if (n == 0) {\n        return a;\n    }\n    a[0] = a[(n - 1)];\n    sift(a, 0, (n - 1));\n    let b = Array((n - 1)).fill(0);\n    for (let j = 0; j < (n - 1); j++) {\n        b[j] = a[j];\n    }\n    return b;\n}"
+    ],
+    "input": "[4,2,7,1]",
+    "expected": "[2,4,7]",
+    "note": "Heap deletion copies the active prefix into the returned array."
+  },
+  "heapAdd": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int[] solve(int[] a) {\n        for (int i = 1; i < a.length; i++) {\n            int j = i;\n            while (j > 0) {\n                int p = ((j - 1) / 2);\n                if (a[p] <= a[j]) {\n                    break;\n                }\n                int x = a[p];\n                a[p] = a[j];\n                a[j] = x;\n                j = p;\n            }\n        }\n        return a;\n    }\n}",
+      "def solve(a):\n    for i in range(1, len(a)):\n        j = i\n        while j > 0:\n            p = (j - 1) // 2\n            if a[p] <= a[j]:\n                break\n            x = a[p]\n            a[p] = a[j]\n            a[j] = x\n            j = p\n    return a",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nvector<int> solve(vector<int>& a) {\n    for (int i = 1; i < int(a.size()); i++) {\n        int j = i;\n        while (j > 0) {\n            int p = ((j - 1) / 2);\n            if (a[p] <= a[j]) {\n                break;\n            }\n            int x = a[p];\n            a[p] = a[j];\n            a[j] = x;\n            j = p;\n        }\n    }\n    return a;\n}",
+      "function solve(a) {\n    for (let i = 1; i < a.length; i++) {\n        let j = i;\n        while (j > 0) {\n            let p = Math.floor((j - 1) / 2);\n            if (a[p] <= a[j]) {\n                break;\n            }\n            let x = a[p];\n            a[p] = a[j];\n            a[j] = x;\n            j = p;\n        }\n    }\n    return a;\n}"
+    ],
+    "input": "[4,2,7,1]",
+    "expected": "[1,2,7,4]",
+    "note": ""
+  },
+  "interval": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int solve(int[][] jobs) {\n        Arrays.sort(jobs, Comparator.comparingInt(row -> row[1]));\n        int last = -1000000000;\n        int count = 0;\n        for (int i = 0; i < jobs.length; i++) {\n            if (jobs[i][0] >= last) {\n                last = jobs[i][1];\n                count = (count + 1);\n            }\n        }\n        return count;\n    }\n}",
+      "def solve(jobs):\n    jobs.sort(key=lambda row: row[1])\n    last = -1000000000\n    count = 0\n    for i in range(len(jobs)):\n        if jobs[i][0] >= last:\n            last = jobs[i][1]\n            count = count + 1\n    return count",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nint solve(vector<vector<int>>& jobs) {\n    sort(jobs.begin(), jobs.end(), [](auto& u, auto& v){return u[1] < v[1];});\n    int last = -1000000000;\n    int count = 0;\n    for (int i = 0; i < int(jobs.size()); i++) {\n        if (jobs[i][0] >= last) {\n            last = jobs[i][1];\n            count = (count + 1);\n        }\n    }\n    return count;\n}",
+      "function solve(jobs) {\n    jobs.sort((u,v)=>u[1]-v[1]);\n    let last = -1000000000;\n    let count = 0;\n    for (let i = 0; i < jobs.length; i++) {\n        if (jobs[i][0] >= last) {\n            last = jobs[i][1];\n            count = (count + 1);\n        }\n    }\n    return count;\n}"
+    ],
+    "input": "[[1,3],[2,5],[3,6]]",
+    "expected": "2",
+    "note": "Each pair is [start, finish]. Touching endpoints are compatible."
+  },
+  "lis": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int solve(int[] a) {\n        int best = 0;\n        int[] d = new int[a.length];\n        for (int i = 0; i < a.length; i++) {\n            d[i] = 1;\n            for (int j = 0; j < i; j++) {\n                if (a[j] < a[i]) {\n                    d[i] = Math.max(d[i], (d[j] + 1));\n                }\n            }\n            best = Math.max(best, d[i]);\n        }\n        return best;\n    }\n}",
+      "def solve(a):\n    best = 0\n    d = [0] * len(a)\n    for i in range(len(a)):\n        d[i] = 1\n        for j in range(i):\n            if a[j] < a[i]:\n                d[i] = max(d[i], d[j] + 1)\n        best = max(best, d[i])\n    return best",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nint solve(vector<int>& a) {\n    int best = 0;\n    vector<int> d = vector<int>(int(a.size()));\n    for (int i = 0; i < int(a.size()); i++) {\n        d[i] = 1;\n        for (int j = 0; j < i; j++) {\n            if (a[j] < a[i]) {\n                d[i] = max(d[i], (d[j] + 1));\n            }\n        }\n        best = max(best, d[i]);\n    }\n    return best;\n}",
+      "function solve(a) {\n    let best = 0;\n    let d = Array(a.length).fill(0);\n    for (let i = 0; i < a.length; i++) {\n        d[i] = 1;\n        for (let j = 0; j < i; j++) {\n            if (a[j] < a[i]) {\n                d[i] = Math.max(d[i], (d[j] + 1));\n            }\n        }\n        best = Math.max(best, d[i]);\n    }\n    return best;\n}"
+    ],
+    "input": "[4,2,7,1]",
+    "expected": "2",
+    "note": ""
+  },
+  "paths": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int solve(int h, int w) {\n        int[][] table = new int[h][w];\n        for (int i = 0; i < h; i++) {\n            for (int j = 0; j < w; j++) {\n                if ((i == 0 || j == 0)) {\n                    table[i][j] = 1;\n                } else {\n                    table[i][j] = (table[(i - 1)][j] + table[i][(j - 1)]);\n                }\n            }\n        }\n        return table[(h - 1)][(w - 1)];\n    }\n}",
+      "def solve(h, w):\n    table = [[0] * w for _ in range(h)]\n    for i in range(h):\n        for j in range(w):\n            if i == 0 or j == 0:\n                table[i][j] = 1\n            else:\n                table[i][j] = table[i - 1][j] + table[i][j - 1]\n    return table[h - 1][w - 1]",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nint solve(int h, int w) {\n    vector<vector<int>> table = vector<vector<int>>(h, vector<int>(w));\n    for (int i = 0; i < h; i++) {\n        for (int j = 0; j < w; j++) {\n            if ((i == 0 || j == 0)) {\n                table[i][j] = 1;\n            } else {\n                table[i][j] = (table[(i - 1)][j] + table[i][(j - 1)]);\n            }\n        }\n    }\n    return table[(h - 1)][(w - 1)];\n}",
+      "function solve([h, w]) {\n    let table = Array.from({length: h}, () => Array(w).fill(0));\n    for (let i = 0; i < h; i++) {\n        for (let j = 0; j < w; j++) {\n            if ((i == 0 || j == 0)) {\n                table[i][j] = 1;\n            } else {\n                table[i][j] = (table[(i - 1)][j] + table[i][(j - 1)]);\n            }\n        }\n    }\n    return table[(h - 1)][(w - 1)];\n}"
+    ],
+    "input": "[3,5]",
+    "expected": "15",
+    "note": "Both dimensions must be positive."
+  },
+  "coin": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int solve(int[] coins, int t) {\n        int[] d = new int[(t + 1)];\n        for (int x = 1; x < (t + 1); x++) {\n            d[x] = (t + 1);\n            for (int i = 0; i < coins.length; i++) {\n                if (coins[i] <= x) {\n                    d[x] = Math.min(d[x], (1 + d[(x - coins[i])]));\n                }\n            }\n        }\n        if (d[t] > t) {\n            return -1;\n        }\n        return d[t];\n    }\n}",
+      "def solve(coins, t):\n    d = [0] * (t + 1)\n    for x in range(1, t + 1):\n        d[x] = t + 1\n        for i in range(len(coins)):\n            if coins[i] <= x:\n                d[x] = min(d[x], 1 + d[x - coins[i]])\n    if d[t] > t:\n        return -1\n    return d[t]",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nint solve(vector<int>& coins, int t) {\n    vector<int> d = vector<int>((t + 1));\n    for (int x = 1; x < (t + 1); x++) {\n        d[x] = (t + 1);\n        for (int i = 0; i < int(coins.size()); i++) {\n            if (coins[i] <= x) {\n                d[x] = min(d[x], (1 + d[(x - coins[i])]));\n            }\n        }\n    }\n    if (d[t] > t) {\n        return -1;\n    }\n    return d[t];\n}",
+      "function solve([coins, t]) {\n    let d = Array((t + 1)).fill(0);\n    for (let x = 1; x < (t + 1); x++) {\n        d[x] = (t + 1);\n        for (let i = 0; i < coins.length; i++) {\n            if (coins[i] <= x) {\n                d[x] = Math.min(d[x], (1 + d[(x - coins[i])]));\n            }\n        }\n    }\n    if (d[t] > t) {\n        return -1;\n    }\n    return d[t];\n}"
+    ],
+    "input": "[[1,3,4],6]",
+    "expected": "2",
+    "note": "Use positive coin denominations and a nonnegative target."
+  },
+  "knapsack": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int solve(int[] w, int[] v, int capacity) {\n        int[] d = new int[(capacity + 1)];\n        for (int i = 0; i < w.length; i++) {\n            for (int j = capacity; j > (w[i] - 1); j--) {\n                d[j] = Math.max(d[j], (d[(j - w[i])] + v[i]));\n            }\n        }\n        return d[capacity];\n    }\n}",
+      "def solve(w, v, capacity):\n    d = [0] * (capacity + 1)\n    for i in range(len(w)):\n        for j in range(capacity, w[i] - 1, -1):\n            d[j] = max(d[j], d[j - w[i]] + v[i])\n    return d[capacity]",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nint solve(vector<int>& w, vector<int>& v, int capacity) {\n    vector<int> d = vector<int>((capacity + 1));\n    for (int i = 0; i < int(w.size()); i++) {\n        for (int j = capacity; j > (w[i] - 1); j--) {\n            d[j] = max(d[j], (d[(j - w[i])] + v[i]));\n        }\n    }\n    return d[capacity];\n}",
+      "function solve([w, v, capacity]) {\n    let d = Array((capacity + 1)).fill(0);\n    for (let i = 0; i < w.length; i++) {\n        for (let j = capacity; j > (w[i] - 1); j--) {\n            d[j] = Math.max(d[j], (d[(j - w[i])] + v[i]));\n        }\n    }\n    return d[capacity];\n}"
+    ],
+    "input": "[[2,3,4],[4,5,7],6]",
+    "expected": "11",
+    "note": "Rolling row. Scan capacity backward to use each item once."
+  },
+  "subset": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int solve(int[] a, int target) {\n        int[] d = new int[(target + 1)];\n        d[0] = 1;\n        for (int i = 0; i < a.length; i++) {\n            for (int j = target; j > (a[i] - 1); j--) {\n                d[j] = Math.max(d[j], d[(j - a[i])]);\n            }\n        }\n        return d[target];\n    }\n}",
+      "def solve(a, target):\n    d = [0] * (target + 1)\n    d[0] = 1\n    for i in range(len(a)):\n        for j in range(target, a[i] - 1, -1):\n            d[j] = max(d[j], d[j - a[i]])\n    return d[target]",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nint solve(vector<int>& a, int target) {\n    vector<int> d = vector<int>((target + 1));\n    d[0] = 1;\n    for (int i = 0; i < int(a.size()); i++) {\n        for (int j = target; j > (a[i] - 1); j--) {\n            d[j] = max(d[j], d[(j - a[i])]);\n        }\n    }\n    return d[target];\n}",
+      "function solve([a, target]) {\n    let d = Array((target + 1)).fill(0);\n    d[0] = 1;\n    for (let i = 0; i < a.length; i++) {\n        for (let j = target; j > (a[i] - 1); j--) {\n            d[j] = Math.max(d[j], d[(j - a[i])]);\n        }\n    }\n    return d[target];\n}"
+    ],
+    "input": "[[2,3,4],5]",
+    "expected": "1",
+    "note": "Nonnegative integers. The rolling table uses 1 for reachable and 0 for unreachable."
+  },
+  "lcs": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int solve(int[] a, int[] b) {\n        int m = a.length;\n        int n = b.length;\n        int[][] d = new int[(m + 1)][(n + 1)];\n        for (int i = 1; i < (m + 1); i++) {\n            for (int j = 1; j < (n + 1); j++) {\n                if (a[(i - 1)] == b[(j - 1)]) {\n                    d[i][j] = (d[(i - 1)][(j - 1)] + 1);\n                } else {\n                    d[i][j] = Math.max(d[(i - 1)][j], d[i][(j - 1)]);\n                }\n            }\n        }\n        return d[m][n];\n    }\n}",
+      "def solve(a, b):\n    m = len(a)\n    n = len(b)\n    d = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if a[i - 1] == b[j - 1]:\n                d[i][j] = d[i - 1][j - 1] + 1\n            else:\n                d[i][j] = max(d[i - 1][j], d[i][j - 1])\n    return d[m][n]",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nint solve(vector<int>& a, vector<int>& b) {\n    int m = int(a.size());\n    int n = int(b.size());\n    vector<vector<int>> d = vector<vector<int>>((m + 1), vector<int>((n + 1)));\n    for (int i = 1; i < (m + 1); i++) {\n        for (int j = 1; j < (n + 1); j++) {\n            if (a[(i - 1)] == b[(j - 1)]) {\n                d[i][j] = (d[(i - 1)][(j - 1)] + 1);\n            } else {\n                d[i][j] = max(d[(i - 1)][j], d[i][(j - 1)]);\n            }\n        }\n    }\n    return d[m][n];\n}",
+      "function solve([a, b]) {\n    let m = a.length;\n    let n = b.length;\n    let d = Array.from({length: (m + 1)}, () => Array((n + 1)).fill(0));\n    for (let i = 1; i < (m + 1); i++) {\n        for (let j = 1; j < (n + 1); j++) {\n            if (a[(i - 1)] == b[(j - 1)]) {\n                d[i][j] = (d[(i - 1)][(j - 1)] + 1);\n            } else {\n                d[i][j] = Math.max(d[(i - 1)][j], d[i][(j - 1)]);\n            }\n        }\n    }\n    return d[m][n];\n}"
+    ],
+    "input": "[[1,2,3],[1,3]]",
+    "expected": "2",
+    "note": "Characters are represented by integer symbols. Equal symbols mean equal characters."
+  },
+  "edit": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int solve(int[] a, int[] b) {\n        int m = a.length;\n        int n = b.length;\n        int[][] d = new int[(m + 1)][(n + 1)];\n        for (int i = 0; i < (m + 1); i++) {\n            d[i][0] = i;\n        }\n        for (int j = 0; j < (n + 1); j++) {\n            d[0][j] = j;\n        }\n        for (int i = 1; i < (m + 1); i++) {\n            for (int j = 1; j < (n + 1); j++) {\n                if (a[(i - 1)] == b[(j - 1)]) {\n                    d[i][j] = d[(i - 1)][(j - 1)];\n                } else {\n                    d[i][j] = (1 + Math.min(d[(i - 1)][(j - 1)], Math.min(d[(i - 1)][j], d[i][(j - 1)])));\n                }\n            }\n        }\n        return d[m][n];\n    }\n}",
+      "def solve(a, b):\n    m = len(a)\n    n = len(b)\n    d = [[0] * (n + 1) for _ in range(m + 1)]\n    for i in range(m + 1):\n        d[i][0] = i\n    for j in range(n + 1):\n        d[0][j] = j\n    for i in range(1, m + 1):\n        for j in range(1, n + 1):\n            if a[i - 1] == b[j - 1]:\n                d[i][j] = d[i - 1][j - 1]\n            else:\n                d[i][j] = 1 + min(d[i - 1][j - 1], min(d[i - 1][j], d[i][j - 1]))\n    return d[m][n]",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nint solve(vector<int>& a, vector<int>& b) {\n    int m = int(a.size());\n    int n = int(b.size());\n    vector<vector<int>> d = vector<vector<int>>((m + 1), vector<int>((n + 1)));\n    for (int i = 0; i < (m + 1); i++) {\n        d[i][0] = i;\n    }\n    for (int j = 0; j < (n + 1); j++) {\n        d[0][j] = j;\n    }\n    for (int i = 1; i < (m + 1); i++) {\n        for (int j = 1; j < (n + 1); j++) {\n            if (a[(i - 1)] == b[(j - 1)]) {\n                d[i][j] = d[(i - 1)][(j - 1)];\n            } else {\n                d[i][j] = (1 + min(d[(i - 1)][(j - 1)], min(d[(i - 1)][j], d[i][(j - 1)])));\n            }\n        }\n    }\n    return d[m][n];\n}",
+      "function solve([a, b]) {\n    let m = a.length;\n    let n = b.length;\n    let d = Array.from({length: (m + 1)}, () => Array((n + 1)).fill(0));\n    for (let i = 0; i < (m + 1); i++) {\n        d[i][0] = i;\n    }\n    for (let j = 0; j < (n + 1); j++) {\n        d[0][j] = j;\n    }\n    for (let i = 1; i < (m + 1); i++) {\n        for (let j = 1; j < (n + 1); j++) {\n            if (a[(i - 1)] == b[(j - 1)]) {\n                d[i][j] = d[(i - 1)][(j - 1)];\n            } else {\n                d[i][j] = (1 + Math.min(d[(i - 1)][(j - 1)], Math.min(d[(i - 1)][j], d[i][(j - 1)])));\n            }\n        }\n    }\n    return d[m][n];\n}"
+    ],
+    "input": "[[1,2,3],[1,3]]",
+    "expected": "1",
+    "note": "Characters are represented by integer symbols. Equal symbols mean equal characters."
+  },
+  "mcm": {
+    "code": [
+      "import java.util.*;\n\nclass Solution {\n    static int solve(int[] a) {\n        int n = (a.length - 1);\n        int[][] d = new int[n][n];\n        for (int size = 2; size < (n + 1); size++) {\n            for (int i = 0; i < ((n - size) + 1); i++) {\n                int j = ((i + size) - 1);\n                d[i][j] = 2147483647;\n                for (int k = i; k < j; k++) {\n                    int cost = ((d[i][k] + d[(k + 1)][j]) + ((a[i] * a[(k + 1)]) * a[(j + 1)]));\n                    d[i][j] = Math.min(d[i][j], cost);\n                }\n            }\n        }\n        return d[0][(n - 1)];\n    }\n}",
+      "def solve(a):\n    n = len(a) - 1\n    d = [[0] * n for _ in range(n)]\n    for size in range(2, n + 1):\n        for i in range(n - size + 1):\n            j = i + size - 1\n            d[i][j] = 2147483647\n            for k in range(i, j):\n                cost = d[i][k] + d[k + 1][j] + a[i] * a[k + 1] * a[j + 1]\n                d[i][j] = min(d[i][j], cost)\n    return d[0][n - 1]",
+      "#include <bits/stdc++.h>\nusing namespace std;\n\nint solve(vector<int>& a) {\n    int n = (int(a.size()) - 1);\n    vector<vector<int>> d = vector<vector<int>>(n, vector<int>(n));\n    for (int size = 2; size < (n + 1); size++) {\n        for (int i = 0; i < ((n - size) + 1); i++) {\n            int j = ((i + size) - 1);\n            d[i][j] = 2147483647;\n            for (int k = i; k < j; k++) {\n                int cost = ((d[i][k] + d[(k + 1)][j]) + ((a[i] * a[(k + 1)]) * a[(j + 1)]));\n                d[i][j] = min(d[i][j], cost);\n            }\n        }\n    }\n    return d[0][(n - 1)];\n}",
+      "function solve(a) {\n    let n = (a.length - 1);\n    let d = Array.from({length: n}, () => Array(n).fill(0));\n    for (let size = 2; size < (n + 1); size++) {\n        for (let i = 0; i < ((n - size) + 1); i++) {\n            let j = ((i + size) - 1);\n            d[i][j] = 2147483647;\n            for (let k = i; k < j; k++) {\n                let cost = ((d[i][k] + d[(k + 1)][j]) + ((a[i] * a[(k + 1)]) * a[(j + 1)]));\n                d[i][j] = Math.min(d[i][j], cost);\n            }\n        }\n    }\n    return d[0][(n - 1)];\n}"
+    ],
+    "input": "[10,20,30,5]",
+    "expected": "4000",
+    "note": "Use at least two positive dimensions and costs that fit signed 32-bit integers."
+  }
+}

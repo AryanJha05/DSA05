@@ -15,7 +15,7 @@ const difficulties=['Easy','Medium','Hard']
 for(const d of catalog){assert(unit(d.module)&&d.title&&d.input&&d.concept.length>35&&d.tip.length>20&&d.lines.length>1&&d.time&&d.space&&difficulties.includes(d.level),d.id)
  const f=run(d.id);assert(f.length>1&&f.at(-1)?.v.result!==undefined&&f.every(v=>v.text&&v.line<=d.lines.length),d.id)}
 for(const p of patterns)assert(find(p.id)&&p.title&&p.when&&p.avoid&&p.example&&p.template)
-for(const [id,p] of Object.entries(programs))assert(find(id)&&p.code.length===4&&p.code.every(x=>x.length>25))
+assert.equal(Object.keys(programs).length,catalog.length);for(const [id,p] of Object.entries(programs))assert(find(id)&&p.code.length===4&&p.code.every(x=>x.length>25))
 const hosts=['leetcode.com','www.codechef.com','www.hackerrank.com','www.geeksforgeeks.org','codeforces.com','cses.fi','atcoder.jp']
 for(const p of problems){const url=new URL(p.url);assert(url.protocol==='https:'&&url.hostname===hosts[platforms.indexOf(p.platform)]&&p.name&&p.num&&p.tags&&unit(p.module)&&difficulties.includes(p.level),p.id)}
 const summary=`# Content coverage

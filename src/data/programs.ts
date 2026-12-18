@@ -1,7 +1,10 @@
+import one from './arrays-examples.json'
+import two from './structures-examples.json'
+import three from './graphs-examples.json'
 import {type Algorithm} from './catalog'
 import {languages} from '../store'
-export interface Program{input:string;expected:string;code:string[]}
-export const programs:Record<string,Program>={}
+export interface Program{note?:string;input:string;expected:string;code:string[]}
+export const programs:Record<string,Program>={...one,...two,...three}
 function add(id:string,input:unknown,expected:unknown,java:string,py:string,cpp:string,js:string){
  programs[id]={input:JSON.stringify(input),expected:JSON.stringify(expected),code:[
  'import java.util.*;\n\nclass Solution {\n    static '+java.replaceAll('\n','\n    ')+'\n}',
