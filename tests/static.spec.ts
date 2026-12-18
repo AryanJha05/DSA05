@@ -1,0 +1,48 @@
+import { test, expect } from '@playwright/test'
+const sample = [
+  '/',
+  '/learn',
+  '/learn/binary',
+  '/roadmap',
+  '/lab/dijkstra',
+  '/problems/LeetCode-1',
+  '/problems',
+  '/home',
+]
+test('static content is usable without scripts and hydrates cleanly', async ({ browser, page }) => {
+  const plain = await browser.newPage({ javaScriptEnabled: false })
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(m.text())
+  })
+  for (const path of sample) {
+    const res = await plain.goto(path)
+    expect(res?.status()).toBe(200)
+    await expect(plain.locator('main h1')).toBeVisible()
+    await expect(plain.locator('link[rel=canonical]')).toHaveAttribute(
+      'href',
+      'https://yuktie.vercel.app' + path,
+    )
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    await expect(page.locator('main h1')).toBeVisible()
+  }
+  expect(errors).toEqual([])
+  await plain.close()
+})
+test('SEO integrity and private route separation', async ({ request }) => {
+  const map = await (await request.get('/sitemap.xml')).text()
+  const urls = [...map.matchAll(/<loc>(.*?)<\/loc>/g)].map((x) => x[1])
+  expect(new Set(urls).size).toBe(urls.length)
+  expect(urls.length).toBeGreaterThan(300)
+  for (const path of ['/profiles', '/dashboard', '/playground/binary', '/settings', '/bookmarks']) {
+    const html = await (await request.get(path)).text()
+    expect(html).toContain('noindex')
+    expect(html).toContain('id="root"></div>')
+    expect(map).not.toContain(path)
+  }
+  expect((await request.get('/missing')).status()).toBe(404)
+  expect((await request.get('/assets/missing.js')).status()).toBe(404)
+  expect((await request.get('/runner.html')).status()).toBe(200)
+})

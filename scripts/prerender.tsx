@@ -1,0 +1,77 @@
+import { renderToString, renderToStaticMarkup } from 'react-dom/server'
+import { StaticRouter } from 'react-router-dom'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { catalog } from '../src/data/catalog'
+import { problems } from '../src/data/problems'
+import { basicRoutes, metadata, headFields, structured, origin } from '../src/seo'
+import { Shell } from '../src/Shell'
+import Lab from '../src/features/Lab'
+import Problems from '../src/features/Problems'
+import Study from '../src/features/Study'
+import assert from 'node:assert/strict'
+const shell = readFileSync('dist/index.html', 'utf8')
+  .replace(/<title>[\s\S]*?<\/title>/, '')
+  .replace(/<meta\s+name="description"[^>]*>/, '')
+const indexed: string[] = [],
+  titles = new Set<string>(),
+  descriptions = new Set<string>()
+const index = new Map(problems.map((p) => ['/problems/' + p.id, p]))
+const routes = [
+  ...basicRoutes,
+  '/lab',
+  ...catalog.flatMap((d) => ['/learn/' + d.id, '/lab/' + d.id, '/playground/' + d.id]),
+  ...index.keys(),
+]
+for (const path of routes) {
+  assert(/^\/[\w/-]*$/.test(path) && !path.includes('..'))
+  const m = metadata(path, index.get(path))
+  if (m.index) {
+    assert(!titles.has(m.title) && !descriptions.has(m.description), path)
+    titles.add(m.title)
+    descriptions.add(m.description)
+    indexed.push(m.url)
+  }
+  const tags = renderToStaticMarkup(
+    <>
+      <title>{m.title}</title>
+      <link rel="canonical" href={m.url} />
+      {Object.entries(headFields(m)).map(([name, content]) =>
+        name.startsWith('og:') ? (
+          <meta key={name} property={name} content={content} />
+        ) : (
+          <meta key={name} name={name} content={content} />
+        ),
+      )}
+    </>,
+  )
+  const json = m.index
+    ? '<script id="schema" type="application/ld+json">' +
+      JSON.stringify(structured(m)).replaceAll('<', '\\u003c') +
+      '</script>'
+    : ''
+  const html = m.private
+    ? ''
+    : renderToString(
+        <StaticRouter location={path}>
+          <Shell ready={{ Lab, Problems, Study }} />
+        </StaticRouter>,
+      )
+  if (!m.private) assert(html.includes('<h1') && !html.includes('Loading workspace'), path)
+  const page = shell
+    .replace('</head>', () => tags + json + '</head>')
+    .replace('<div id="root"></div>', () => '<div id="root">' + html + '</div>')
+  const dir = 'dist' + path
+  if (path === '/404') writeFileSync('dist/404.html', page)
+  else {
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(dir + '/index.html', page)
+  }
+}
+writeFileSync(
+  'dist/sitemap.xml',
+  '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    indexed.map((url) => '<url><loc>' + url + '</loc></url>').join('\n') +
+    '\n</urlset>\n',
+)
+writeFileSync('dist/robots.txt', 'User-agent: *\nAllow: /\nSitemap: ' + origin + '/sitemap.xml\n')
+console.log('Generated', routes.length, 'routes,', indexed.length, 'canonical indexable URLs')

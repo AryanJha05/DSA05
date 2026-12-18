@@ -70,12 +70,19 @@ export function toggle(a: string[], k: string) {
 let warning = '',
   initial = blank
 try {
-  const raw = localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey)
+  const raw =
+    typeof window === 'undefined'
+      ? null
+      : (localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey))
   if (raw) initial = parseRecord(raw)
 } catch {
   warning = 'Saved data could not be read. Import a valid backup or reset to resume saving.'
 }
-export const useStore = create<{ data: RecordData; warning: string }>(() => ({ data: initial, warning }))
+export const useStore = create<{ data: RecordData; warning: string }>(() => ({
+  data: blank,
+  warning: '',
+}))
+if (typeof window !== 'undefined') useStore.setState({ data: initial, warning })
 export function update(change: Partial<RecordData>, action = false, replace = false) {
   const { data } = useStore.getState()
   const next = { ...data, ...change }

@@ -1,6 +1,6 @@
 import { teaching } from '../data/teaching'
 import { useMemo, useState, useEffect } from 'react'
-import { Link, useSearchParams, useParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams, useParams } from 'react-router-dom'
 import {
   Check,
   ExternalLink,
@@ -150,6 +150,7 @@ function Detail({ p }: { p: Problem }) {
   )
 }
 export default function Problems() {
+  const go = useNavigate()
   const { id } = useParams(),
     [params, set] = useSearchParams(),
     data = useStore((s) => s.data)
@@ -228,10 +229,10 @@ export default function Problems() {
         <div className="row wrap">
           {filter('sort', 'Recommended', ['Difficulty', 'Title', 'Recent'])}
           {!!list.length && (
-            <Link className="btn" to={'/problems/' + list[Math.floor(Math.random() * list.length)].id}>
+            <button onClick={() => go('/problems/' + list[Math.floor(Math.random() * list.length)].id)}>
               <Shuffle />
               Random
-            </Link>
+            </button>
           )}
         </div>
       </div>

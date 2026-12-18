@@ -1,0 +1,31 @@
+# Yuktie upgrade ledger
+
+## Baseline · 18 December 2026
+
+- Pinned main at 6b5820f4ccef36deadd43191907c40a04f8c4505 using GitHub repository ID 1501704595 (AryanJha05/DSAverse). Verified the archive against tree 91ff1c62ea0587399129f9e7f35a696b2b11c561 and reproduced the exact commit object. No earlier upgrade ledger existed. Direct Git transport failed TLS validation, so GitHub's connector and verified source archive carry the changes.
+- Vercel production project dsaverse linked to the same SHA. The Yuktie domain returned the existing shell. GitHub Actions 50288125460 passed. Keep this project, repository and all aliases.
+- Reviewed the complete roadmap, release and architecture documents, CI, routes, store, runner, algorithms, tests and local data. Baseline npm ci and production build passed. JS entry gzip 130.24 kB, lab 20.92 kB, editor 950.54 kB. Generic head, empty root without JS and wildcard rewrite need correction.
+- Risks include stale tab writes, profile leakage, hydration mismatch, sandbox capability expansion and Vercel path handling. Preserve v1 and legacy keys and the historical reports. Keep custom code separate from catalog playback.
+- Checkpoints run in numerical order. Next is phase 11. No user decision blocks implementation.
+
+| Phase | Initial status | Scope |
+| --- | --- | --- |
+| 11 | IN PROGRESS | Static routes, metadata, sitemap |
+| 12 | PENDING | Navigation, compatibility and missing pages |
+| 13 | PENDING | Scoped profiles, imports and recovery |
+| 14 | PENDING | Timed state transitions |
+| 15 | PENDING | Isolated custom execution and tracing |
+| 16 | PENDING | Workspace refinements |
+| 17 | PENDING | Performance and responsive measurements |
+| 18 | PENDING | Full QA and security review |
+| 19 | PENDING | Production verification and rollback |
+
+## Checkpoints
+
+Entries below supersede the initial checklist. Only verified local changes are committed. The next entry records the preceding commit and its CI status. The last documentation SHA is available from main history.
+
+### 11 · Prerender catalog pages and publish canonical route metadata
+
+Previous main 6b5820f4ccef36deadd43191907c40a04f8c4505 · Actions 50288125460 completed success at checkpoint.
+
+IMPLEMENTED. src/seo.ts and scripts/prerender.tsx generate 1,947 route files including 330 unique indexable URLs, 150 individual interview problems and all learning and lab topics. Thin task and private pages stay out of the sitemap. Public pages hydrate from a neutral snapshot. Query variants mount with their requested state. Production build, typecheck, lint, 267 tests and two Chromium static checks passed, including JS disabled and clean hydration on eight pages. Local missing paths and assets returned 404. Baseline Lighthouse mobile/desktop SEO was 100/100. Remeasure in phase 17. Next improve navigation.
