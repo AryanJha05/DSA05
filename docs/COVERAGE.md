@@ -1,0 +1,40 @@
+# Content coverage
+
+22 modules, 87 lesson guides, 87 deterministic visualizers, 24 reference programs in four languages, 20 patterns, 10 study paths and 1671 distinct problem records.
+
+| Module | Syllabus topics | Guides | Four-language examples | Problems |
+| --- | ---: | ---: | ---: | ---: |
+Programming and Algorithm Foundations | 14 | 1 | 1 | 239
+Arrays and Matrices | 17 | 7 | 4 | 33
+Strings | 10 | 1 | 1 | 120
+Hashing | 9 | 1 | 1 | 33
+Sorting | 12 | 8 | 3 | 136
+Searching | 8 | 2 | 2 | 104
+Problem-Solving Patterns | 10 | 2 | 2 | 123
+Recursion | 12 | 6 | 2 | 14
+Backtracking | 13 | 7 | 0 | 9
+Linked Lists | 11 | 6 | 0 | 15
+Stacks | 11 | 4 | 1 | 7
+Queues | 8 | 3 | 1 | 2
+Trees | 16 | 5 | 0 | 46
+Binary Search Trees | 9 | 3 | 0 | 5
+Heaps and Priority Queues | 9 | 3 | 0 | 5
+Tries | 8 | 2 | 0 | 5
+Graphs | 24 | 11 | 0 | 167
+Greedy Algorithms | 9 | 1 | 0 | 108
+Dynamic Programming | 33 | 11 | 3 | 163
+Bit Manipulation | 9 | 1 | 1 | 79
+Advanced Data Structures | 7 | 1 | 1 | 54
+Competitive Programming | 10 | 1 | 1 | 204
+
+## Platforms
+
+- LeetCode · 150
+- CodeChef · 21
+- HackerRank · 19
+- GeeksforGeeks · 19
+- Codeforces · 1100
+- CSES · 336
+- AtCoder · 26
+
+This check verifies metadata and runs the default traces. See SOURCES.md for evidence and limits of link verification.

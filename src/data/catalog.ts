@@ -1,4 +1,4 @@
-import modules from './modules.json'
+import modules from './modules.json' with { type:'json' }
 export {modules}
 const rows=`bubble|5|Bubble Sort|n²|1|64 34 25 82 46 12 73 51 92 38|Compare adjacent elements and swap them if they are in the wrong order.|for i = 0 to n - 2;  swapped = false;  for j = 0 to n - i - 2;    if A[j] > A[j + 1];      swap(A[j], A[j + 1]);      swapped = true;  if not swapped: break;return A|A full pass puts the largest remaining key last. Equal keys must stay in order.
 selection|5|Selection Sort|n²|1|*|Keep the smallest key seen in the unsorted suffix. One swap seals the next position.|for each start;  scan for minimum;  swap minimum into start|Moving the minimum across equal keys can break stability.
