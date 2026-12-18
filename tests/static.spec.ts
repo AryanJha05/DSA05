@@ -22,7 +22,7 @@ test('static content is usable without scripts and hydrates cleanly', async ({ b
     await expect(plain.locator('main h1')).toBeVisible()
     await expect(plain.locator('link[rel=canonical]')).toHaveAttribute(
       'href',
-      'https://yuktie.vercel.app' + path,
+      'https://dsa05.vercel.app' + path,
     )
     await page.goto(path)
     await page.waitForLoadState('networkidle')
@@ -52,7 +52,7 @@ test('compatible slug, breadcrumb and tab history', async ({ page }) => {
   await expect(page.getByRole('navigation', { name: 'Breadcrumbs' })).toContainText('Binary Search')
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
     'href',
-    'https://yuktie.vercel.app/learn/binary',
+    'https://dsa05.vercel.app/learn/binary',
   )
   await page.getByRole('button', { name: 'Code', exact: true }).click()
   await expect(page).toHaveURL(/view=code/)

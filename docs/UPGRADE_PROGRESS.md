@@ -1,4 +1,4 @@
-# Yuktie upgrade ledger
+# DSA05 upgrade ledger
 
 ## Baseline · 18 December 2026
 
@@ -65,3 +65,7 @@ Refined spacing and contrast in both themes. Kept the layered logo and compact w
 Previous main 11a7f2368d2a3c24f20f7d0bed8194e1d856b7b3 · Actions 50299759902 completed success at checkpoint.
 
 Improved graph panning, short landscape screens, touch controls and selected-tab visibility. Scoped draft subscriptions and preloaded the primary font and lab on relevant pages. Examples now load with Code. Existing pagination (20 rows) and palette cap (50) make list virtualization unnecessary. Lint, build, 277 unit tests and all ten targeted browser tests passed, including 7 widths × 2 orientations × 2 themes × 6 routes. Measurements in measurements.json. Initial gzip JS fell from 178728 to 163713 bytes. Lighthouse 12.8.2 mobile 94 to 96, LCP 2689 to 2429 ms. Desktop 100 both runs. SEO and accessibility 100 in all four. Post-upgrade 4× playback p95 frame interval 16.8 ms, max 50 ms. Two-frame p95 71.7 ms is a lab proxy only. No field INP. Actions for 15 and 16 succeeded. Next run clean QA and security checks.
+
+## Branding checkpoint
+
+The owner selected DSA05 and assigned https://dsa05.vercel.app/ as the new canonical domain. Historical results above remain tied to their original commits and domain. Existing storage keys, backup schema, aliases, and upgrade checkpoints are intentionally preserved. Re-run CI and verify the new domain in phase 18/19; do not treat the previous measurements as validation of the rebrand.

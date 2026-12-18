@@ -77,7 +77,7 @@ export default function Profiles() {
             Each domain has separate browser storage. Export JSON from the old address in the original
             browser, create or select a profile here, then import it in Settings.
           </p>
-          <button onClick={() => download('yuktie-all-' + day() + '.json', JSON.stringify(current))}>
+          <button onClick={() => download('dsa05-all-' + day() + '.json', JSON.stringify(current))}>
             <Download />
             Export all profiles
           </button>
@@ -117,7 +117,7 @@ export default function Profiles() {
             <button
               onClick={() => {
                 const raw = recoveryCopy()
-                if (raw) download('yuktie-storage-recovery.json', raw)
+                if (raw) download('dsa05-storage-recovery.json', raw)
                 else setStatus('Browser storage is unavailable. Export the open profiles instead.')
               }}
             >

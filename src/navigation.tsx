@@ -12,7 +12,7 @@ export function resolveTopic(id: string) {
 export function Missing() {
   return (
     <section className="card pad stack">
-      <small>404 · Yuktie</small>
+      <small>404 · DSA05</small>
       <h1>We couldn’t find that page</h1>
       <p>Check the link or search with Ctrl + K or Cmd + K. Your local study history is unchanged.</p>
       <div className="row wrap">

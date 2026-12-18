@@ -88,7 +88,7 @@ function Palette({ close }: { close: () => void }) {
     ref.current?.children[i]?.scrollIntoView({ block: 'nearest' })
   }, [i])
   return (
-    <Dialog title="Search Yuktie" close={close}>
+    <Dialog title="Search DSA05" close={close}>
       <input
         autoFocus
         aria-label="Search everything"
@@ -159,7 +159,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
   const action = useNavigationType()
   const item = location.pathname.split('/')[2]
   const topic = item && ['lab', 'learn', 'playground'].includes(section) ? resolveTopic(item) : null
-  const title = nav.find(([p]) => p === section)?.[1] || 'Yuktie'
+  const title = nav.find(([p]) => p === section)?.[1] || 'DSA05'
   const goal = useStore((s) => s.data.activity[day()] || 0)
   useEffect(() => {
     let active = true
@@ -200,9 +200,9 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
   }, [location.key, action])
   const sidebar = (
     <>
-      <Link aria-label="Yuktie home" className="brand" to="/home">
+      <Link aria-label="DSA05 home" className="brand" to="/home">
         <img src="/logo.svg" alt="" />
-        <span>Yuktie</span>
+        <span>DSA05</span>
       </Link>
       <nav aria-label="Workspace">
         {nav.slice(0, -1).map(([path, name, Icon], i) => (

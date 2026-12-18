@@ -1,6 +1,6 @@
-# Yuktie implementation report
+# DSA05 implementation report
 
-**18 December 2026** (historical release evidence; current brand and public URL updated after that release) · [Live application](https://yuktie.vercel.app/) · [Repository](https://github.com/AryanJha05/DSAverse) · [Latest main commit](https://github.com/AryanJha05/DSAverse/commits/main/)
+**18 December 2026** (historical release evidence; current brand and public URL updated after that release) · [Live application](https://dsa05.vercel.app/) · [Repository](https://github.com/AryanJha05/DSAverse) · [Latest main commit](https://github.com/AryanJha05/DSAverse/commits/main/)
 
 The public release is a frontend-only interactive study platform. The deployed application source was verified at [1839c18a5136c397dfda88cd4140602c4cf23713](https://github.com/AryanJha05/DSAverse/commit/1839c18a5136c397dfda88cd4140602c4cf23713). A documentation-only commit adds this report, README, progress ledger and screenshots.
 

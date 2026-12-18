@@ -1,15 +1,15 @@
-# Yuktie — Implementation roadmap: phases 11–19
+# DSA05 — Implementation roadmap: phases 11–19
 
-**Status: PLANNED / NOT IMPLEMENTED.** This is the authoritative handoff for the next GPT-6 Astra Extra High development session. Execute the phases only when explicitly instructed. Do not mark a phase complete without reproducible evidence.
+**Status: REQUIREMENTS / IN PROGRESS.** See UPGRADE_PROGRESS.md for verified checkpoints. This is the authoritative handoff for the next GPT-6 Astra Extra High development session. Continue from the latest verified checkpoint when explicitly instructed. Do not mark a phase complete without reproducible evidence.
 
-- Brand: **Yuktie (युक्ति)**; canonical production URL: https://yuktie.vercel.app/
-- Existing GitHub repository ID: 1501704595; work on its current main branch. Resolve the current repository name before starting; the requested repository rename is Yuktie. Do not create a replacement repository or rewrite history.
+- Brand: **DSA05**; canonical production URL: https://dsa05.vercel.app/
+- Existing GitHub repository ID: 1501704595; work on its current main branch. Resolve the current repository name before starting; the requested repository rename is DSA05. Do not create a replacement repository or rewrite history.
 - Existing release baseline before rebranding: `86fa7367dc88f2960cca60028946f64707af3a2d`. Read the latest main, README, ARCHITECTURE.md, IMPLEMENTATION_PLAN.md, PROGRESS.md, COVERAGE.md, FINAL_IMPLEMENTATION_REPORT.md and actual source. Do not assume the baseline remains HEAD.
 - Current measured historical release: React + TypeScript + Vite, React Router, Zustand + Zod, Monaco, 22 modules, 87 worked guides and deterministic visualizers, 1,671 problem links, Java-first with Python/C++/JavaScript examples. The historical release is not evidence that these future phases are complete.
 
 ## Non-negotiable scope
 
-Preserve working functionality, routes, curriculum, stable content IDs, language examples, practice data, existing progress and the established visual identity. Improve incrementally; do not rewrite from scratch. Remain a frontend-only static application with all necessary content and assets bundled locally. No backend, database service, server-side auth, serverless functions, external code-execution service, mandatory API key, paid API or telemetry. Use free, compatible, maintained dependencies with verified licenses. Hosting is Vercel only; do not create Cloudflare infrastructure. No paid resource provisioning. Keep existing public URLs functional where possible; use Yuktie as canonical URL. No unrelated changes to other projects.
+Preserve working functionality, routes, curriculum, stable content IDs, language examples, practice data, existing progress and the established visual identity. Improve incrementally; do not rewrite from scratch. Remain a frontend-only static application with all necessary content and assets bundled locally. No backend, database service, server-side auth, serverless functions, external code-execution service, mandatory API key, paid API or telemetry. Use free, compatible, maintained dependencies with verified licenses. Hosting is Vercel only; do not create Cloudflare infrastructure. No paid resource provisioning. Keep existing public URLs functional where possible; use DSA05 as canonical URL. No unrelated changes to other projects.
 
 Java remains default. Offer honest language support and clearly distinguish actual execution, precomputed traces, and illustrative visualization. Local profiles are not secure authentication and do not sync across devices. Never silently delete, overwrite or transmit learner records. Export/import remains available and compatible.
 
@@ -17,7 +17,7 @@ Java remains default. Offer honest language support and clearly distinguish actu
 
 - Audit current routes, title/description, robots.txt, site structure and current build output. Create deterministic route metadata from catalog IDs, with unique title, description, canonical URL and appropriate Open Graph/Twitter tags; no false claims about lesson coverage or rankings.
 - Prerender public learning pages, roadmap, catalog and suitable lab/problem pages at build time using a compatible static approach. Preserve Vite static output, React hydration and deep links; avoid accessing browser-only APIs during prerender. Personal dashboards, settings, drafts and profile routes must not expose personal data to crawlers; apply noindex where appropriate.
-- Generate sitemap from valid public canonical routes and robots.txt referencing it. Set real canonical URLs to yuktie.vercel.app, not deployment-preview aliases; avoid duplicate indexing. Provide accessible metadata, internal links, semantic headings and appropriate structured data only where content qualifies.
+- Generate sitemap from valid public canonical routes and robots.txt referencing it. Set real canonical URLs to dsa05.vercel.app, not deployment-preview aliases; avoid duplicate indexing. Provide accessible metadata, internal links, semantic headings and appropriate structured data only where content qualifies.
 - Verify rendered HTML without JS, unique metadata, sitemap route integrity, no invalid/indexed private URLs, no hydration errors, actual status behavior on unknown routes, and record Lighthouse SEO metrics (aim for 100 where feasible; report measured values, not promises).
 
 ## Phase 12 — Routing and navigation

@@ -1,6 +1,6 @@
 import { resolveTopic } from './navigation'
 import type { Problem } from './data/problems'
-export const origin = 'https://yuktie.vercel.app'
+export const origin = 'https://dsa05.vercel.app'
 const pages: Record<string, [string, string, boolean?]> = {
   '/': [
     'Bubble Sort Visualizer',
@@ -8,7 +8,7 @@ const pages: Record<string, [string, string, boolean?]> = {
   ],
   '/home': [
     'Study workspace',
-    'Explore Yuktie’s interactive data structures lessons, guided paths, practice problems and local coding playground.',
+    'Explore DSA05’s interactive data structures lessons, guided paths, practice problems and local coding playground.',
   ],
   '/roadmap': [
     'DSA learning roadmap',
@@ -79,7 +79,7 @@ export function metadata(path: string, p?: Problem) {
     canonical = '/404'
   }
   return {
-    title: row[0] + ' | Yuktie',
+    title: row[0] + ' | DSA05',
     description: row[1],
     url: origin + canonical,
     index: !row[2] && canonical === path,
@@ -95,7 +95,7 @@ export function headFields(m: ReturnType<typeof metadata>) {
     'og:description': m.description,
     'og:type': 'website',
     'og:url': m.url,
-    'og:site_name': 'Yuktie',
+    'og:site_name': 'DSA05',
     'twitter:card': 'summary',
     'twitter:title': m.title,
     'twitter:description': m.description,

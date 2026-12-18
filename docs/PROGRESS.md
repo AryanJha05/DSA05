@@ -22,4 +22,4 @@ Fetch main, inspect the latest [Actions runs](https://github.com/AryanJha05/DSAv
 
 ## Next development cycle
 
-The new public address is https://yuktie.vercel.app/. See [Upgrade plan (phases 11–19)](UPGRADE_PLAN.md). These phases are pending, not part of the verified historical release. Historical commit and CI links remain valid under the existing repository path until its administrator renames it. Refresh screenshots and record actual verification during the next cycle.
+The new public address is https://dsa05.vercel.app/. See [Upgrade plan (phases 11–19)](UPGRADE_PLAN.md). See UPGRADE_PROGRESS.md for the current implementation checkpoints; the upgrades are not part of the historical release. Historical commit and CI links remain valid under the existing repository path until its administrator renames it. Refresh screenshots and record actual verification during the next cycle.
