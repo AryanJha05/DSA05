@@ -1,3 +1,4 @@
+import { useMotion } from './motion'
 import { useRef, useState } from 'react'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { type Frame, type Graph, type Edge, seq } from '../algorithms/core'
@@ -159,6 +160,7 @@ function Network({ f, g }: { f: Frame; g?: Graph }) {
               x2={u - dx * 21}
               y2={v - dy * 21}
               stroke={chosen ? 'var(--good)' : 'var(--muted)'}
+              data-selected={chosen}
               strokeWidth={chosen ? 4 : 1.6}
               markerEnd={g?.directed ? 'url(#arr)' : undefined}
             />
@@ -184,6 +186,7 @@ function Network({ f, g }: { f: Frame; g?: Graph }) {
           aria-label={'Node ' + f.values[i]}
           onKeyDown={(e) => {
             if (g && e.key.startsWith('Arrow')) {
+              e.stopPropagation()
               e.preventDefault()
               move(
                 i,
@@ -200,6 +203,7 @@ function Network({ f, g }: { f: Frame; g?: Graph }) {
           }}
         >
           <circle
+            data-active={f.active.includes(i)}
             r={19}
             fill="var(--panel)"
             stroke={
@@ -213,13 +217,34 @@ function Network({ f, g }: { f: Frame; g?: Graph }) {
     </svg>
   )
 }
-export function Diagram({ f, sort, list, g }: { f: Frame; sort: boolean; list: boolean; g?: Graph }) {
+export function Diagram({
+  f,
+  sort,
+  list,
+  g,
+  speed = 1,
+  animate = true,
+  playing = false,
+}: {
+  speed?: number
+  animate?: boolean
+  playing?: boolean
+  f: Frame
+  sort: boolean
+  list: boolean
+  g?: Graph
+}) {
+  const stage = useMotion(f, speed, animate, playing)
+  const labels = (i: number) =>
+    ['lo', 'mid', 'hi', 'slow', 'fast', 'low', 'high', 'left', 'right']
+      .filter((key) => f.v[key] === i)
+      .join(' · ')
   const state = (i: number) => (f.active.includes(i) ? 'hot' : f.done.includes(i) ? 'settled' : '')
   const nums = f.values.map(Number),
     min = Math.min(0, ...nums),
     range = Math.max(...nums) - min || 1
   return (
-    <div className={'stage ' + (sort ? 'sortstage' : '')}>
+    <div ref={stage} className={'stage ' + (sort ? 'sortstage' : '')}>
       {sort ? (
         <div className="bars">
           {f.values.map((v, i) => (
@@ -240,6 +265,7 @@ export function Diagram({ f, sort, list, g }: { f: Frame; sort: boolean; list: b
               <div className="cells">
                 {f.values.map((v, i) => (
                   <div key={i} className={state(i)}>
+                    {labels(i) && <span className="index-pointer">{labels(i)}</span>}
                     <b>{v}</b>
                     <small>{i}</small>
                     {list && i < f.values.length - 1 && <i>→</i>}

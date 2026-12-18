@@ -1,3 +1,4 @@
+import { prepareMotion } from './motion'
 import { Missing, resolveTopic } from '../navigation'
 import { teaching } from '../data/teaching'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -220,6 +221,8 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
     [error, ErrorText] = useState(''),
     [g, G] = useState(example(id === 'topo')),
     [draft, Draft] = useState(g)
+  const [animate, Animate] = useState(true),
+    [skip, Skip] = useState(false)
   const [i, I] = useState(0),
     [speed, Speed] = useState(1),
     [playing, PlayNow] = useState(false),
@@ -251,11 +254,15 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
     const timer = setTimeout(() => I(i + 1), 800 / speed)
     return () => clearTimeout(timer)
   }, [playing, i, last, speed, tab])
-  function jump(j: number) {
+  function jump(j: number, instant = false) {
+    Skip(instant || Math.abs(i - j) > 1)
+    if (animate && !instant) prepareMotion()
     PlayNow(false)
     I(Math.max(0, Math.min(last, j)))
   }
   function play() {
+    Skip(false)
+    if (animate) prepareMotion()
     if (i >= last) I(0)
     PlayNow(!playing)
   }
@@ -285,7 +292,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
       Input(value)
       G(graphValue)
       Edit(false)
-      jump(0)
+      jump(0, true)
       ErrorText('')
     } catch (e) {
       ErrorText((e as Error).message)
@@ -294,7 +301,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   const icons = [ChartNoAxesColumn, BookOpen, ListChecks, ArrowLeftRight, Code2, Layers3, NotebookPen]
   const compareToggle = () => {
     Other(other ? '' : id === 'merge' ? 'bubble' : 'merge')
-    jump(0)
+    jump(0, true)
     Tab('Visualization')
   }
   const dry = (
@@ -428,7 +435,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                             value={other}
                             onChange={(e) => {
                               Other(e.target.value)
-                              jump(0)
+                              jump(0, true)
                             }}
                           >
                             {inUnit(5)
@@ -446,20 +453,43 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                           {state.v.comparisons} comparisons · {state.v.swaps} swaps
                         </small>
                       </div>
-                      <Diagram f={state} sort list={false} />
+                      <Diagram
+                        speed={speed}
+                        playing={playing}
+                        animate={animate && !skip}
+                        f={state}
+                        sort
+                        list={false}
+                      />
                       <p>{state.text}</p>
                     </div>
                   ))}
                 </div>
               ) : (
-                <Diagram f={f} sort={sort} g={graph ? g : undefined} list={d.module === 10} />
+                <Diagram
+                  speed={speed}
+                  playing={playing}
+                  animate={animate && !skip}
+                  f={f}
+                  sort={sort}
+                  g={graph ? g : undefined}
+                  list={d.module === 10}
+                />
               )}
               <div className="legend">
                 <span>{sort ? 'Unsorted' : 'Data'}</span>
                 <span>{sort ? 'Comparing' : 'Active'}</span>
                 <span>{sort ? 'Sorted' : 'Visited'}</span>
               </div>
-              <div className="controls stack">
+              <div
+                className="controls stack"
+                onFocus={() => {
+                  if (animate) prepareMotion()
+                }}
+                onPointerEnter={() => {
+                  if (animate) prepareMotion()
+                }}
+              >
                 <div className="row timeline">
                   <small>
                     Step <b>{i + 1}</b> / {last + 1}
@@ -470,12 +500,17 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                     min={0}
                     max={last}
                     value={i}
-                    onChange={(e) => jump(+e.target.value)}
+                    onChange={(e) => jump(+e.target.value, true)}
                     style={{ '--fill': (last ? (i / last) * 100 : 100) + '%' } as React.CSSProperties}
                   />
                 </div>
                 <div className="row space transport">
-                  <button aria-label="Restart" title="Restart" className="plain" onClick={() => jump(0)}>
+                  <button
+                    aria-label="Restart"
+                    title="Restart"
+                    className="plain"
+                    onClick={() => jump(0, true)}
+                  >
                     <RotateCcw />
                   </button>
                   <div className="row">
@@ -576,6 +611,10 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
           {(d.module === 8 || d.module === 9) && <CallTree frames={frames} index={i} jump={jump} />}
           {['fib', 'fibDP', 'stairs'].includes(id) && <CompareDP n={+input} stairs={id === 'stairs'} />}
           <div className="row space wrap foot">
+            <label className="motion-label">
+              <input type="checkbox" checked={animate} onChange={(e) => Animate(e.target.checked)} />{' '}
+              Animate steps
+            </label>
             <small>Space to play or pause · ← → to step</small>
             {doneButton}
           </div>

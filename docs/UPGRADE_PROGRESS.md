@@ -41,3 +41,9 @@ IMPLEMENTED. Nested lessons, labs and exercises keep stable IDs. 168 readable al
 Previous main a00cb25a82ce560beb45b06f2c0e4041cb06d50c · Actions 50297511573 in_progress  at checkpoint.
 
 IMPLEMENTED. Guest plus up to 15 named profiles use one validated atomic localStorage value (292 characters empty). This fits small progress records and avoids partial multi-key writes. Old keys remain untouched. Quota errors keep session edits exportable. Stale tabs are blocked on detected conflict. No cross-origin transfer occurs. Typecheck, lint, 272 tests and 6 Playwright checks passed including archive restore, guest separation, legacy data, stale tabs, runner and hydration. Phase 11 CI passed and its Vercel deployment returned real 404s on an unknown page and asset. Next add GSAP transitions.
+
+### 14 · Animate deterministic snapshots with scoped GSAP timelines
+
+Previous main 98054f054fb4fd5bf9204b4eb7c2f722e4c88a3c · Actions 50297942072 in_progress  at checkpoint.
+
+IMPLEMENTED. GSAP 3.15.1 under its standard no-charge license loads on interaction. A scoped layout hook matches value occurrences, handles insert/remove transitions, highlights active graph nodes, call frames, pointers and table edits. Playback remains owned by the deterministic cursor. Scrubbing, reset and reduced motion bypass transitions. Timelines are reverted on every interruption. Lint, build, 273 tests and four targeted browser tests passed. Performance measurements follow in phase 17. Phase 12 Actions 50297511573 succeeded. Next isolate edited programs.

@@ -671,7 +671,7 @@ main {
   background: linear-gradient(var(--bar), var(--base));
   border-radius: 6px 6px 1px 1px;
   position: relative;
-  transition: height 0.26s ease;
+  transition: none;
   box-shadow: inset 0 1px #ffffff40;
 }
 .bar b,
@@ -1870,4 +1870,37 @@ button.titlepick:has(> svg:only-child) {
   .crumbs strong {
     max-width: 36vw;
   }
+}
+.index-pointer {
+  position: absolute;
+  bottom: 100%;
+  font: 11px var(--mono);
+  color: var(--gold);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  padding-bottom: 6px;
+}
+.cells {
+  row-gap: 34px;
+  padding-block: 24px;
+}
+.depart {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  background: var(--panel);
+  border: 1px solid var(--muted);
+  color: var(--txt);
+  padding: 9px;
+  font: 13px var(--mono);
+  border-radius: 8px;
+}
+.motion-label {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 38px;
+  color: var(--txt);
+  font-size: 13px;
 }
