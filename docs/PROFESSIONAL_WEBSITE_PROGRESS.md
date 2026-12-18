@@ -43,3 +43,11 @@ Parent c65a4841826291cc3d32414d8ce7305a495d12ac. Actions 50353526244 in_progress
 Dashboard resumes the current learner’s lesson, links to their study queue and preserves a useful empty state. Added completion and difficulty filters, shareable pattern search, practice result ranges, due-first revision, mock-set feedback and responsive side-by-side editing. Kept the existing playback, lessons, bookmarks, profile and backup controls. Build, lint, typecheck, 279 tests and nine targeted browser tests passed. Reviewed dashboard, visualizer list, editor and light-mode landing page. Next measure performance, test all ten widths and integrate release checks in F.
 
 Files include src/features/Editor.tsx, src/features/Problems.tsx, src/features/Study.tsx, src/theme.css, tests/learning.spec.ts, plus both ledgers.
+
+## F · Test responsive layouts, record performance and disable dynamic validation probes
+
+Parent 7b1c49b027bac8e30cf0554dcceefc9e4092068a. Actions 50353844329 in_progress  when recorded.
+
+All 10 widths passed both orientations and themes on nine routes. A Zod feature probe raised a DevTools CSP issue. Enabled jitless validation, kept the CSP intact and added a regression check. Lint, build, 279 tests and five integration checks passed. Lighthouse mobile and desktop performance 96 and 100 with accessibility, SEO and best practices 100 each. See website-measurements.json and website captures. Updated README, architecture, design and deployment guidance. Next run the full clean release suite for G, then verify H on production.
+
+Files include README.md, docs/ARCHITECTURE.md, docs/DESIGN_SYSTEM.md, scripts/screenshots.mjs, src/store.ts, tests/browser.spec.ts, tests/public.spec.ts, tests/responsive.spec.ts, docs/DEPLOYMENT.md, docs/website-measurements.json, docs/website/, scripts/measure-landing.mjs, plus both ledgers.

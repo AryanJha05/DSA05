@@ -1,6 +1,11 @@
 import { test, expect } from '@playwright/test'
 test('public homepage displays independent preview and loads no heavy workspace', async ({ page }) => {
   const faults: string[] = []
+  await page.addInitScript(() =>
+    document.addEventListener('securitypolicyviolation', (event) =>
+      console.error('CSP violation: ' + event.violatedDirective),
+    ),
+  )
   page.on('pageerror', (err) => faults.push(err.message))
   page.on('console', (m) => {
     if (m.type() === 'error') faults.push(m.text())

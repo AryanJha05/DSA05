@@ -1,35 +1,40 @@
 # DSA05
 
-[Open the learning platform](https://dsa05.vercel.app/) · [Choose a path](https://dsa05.vercel.app/roadmap) · [Read the release report](docs/FINAL_IMPLEMENTATION_REPORT.md)
+[Visit DSA05](https://dsa05.vercel.app/) · [Learn DSA](https://dsa05.vercel.app/learn) · [Explore visualizers](https://dsa05.vercel.app/visualizers) · [Open the playground](https://dsa05.vercel.app/playground) · [GitHub Actions](https://github.com/AryanJha05/DSA05/actions)
 
-DSA05 is a static React and TypeScript application for studying algorithms. Follow 22 modules, step through 87 worked algorithms, and track practice across 1,671 linked problems. Java is the default. Each lesson also has a Python, C++ and JavaScript example.
+DSA05 is a frontend-only learning platform for data structures and algorithms. Start with Java, follow an algorithm one operation at a time and try a related problem. The site has 22 modules, 87 published lessons, 87 deterministic visualizers, 10 study paths, 20 patterns and 1,671 external practice problems. A module’s wider syllabus can include topics without a published lesson.
 
-![Interactive lab showing the first comparison in Bubble Sort](docs/screenshots/laboratory.png)
+![DSA05 homepage with an insertion sort demonstration](docs/website/homepage.png)
 
-## Start learning
+## A first study session
 
-1. In the [roadmap](https://dsa05.vercel.app/roadmap), choose a study path. Prerequisites are recommendations. The full syllabus is wider than the published lesson catalog.
-2. Open a lesson and predict its output. Select an operation in the dry run to see that frame. Try [binary search](https://dsa05.vercel.app/lab/binary) or [N-Queens](https://dsa05.vercel.app/lab/queens).
-3. In the lab, use the title menu to choose an algorithm. Edit input keeps the example’s field order. For binary search, enter `1 3 7 9:7`. Space toggles playback and arrow keys step when focus is outside form controls. Ctrl+K or Cmd+K opens search.
-4. Try a [problem](https://dsa05.vercel.app/problems/LeetCode-1). Reveal hints one at a time. Open the official site for requirements and submissions. Use the attempted, solved, difficulty and review controls to maintain your record.
-5. [Export your progress](https://dsa05.vercel.app/settings) before clearing site data or moving to a different browser. Notes, activity, settings and drafts stay in local storage. No account, automatic sync or telemetry is used. Browser storage is scoped to the website origin: if you previously used a different Vercel URL, export your JSON backup there and import it at the new URL. Same-origin legacy progress is read automatically. Existing browser storage keys are retained to preserve compatibility.
+1. Choose a [roadmap](https://dsa05.vercel.app/roadmap) or start with [binary search](https://dsa05.vercel.app/learn/binary). Check the running time, then predict the next comparison.
+2. Try the [binary search lab](https://dsa05.vercel.app/lab/binary) with `1 3 7 9:7`. Space plays or pauses and the arrow keys step outside form controls. The [Bubble Sort lab](https://dsa05.vercel.app/lab/bubble) also supports side-by-side comparison.
+3. Open the code tab or playground. Save a draft or download the solution. Open [Two Sum](https://dsa05.vercel.app/problems/LeetCode-1) for an example of the linked practice library. Submissions happen at the original provider.
+4. Mark a lesson complete. Return to the [dashboard](https://dsa05.vercel.app/dashboard) for local progress, goals, recent lessons and revision. Ctrl+K or Cmd+K opens search.
 
-The playground provides Monaco editing in all four languages. JavaScript runs on demand as `solve(input)` in a two-second disposable worker. When a sample takes several arguments, its JavaScript function unpacks one JSON array. Java, C++ and Python are for reading, editing and downloading. The precomputed lab trace and expected sample are independent of the edited code.
+| Language | Worked example | Edit and download | Execute and trace locally |
+| --- | --- | --- | --- |
+| Java (default), Python, C++ | Yes | Yes | No |
+| JavaScript | Yes | Yes | Synchronous `solve(input)` |
+| TypeScript | Shared JS starter | Yes | Erasable annotation subset |
 
-## Run locally
+[Execution details](docs/EXECUTION.md) cover supported syntax, isolation and limits. Lab playback always uses a built-in algorithm. Edited-code traces come from a separate sandboxed run.
 
-Use Node.js 24 and npm. No API key, server code or database is required.
+## Keep your progress
+
+Guest and named profiles live in browser storage. They have no passwords, server accounts or automatic sync. Anyone with access to the browser can switch learners. Keep a local backup before resetting, clearing site data or moving.
+
+- For one learner, open **Settings → Export JSON** in the original browser at the original address. At the destination, create or select the learner first, then use **Settings → Import a backup**. Confirm only after checking the target.
+- For every learner, use **Profiles → Export all profiles** and **Import all profiles**. A confirmed full restore replaces the whole destination archive. Back it up first.
+- The same browser on a different hostname has separate storage. Old same-origin keys are retained. If storage is unavailable or full, export the current session before closing. [Privacy details](https://dsa05.vercel.app/privacy)
+
+## Development
+
+Use Node 24 and npm. Run `npm ci` and `npm run dev`. All site assets are local. No API key or backend is required. For production preview use `npm run build` followed by `npm run preview`. The build generates the static route tree, SEO metadata and isolated runner, then checks the output.
 
 ```sh
 npm ci
-npm run dev
-```
-
-Build the production assets with `npm run build`, then run `npm run preview`. To publish on Vercel, import the repository, set production to `main`, leave the root at the repository root, use Vite with `npm run build`, and serve `dist`. The connected project already deploys automatically. The SPA fallback is in [vercel.json](vercel.json). Preserve the separate `/runner.html` file when using another static host.
-
-## Reproduce verification
-
-```sh
 npm run typecheck
 npm run lint
 npm test
@@ -38,18 +43,16 @@ python3 scripts/check_examples.py
 npm run build
 npx playwright install --with-deps chromium
 npm run e2e
-node scripts/screenshots.mjs
 npm audit
 ```
 
-The example check uses Python 3, a JDK with javac and g++ with C++17. Set `ECJ_JAR` to an absolute Eclipse compiler path to use that compiler instead. Only run checks against trusted source files. To use an existing Chromium binary for tests or screenshots, set `CHROME_BIN` to its absolute path. `npm run links` is an optional, rate-limited live link sample, separate from deterministic CI.
+The example checker uses Python 3, a JDK and g++ with C++17. Set `ECJ_JAR` to the absolute Eclipse compiler path as an alternative to javac. Only execute trusted sample files. `CHROME_BIN` can point to an existing Chromium installation. After a build, `node scripts/screenshots.mjs` refreshes [website captures](docs/website). `npm run links` is an optional rate-limited probe of external exercise links.
 
-## Project guide
+## Documentation
 
-- [Architecture](docs/ARCHITECTURE.md), [design](docs/DESIGN_SYSTEM.md) and [requirements](docs/PRODUCT_REQUIREMENTS.md)
-- [Syllabus](docs/CURRICULUM_MAP.md), [measured coverage](docs/COVERAGE.md) and [sources](docs/SOURCES.md)
-- [Upcoming upgrade roadmap (phases 11–19)](docs/UPGRADE_PLAN.md) — requirements for the upgrade cycle; see the [upgrade ledger](docs/UPGRADE_PROGRESS.md) for actual progress.
-- [Delivery plan](docs/IMPLEMENTATION_PLAN.md), [phase ledger](docs/PROGRESS.md), [screenshots](docs/screenshots) and [CI](https://github.com/AryanJha05/DSAverse/actions)
+- [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN_SYSTEM.md) · [Vercel deployment](docs/DEPLOYMENT.md)
+- [Curriculum](docs/CURRICULUM_MAP.md) · [Coverage](docs/COVERAGE.md) · [Sources](docs/SOURCES.md)
+- [Upgrade requirements](docs/UPGRADE_PLAN.md) · [Upgrade ledger](docs/UPGRADE_PROGRESS.md) · [Website plan](docs/PROFESSIONAL_WEBSITE_PLAN.md) · [Website checkpoints](docs/PROFESSIONAL_WEBSITE_PROGRESS.md)
+- [Original implementation report](docs/FINAL_IMPLEMENTATION_REPORT.md) · [Original phase evidence](docs/PROGRESS.md)
 
-When adding an algorithm, use a stable ID in `src/data/catalog.ts`, provide a trace producer under `src/algorithms` and a four-language entry in `src/data`. Add an independent expected-output assertion. Rerun validation to regenerate the coverage report.
-
+To add a lesson, preserve existing IDs, extend the catalog, trace producer and example set, and add independent expected results. Regenerate coverage and review the expected indexed URL count in `scripts/inspect.mjs`.

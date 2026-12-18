@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 test.use({ hasTouch: true })
-for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+for (const width of [320, 375, 390, 414, 768, 1024, 1280, 1440, 1920, 2560]) {
   test('touch and keyboard in both orientations and themes at ' + width, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
@@ -8,6 +8,9 @@ for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
       if (msg.type() === 'error') errors.push(msg.text())
     })
     for (const route of [
+      '/',
+      '/visualizers',
+      '/lab/bubble',
       '/lab/dijkstra',
       '/lab/mcm',
       '/learn/binary?view=code',
@@ -31,6 +34,20 @@ for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
             await page.evaluate(() => document.documentElement.scrollWidth),
             [route, width, height, mode].join('/'),
           ).toBeLessThanOrEqual(width)
+          if (route === '/') {
+            const boxes = await page.evaluate(() =>
+              Array.from(document.querySelectorAll('.hero>*')).map((n) =>
+                n.getBoundingClientRect().toJSON(),
+              ),
+            )
+            expect(boxes[0].right <= boxes[1].left + 1 || boxes[0].bottom <= boxes[1].top + 1).toBe(true)
+            await expect(page.locator('footer').getByText('Documentation')).toBeVisible()
+            if (width <= 1024) {
+              await page.getByLabel('Open navigation').tap()
+              await expect(page.getByRole('dialog').getByText('Learn DSA')).toBeVisible()
+              await page.keyboard.press('Escape')
+            }
+          }
           if (route === '/lab/dijkstra') {
             await page.getByLabel('Next step').tap()
             await page.getByLabel('Timeline').press('Home')

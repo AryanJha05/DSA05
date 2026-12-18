@@ -4,6 +4,11 @@ import { catalog } from '../src/data/catalog'
 const routes = [
   '/',
   '/home',
+  '/about',
+  '/privacy',
+  '/visualizers',
+  '/profiles',
+  '/lab/bubble',
   '/dashboard',
   '/roadmap',
   '/learn',
@@ -19,7 +24,7 @@ const routes = [
   '/lab/dijkstra',
   '/lab/mcm',
 ]
-for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
+for (const width of [320, 375, 390, 414, 768, 1024, 1280, 1440, 1920, 2560]) {
   test('navigation and viewport ' + width, async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))

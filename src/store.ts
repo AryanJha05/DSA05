@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 import { z } from 'zod'
+// Avoid Zod's dynamic code feature probe under the site's strict script policy.
+z.config({ jitless: true })
 export const languages = ['Java', 'Python', 'C++', 'JavaScript', 'TypeScript'] as const
 const key = z
   .string()
