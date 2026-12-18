@@ -13,3 +13,9 @@ The canonical public address is https://dsa05.vercel.app/. Keep old aliases avai
 ## Rollback
 
 For a serious regression, identify the last verified working deployment in the same project’s deployment history. Use its production rollback action and verify the alias, HTTP responses, interactive controls, console and backup access again. Preserve all domains. Keep a version 2 export before testing a build that predates profiles. A rollback does not revert browser data. Revert the faulty source through a new commit on main, repeat the complete quality run, then verify the replacement SHA. Never force-push or delete learner storage.
+
+## Browser smoke test
+
+Run `node scripts/verify-production.mjs` after the canonical domain points to the intended SHA. It uses a fresh browser context with synthetic local data. It does not access an existing learner session or write to a server. If standalone Chromium cannot use a managed network’s certificate store, build the same revision first and use `node scripts/verify-production.mjs --relay`. The optional path requests the canonical HTTPS resources through Node, keeps browser execution and response policies, and compares each response body byte for byte with the local build. It fails on a mismatch or an unexpected request. It does not serve local substitutes.
+
+The experiment changes only the temporary context. Check provider status and the production SHA separately. Deployment URLs and provider dashboards can require access to the project.

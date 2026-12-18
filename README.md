@@ -1,6 +1,6 @@
 # DSA05
 
-[Visit DSA05](https://dsa05.vercel.app/) · [Learn DSA](https://dsa05.vercel.app/learn) · [Explore visualizers](https://dsa05.vercel.app/visualizers) · [Open the playground](https://dsa05.vercel.app/playground) · [GitHub Actions](https://github.com/AryanJha05/DSA05/actions)
+[Visit DSA05](https://dsa05.vercel.app/) · [Release report](docs/FINAL_UPGRADE_REPORT.md) · [Learn DSA](https://dsa05.vercel.app/learn) · [Explore visualizers](https://dsa05.vercel.app/visualizers) · [Open the playground](https://dsa05.vercel.app/playground) · [GitHub Actions](https://github.com/AryanJha05/DSA05/actions)
 
 DSA05 is a frontend-only learning platform for data structures and algorithms. Start with Java, follow an algorithm one operation at a time and try a related problem. The site has 22 modules, 87 published lessons, 87 deterministic visualizers, 10 study paths, 20 patterns and 1,671 external practice problems. A module’s wider syllabus can include topics without a published lesson.
 

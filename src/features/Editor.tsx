@@ -243,7 +243,7 @@ export default function Editor() {
           </div>
           <div className="grid2 run-panels">
             <div className="stack card pad">
-              <h3>Test case · JSON input</h3>
+              <h2 className="paneltitle">Test case · JSON input</h2>
               {p?.note && <p>{p.note}</p>}
               <textarea
                 aria-label="Sample input"
@@ -264,7 +264,7 @@ export default function Editor() {
               </p>
             </div>
             <div className="stack card pad">
-              <h3>Actual execution</h3>
+              <h2 className="paneltitle">Actual execution</h2>
               {idx < 3 ? (
                 <p>
                   {language} is available for editing and dry runs.{' '}

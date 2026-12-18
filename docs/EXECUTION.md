@@ -44,3 +44,9 @@ Source is capped at 60,000 characters and JSON input at 8,000. Parser depth and 
 
 The generated runner uses MIT-licensed QuickJS and Babel components. See the bundled notices at /runner-licenses.txt. GSAP 3.15.1 is used under its [standard no-charge license](https://gsap.com/standard-license/).
 
+
+## DSA05 verification
+
+The Java, Python and C++ checks run against trusted repository examples during QA. Student code in those languages stays in the browser editor and can be downloaded. Run `npm test` for the 87 QuickJS starter checks, edited TypeScript, event caps, oversized input, memory rejection and response validation. `npm run e2e` also exercises iframe identity, timeout, cancellation, unsupported syntax, errors, source replay and DOM, storage and network isolation.
+
+The worker caps automatic instrumentation at 1,000,000 inserted characters in addition to source, node and depth limits. The page disables Zod runtime code generation to keep the strict script policy. The runner permits only the trusted hash and WASM compilation in its own restricted context. Bounds on the VM and messages do not impose a hard cap on total tab memory. Never paste private information into exercises or exported drafts.

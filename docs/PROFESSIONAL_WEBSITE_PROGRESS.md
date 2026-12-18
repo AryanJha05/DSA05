@@ -51,3 +51,11 @@ Parent 7b1c49b027bac8e30cf0554dcceefc9e4092068a. Actions 50353844329 in_progress
 All 10 widths passed both orientations and themes on nine routes. A Zod feature probe raised a DevTools CSP issue. Enabled jitless validation, kept the CSP intact and added a regression check. Lint, build, 279 tests and five integration checks passed. Lighthouse mobile and desktop performance 96 and 100 with accessibility, SEO and best practices 100 each. See website-measurements.json and website captures. Updated README, architecture, design and deployment guidance. Next run the full clean release suite for G, then verify H on production.
 
 Files include README.md, docs/ARCHITECTURE.md, docs/DESIGN_SYSTEM.md, scripts/screenshots.mjs, src/store.ts, tests/browser.spec.ts, tests/public.spec.ts, tests/responsive.spec.ts, docs/DEPLOYMENT.md, docs/website-measurements.json, docs/website/, scripts/measure-landing.mjs, plus both ledgers.
+
+## G · Guard active trace contrast and verify the browser release candidate
+
+Parent 0eed8316824a5e06c00e6bd1f4a229de122caadd. Actions 50354554166 completed success when recorded.
+
+Two clean 51-test runs passed before adding the phone trace assertion. The extra scan found low contrast on highlighted syntax. Switched to an edge marker and reran the new test on six mobile routes in both themes. All five access tests passed on the corrected build. Clean npm ci, typecheck, lint, 279 tests, content validation, three-language compiler checks, build and npm audit passed with zero known vulnerabilities. All 21 sampled external URLs returned HTTP 200. Refreshed the playground capture. The expanded 52-test sweep is running. Next close phase 18 on its results and compare the new main deployment and interactive behavior for H.
+
+Files include README.md, docs/DEPLOYMENT.md, docs/EXECUTION.md, docs/website/playground.png, src/features/Editor.tsx, src/theme.css, tests/access.spec.ts, docs/FINAL_UPGRADE_REPORT.md, scripts/verify-production.mjs, plus both ledgers.

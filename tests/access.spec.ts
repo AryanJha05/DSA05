@@ -100,6 +100,7 @@ test('only isolated results appear as text and outgoing practice links are prote
     'content',
     /script-src 'self';/,
   )
+  await expect(page.getByRole('heading', { level: 2, name: 'Actual execution' })).toBeVisible()
   await page.getByLabel('Programming language').selectOption('JavaScript')
   await expect(page.locator('iframe')).toHaveAttribute('sandbox', 'allow-scripts')
   await page.evaluate(() => {
@@ -117,4 +118,33 @@ test('only isolated results appear as text and outgoing practice links are prote
     window.postMessage({ version: 1, type: 'result', token: 'fake', text: 'fake' }, '*'),
   )
   await expect(result).toContainText('id=probe')
+})
+
+test('mobile public pages and an active execution trace retain contrast in both themes', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const issues: string[] = []
+  for (const path of ['/', '/about', '/privacy', '/visualizers', '/learn', '/playground/bubble']) {
+    await page.goto(path)
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
+    await expect(page.locator('h1')).toBeVisible()
+    if (path.startsWith('/playground')) {
+      await page.getByLabel('Programming language').selectOption('JavaScript')
+      await page.getByRole('button', { name: 'Run JavaScript' }).click()
+      await expect(page.locator('.tracebox')).toBeVisible()
+      await expect(page.locator('.trace-line').first()).toBeAttached()
+    }
+    for (const theme of ['dark', 'light']) {
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+      const report = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+        .analyze()
+      for (const v of report.violations)
+        issues.push([path, theme, v.id, v.nodes[0].failureSummary].join(' '))
+      await page.getByLabel('Toggle theme').click()
+      await page.waitForTimeout(250)
+    }
+  }
+  expect(issues).toEqual([])
 })

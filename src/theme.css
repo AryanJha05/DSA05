@@ -1913,8 +1913,10 @@ button.titlepick:has(> svg:only-child) {
   font-size: 13px;
 }
 .trace-line {
-  background: #d9a10b38;
-  border-left: 3px solid #d9a10b;
+  /* Mark the line without tinting the background under syntax colors. */
+  box-shadow:
+    inset 3px 0 var(--gold),
+    inset 0 -1px var(--gold);
 }
 .tracebox .cells b {
   max-width: 140px;
