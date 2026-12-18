@@ -1,4 +1,4 @@
-const text=`Two pointers|pair|A sorted pair must meet a target.|The values have no useful order and reordering would lose identity.|while l < r: test(l,r) then discard one end|For [1,4,6] and 5, drop 6 after 1+6 overshoots. Now 1+4 works.
+const text = `Two pointers|pair|A sorted pair must meet a target.|The values have no useful order and reordering would lose identity.|while l < r: test(l,r) then discard one end|For [1,4,6] and 5, drop 6 after 1+6 overshoots. Now 1+4 works.
 Sliding window|window|A score depends on a contiguous block of fixed length.|The requested elements need not be adjacent.|add right, remove right−k, measure when full|For [3,1,5] with k=2 the sum moves from 4 to 4−3+5=6.
 Fast and slow pointers|middle|Repeatedly following one successor produces a chain.|Each node has many outgoing choices.|while fast and fast.next: slow=next(slow), fast=next(next(fast))|In A→B→C, fast reaches C just as slow reaches B.
 Prefix sum|prefix|A fixed array gets repeated range queries.|Frequent point changes would invalidate later prefixes.|P[i+1]=P[i]+a[i], range(l,r)=P[r]−P[l]|[2,3,9] gives boundaries [0,2,5,14]. The last two sum to 14−2.
@@ -18,4 +18,7 @@ Interval merging|interval|Overlapping spans must be replaced with their union.|T
 Top K elements|heapAdd|Only k large values from a stream must survive.|You need the entire sorted sequence anyway.|push into min heap, pop minimum if size exceeds k|Keep two of [4,1,7]. Inserting 7 evicts 1 and leaves 4 and 7.
 Trie|trieFind|Many words share searchable prefixes.|Only exact membership is needed and memory is tight.|follow each character edge, then check terminal|Inserting cat and car shares c→a. Query ca reaches an internal node only.
 Bit manipulation|bits|Membership fits in a small fixed set of flags.|Indices exceed the word width without a larger representation.|test with mask AND (1 shifted left by i)|The bit mask 1010 has flags 1 and 3. Clearing the lowest set bit leaves 1000.`
-export const patterns=text.split('\n').map(r=>{const [title,id,when,avoid,template,example]=r.split('|');return {title,id,when,avoid,template,example}})
+export const patterns = text.split('\n').map((r) => {
+  const [title, id, when, avoid, template, example] = r.split('|')
+  return { title, id, when, avoid, template, example }
+})

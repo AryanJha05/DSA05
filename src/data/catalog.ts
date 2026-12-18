@@ -1,6 +1,6 @@
-import modules from './modules.json' with { type:'json' }
-export {modules}
-const rows=`bubble|5|Bubble Sort|n²|1|64 34 25 82 46 12 73 51 92 38|Compare adjacent elements and swap them if they are in the wrong order.|for i = 0 to n - 2;  swapped = false;  for j = 0 to n - i - 2;    if A[j] > A[j + 1];      swap(A[j], A[j + 1]);      swapped = true;  if not swapped: break;return A|A full pass puts the largest remaining key last. Equal keys must stay in order.
+import modules from './modules.json' with { type: 'json' }
+export { modules }
+const rows = `bubble|5|Bubble Sort|n²|1|64 34 25 82 46 12 73 51 92 38|Compare adjacent elements and swap them if they are in the wrong order.|for i = 0 to n - 2;  swapped = false;  for j = 0 to n - i - 2;    if A[j] > A[j + 1];      swap(A[j], A[j + 1]);      swapped = true;  if not swapped: break;return A|A full pass puts the largest remaining key last. Equal keys must stay in order.
 selection|5|Selection Sort|n²|1|*|Keep the smallest key seen in the unsorted suffix. One swap seals the next position.|for each start;  scan for minimum;  swap minimum into start|Moving the minimum across equal keys can break stability.
 insertion|5|Insertion Sort|n²|1|*|Grow a sorted prefix by sliding each new key left until its predecessor fits.|for i from 1;  compare to previous;  swap left while smaller|A sorted array needs just one comparison per new key.
 merge|5|Merge Sort|n log n|n|*|Split a range in half. Merging only needs the first unconsumed item of each sorted half.|divide range;compare heads;copy smaller into buffer;write merged range|Choose the left key on a tie to preserve stability.
@@ -49,7 +49,7 @@ queue|12|Queue Operations|n|n|7 3 9 1|The oldest pending item leaves first. Trac
 circular|12|Circular Queue|n|k|4 2 6 8 3 5:3|A ring reuses freed slots by wrapping both indices modulo capacity. Dequeue when full before each arrival.|check size;dequeue if full;write tail and wrap|Head equals tail in both full and empty states. Store the size.
 maxWindow|12|Sliding Window Maximum|n|k|1 3 -1 -3 5 3 6 7:3|Keep a deque of decreasing candidates. A newer, larger key outlives a smaller old one.|expire front;drop smaller tails;push current;read front|Store indices to tell exactly when a candidate expires.`
 
-const more=`tree|13|Binary Tree Construction|n|n|6 4 9 1 5 7 12|Fill each level left to right. The children of index i have positions 2i+1 and 2i+2.|make root;attach child to parent|This dense layout assumes no missing interior nodes.
+const more = `tree|13|Binary Tree Construction|n|n|6 4 9 1 5 7 12|Fill each level left to right. The children of index i have positions 2i+1 and 2i+2.|make root;attach child to parent|This dense layout assumes no missing interior nodes.
 pre|13|Preorder Traversal|n|h|*|Record the root before exploring its left and right subtrees. This preserves the order of creation.|enter node;record root;visit left;visit right;return|A leaf still contributes its own value.
 in|13|Inorder Traversal|n|h|*|Finish the left subtree before the root, then process the right subtree.|enter node;visit left;record root;visit right;return|Only a search tree guarantees sorted inorder values.
 post|13|Postorder Traversal|n|h|*|Finish both children before recording the parent. This lets a parent depend on child results.|enter node;visit left;visit right;record root;return|A reversed preorder needs the opposite child order.
@@ -88,14 +88,36 @@ mcm|19|Matrix Chain Multiplication|n³|n²|10 20 30 5|For each interval try ever
 bits|20|Count Set Bits|popcount(x)|1|45|Subtracting one flips the rightmost one and every trailing zero. AND with the original clears that one bit.|while x ≠ 0;  x = x AND (x−1);  count += 1|Use nonnegative integers in this demo.
 fenwick|21|Fenwick Tree|n log n build|n|1 3 2 5 4|A one-based index i stores a block of length i AND −i. Add a value to every enclosing block.|start at i;add value to block;advance by low bit|Index zero would never advance.
 compress|22|Coordinate Compression|n log n|n|90 4 90 21 7|Map each distinct value to its sorted rank. This preserves ordering and makes sparse coordinates dense.|sort distinct keys;map keys to ranks|Distances are lost. Keep the original values when lengths matter.`
-export const catalog=(rows+'\n'+more).split('\n').map(r=>{
-const [id,m,title,t,s,raw,concept,code,tip]=r.split('|')
-const module=Number(m)
-const input=raw==='*'?(module===13||module===14?'6 4 9 1 5 7 12':module===6?'4 7 8 1 5:8':'64 34 25 82 46 12 73 51 92 38'):raw
-return {id,module,title,time:'O('+t+')',space:'O('+s+')',input,concept,lines:code.split(';'),tip,level:['sudoku','mcm','queens','floyd','word','fenwick','bellman'].includes(id)?'Hard':(module<7&&!['heap','quick','merge','radix','flag','kadane'].includes(id)||['stack','queue','factorial','middle','reverse','bits'].includes(id))?'Easy':'Medium'}
+export const catalog = (rows + '\n' + more).split('\n').map((r) => {
+  const [id, m, title, t, s, raw, concept, code, tip] = r.split('|')
+  const module = Number(m)
+  const input =
+    raw === '*'
+      ? module === 13 || module === 14
+        ? '6 4 9 1 5 7 12'
+        : module === 6
+          ? '4 7 8 1 5:8'
+          : '64 34 25 82 46 12 73 51 92 38'
+      : raw
+  return {
+    id,
+    module,
+    title,
+    time: 'O(' + t + ')',
+    space: 'O(' + s + ')',
+    input,
+    concept,
+    lines: code.split(';'),
+    tip,
+    level: ['sudoku', 'mcm', 'queens', 'floyd', 'word', 'fenwick', 'bellman'].includes(id)
+      ? 'Hard'
+      : (module < 7 && !['heap', 'quick', 'merge', 'radix', 'flag', 'kadane'].includes(id)) ||
+          ['stack', 'queue', 'factorial', 'middle', 'reverse', 'bits'].includes(id)
+        ? 'Easy'
+        : 'Medium',
+  }
 })
-export type Algorithm=typeof catalog[number]
-export const find=(id:string)=>catalog.find(x=>x.id===id)!
-export const inUnit=(n:number)=>catalog.filter(x=>x.module===n)
-export const unit=(n:number)=>modules[n-1]
-
+export type Algorithm = (typeof catalog)[number]
+export const find = (id: string) => catalog.find((x) => x.id === id)!
+export const inUnit = (n: number) => catalog.filter((x) => x.module === n)
+export const unit = (n: number) => modules[n - 1]

@@ -27,6 +27,8 @@ Bit Manipulation | 9 | 1 | 1 | 79
 Advanced Data Structures | 7 | 1 | 1 | 54
 Competitive Programming | 10 | 1 | 1 | 204
 
+150 LeetCode guides have exercise-specific coaching. Other sources use topic prompts or matching lesson notes.
+
 ## Platforms
 
 - LeetCode · 150
