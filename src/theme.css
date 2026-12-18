@@ -2215,3 +2215,6 @@ main > [role='alert'] {
     grid-column: 3;
   }
 }
+.brand-suffix {
+  color: var(--gold);
+}

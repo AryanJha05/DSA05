@@ -73,8 +73,11 @@ function Palette({ close }: { close: () => void }) {
     )
   }, [])
   const all = [
-    ...nav.map(([p, n]) => [n, '/' + p, '']),
+    ...nav.map(([p, n]) => [n, p === 'home' ? '/' : '/' + p, '']),
     ...catalog.map((d) => [d.title + ' · Visualizer', '/lab/' + d.id, d.id]),
+    ...catalog.map((d) => [d.title + ' · Lesson', '/learn/' + d.id, d.id]),
+    ['About DSA05', '/about', ''],
+    ['Privacy and local data', '/privacy', ''],
     ...paths.map(([n], j) => [n, '/roadmap?path=' + j, '']),
     ['Cheat sheets and flashcards', '/revision', ''],
     ...more,
@@ -123,7 +126,7 @@ function Palette({ close }: { close: () => void }) {
       </div>
       <div className="pick" ref={ref}>
         {filtered.map(([n, path, id], j) => (
-          <Link key={path} className={i === j ? 'chosen' : ''} to={path} onClick={close}>
+          <Link key={path + n} className={i === j ? 'chosen' : ''} to={path} onClick={close}>
             {saved.includes(id) ? '★ ' : ''}
             {n}
             <ChevronRight />
@@ -175,7 +178,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
   const section = location.pathname.split('/')[1] || 'home'
   const category = section === 'lab' ? 'visualizers' : section
   const action = useNavigationType()
-  const item = location.pathname.split('/')[2]
+  const item = location.pathname.split('/')[2] || (path === '/lab' ? 'bubble' : undefined)
   const topic = item && ['lab', 'learn', 'playground'].includes(section) ? resolveTopic(item) : null
   const title = nav.find(([p]) => p === category)?.[1] || 'DSA05'
   const goal = useStore((s) => s.data.activity[day()] || 0)
@@ -239,7 +242,9 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
     <>
       <Link aria-label="DSA05 home" className="brand" to="/">
         <img src="/logo.svg" alt="" />
-        <span>DSA05</span>
+        <span>
+          DSA<b className="brand-suffix">05</b>
+        </span>
       </Link>
       <nav aria-label="Workspace">
         {nav.slice(0, -1).map(([path, name, Icon], i) => (

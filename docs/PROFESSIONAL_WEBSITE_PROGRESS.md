@@ -27,3 +27,11 @@ Parent 81494a6fd3faf5e0f3669c47abd6ada40116d1d7. Actions 50352575399 completed s
 Added the branded public layout, a small independent insertion-sort preview, real counts, course workflow, curriculum, featured labs, language matrix, paths and footer. Included landing destinations for catalog, about and privacy so CTAs work on this commit. Updated metadata, prerender and test assumptions. Lint, build, 279 unit tests and 6 focused browser checks passed, including disabled JS, axe and lab playback. Inspected desktop, tablet and phone. A transient sidebar resize at 320px was corrected and retested on 5 widths. Next verify route boundaries, discovery, keyboard search, back and forward in D. E–H pending.
 
 Files include public/logo.svg, scripts/inspect.mjs, scripts/performance.mjs, scripts/prerender.tsx, src/Shell.tsx, src/main.tsx, src/navigation.tsx, src/seo.ts, src/theme.css, tests/access.spec.ts, tests/browser.spec.ts, tests/responsive.spec.ts, tests/seo.test.ts, tests/static.spec.ts, tests/workspace.spec.ts, vite.config.ts, src/features/Demo.tsx, src/features/Public.tsx, src/features/Visualizers.tsx, src/features/public.css, tests/public.spec.ts, plus both ledgers.
+
+## D · Verify public navigation, workspace discovery and deep links
+
+Parent a41623cad940622ce3656d80446be18762fae53e. Actions 50353218820 in_progress  when recorded.
+
+Extended keyboard search with lessons and information pages. Catalog filters, workspace breadcrumbs, mobile menus, history and starter aliases now have browser checks. The build also verifies internal page destinations and metadata, and renders the useful 404 without scripts. Typecheck, lint, build, 279 tests and six Chromium flows passed. C deployed as dpl_G6F1vt2aeJAhGu2Cfef6EBwXErCm. Next refine page-level study and practice workflows in E, then integration, QA and production checks.
+
+Files include scripts/inspect.mjs, scripts/prerender.tsx, src/Shell.tsx, src/navigation.tsx, src/theme.css, tests/routes.spec.ts, plus both ledgers.

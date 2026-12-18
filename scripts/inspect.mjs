@@ -8,6 +8,7 @@ const map = await readFile(root + 'sitemap.xml', 'utf8')
 const sitemap = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
 const publicPages = new Set()
 let count = 0
+const linkedPages = new Set()
 const urls = new Set(),
   titles = new Set(),
   descriptions = new Set()
@@ -32,6 +33,13 @@ for (const file of files) {
     continue
   }
   count++
+  for (const link of body.matchAll(/<a\b[^>]*\shref="(\/[^"]*)"/g)) {
+    const destination = new URL(link[1], site)
+    assert.equal(destination.origin, site)
+    linkedPages.add(destination.pathname)
+  }
+  for (const tag of ['og:title', 'og:description', 'og:url', 'twitter:title', 'twitter:description'])
+    assert(body.includes('"' + tag + '"'), name)
   assert(body.includes("script-src 'self';"))
   const canonical = body.match(/rel="canonical" href="([^"]+)"/)[1]
   assert(canonical.startsWith(site + '/'))
@@ -55,11 +63,13 @@ assert.equal(titles.size, sitemap.length)
 assert.equal(descriptions.size, sitemap.length)
 assert.equal(publicPages.size, sitemap.length)
 for (const url of sitemap) assert(publicPages.has(url))
+for (const href of linkedPages) await readFile('dist' + href + '/index.html')
 for (const url of urls) await readFile('dist' + url)
 assert((await readFile(root + 'robots.txt', 'utf8')).includes('Sitemap: ' + site + '/sitemap.xml'))
 console.log({
   html: count,
   linkedAssets: urls.size,
+  linkedPages: linkedPages.size,
   canonical: publicPages.size,
   uniqueTitles: titles.size,
   uniqueDescriptions: descriptions.size,

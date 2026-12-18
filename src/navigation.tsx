@@ -17,6 +17,9 @@ export function Missing() {
       <h1>We couldn’t find that page</h1>
       <p>Check the link or search with Ctrl + K or Cmd + K. Your local study history is unchanged.</p>
       <div className="row wrap">
+        <Link className="btn" to="/">
+          Return home
+        </Link>
         <Link className="btn primary" to="/learn">
           Explore lessons
         </Link>

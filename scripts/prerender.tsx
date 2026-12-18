@@ -1,4 +1,4 @@
-import { slug, publicPage } from '../src/navigation'
+import { slug, publicPage, Missing } from '../src/navigation'
 import { renderToString, renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -37,9 +37,12 @@ const routes = [
   ...basicRoutes,
   '/lab',
   ...catalog.flatMap((d) => ['/learn/' + d.id, '/lab/' + d.id, '/playground/' + d.id]),
-  ...catalog.filter((d) => slug(d) !== d.id).flatMap((d) => ['/lab/' + slug(d), '/learn/' + slug(d)]),
+  ...catalog
+    .filter((d) => slug(d) !== d.id)
+    .flatMap((d) => ['/lab/' + slug(d), '/learn/' + slug(d), '/playground/' + slug(d)]),
   ...index.keys(),
 ]
+assert.equal(new Set(routes).size, routes.length, 'Conflicting catalog aliases')
 for (const path of routes) {
   assert(/^\/[\w/-]*$/.test(path) && !path.includes('..'))
   const m = metadata(path, index.get(path))
@@ -69,7 +72,13 @@ for (const path of routes) {
     : ''
   const html =
     path === '/404'
-      ? '<main><h1>Page unavailable</h1><a href=\"/learn\">Explore lessons</a></main>'
+      ? renderToStaticMarkup(
+          <StaticRouter location="/404">
+            <main>
+              <Missing />
+            </main>
+          </StaticRouter>,
+        )
       : m.private
         ? ''
         : renderToString(
