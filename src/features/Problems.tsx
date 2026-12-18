@@ -189,7 +189,12 @@ export default function Problems() {
   if (p) return <Detail key={id} p={p} />
   if (id) return <Missing />
   const filter = (k: string, label: string, items: string[]) => (
-    <select aria-label={label} value={params.get(k) || ''} onChange={(e) => change(k, e.target.value)}>
+    <select
+      className={params.get(k) ? 'applied' : ''}
+      aria-label={label}
+      value={params.get(k) || ''}
+      onChange={(e) => change(k, e.target.value)}
+    >
       <option value="">{label}</option>
       {items.map((item, i) => (
         <option key={item} value={k === 'module' ? i + 1 : item}>
@@ -206,7 +211,7 @@ export default function Problems() {
         ' problems across seven platforms. Your progress stays in this browser.'
       }
     >
-      <div className="filters row wrap">
+      <div className="filters card row wrap" role="search" aria-label="Problem filters">
         <input
           placeholder="Search by title, ID or tag"
           aria-label="Find problems"
@@ -222,12 +227,12 @@ export default function Problems() {
         )}
         {filter('pattern', 'All patterns', tags)}
         {filter('status', 'Status', ['Unattempted', 'Attempted', 'Solved', 'Bookmarked', 'Revision'])}
-        <button aria-label="Clear filters" onClick={() => set({})}>
+        <button title="Clear filters" aria-label="Clear filters" onClick={() => set({})}>
           <RotateCcw />
         </button>
       </div>
       <div className="row space wrap">
-        <strong>{list.length} results</strong>
+        <strong role="status">{list.length} results</strong>
         <div className="row wrap">
           {filter('sort', 'Recommended', ['Difficulty', 'Title', 'Recent'])}
           {!!list.length && (

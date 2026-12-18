@@ -92,6 +92,7 @@ function Palette({ close }: { close: () => void }) {
       <input
         autoFocus
         aria-label="Search everything"
+        aria-describedby="selection"
         placeholder="Algorithms, problems, bookmarks, paths…"
         value={q}
         onChange={(e) => {
@@ -110,6 +111,12 @@ function Palette({ close }: { close: () => void }) {
           }
         }}
       />
+      <div className="palette-guide row wrap space">
+        <small aria-live="polite" id="selection">
+          {filtered[i] ? i + 1 + ' / ' + filtered.length + ' · ' + filtered[i][0] : 'No results'}
+        </small>
+        <small>↑ ↓ Select · Enter Open · Esc Close</small>
+      </div>
       <div className="pick" ref={ref}>
         {filtered.map(([n, path, id], j) => (
           <Link key={path} className={i === j ? 'chosen' : ''} to={path} onClick={close}>
@@ -143,6 +150,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
     [search, SearchOpen] = useState(false)
   const { data, warning, current } = useStore(),
     light = data.theme === 'light'
+  const name = current.profiles.find((p) => p.id === current.active)!.name
   const section = location.pathname.split('/')[1] || 'lab'
   const action = useNavigationType()
   const item = location.pathname.split('/')[2]
@@ -188,11 +196,11 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
   }, [location.key, action])
   const sidebar = (
     <>
-      <Link className="brand" to="/home">
+      <Link aria-label="Yuktie home" className="brand" to="/home">
         <img src="/logo.svg" alt="" />
         <span>Yuktie</span>
       </Link>
-      <nav>
+      <nav aria-label="Workspace">
         {nav.slice(0, -1).map(([path, name, Icon], i) => (
           <div key={path}>
             {[0, 3, 8].includes(i) && (
@@ -222,7 +230,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
               {goal} / {data.daily}
             </span>
           </div>
-          <progress value={goal} max={data.daily} />
+          <progress aria-label="Daily goal" value={goal} max={data.daily} />
         </Link>
         <NavLink to="/settings" aria-label="Settings">
           <Settings />
@@ -245,7 +253,13 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
       <div className="body">
         <header>
           <div className="row crumbs" role="navigation" aria-label="Breadcrumbs">
-            <button className="plain desktop" aria-label="Collapse sidebar" onClick={() => Mini(!mini)}>
+            <button
+              className="plain desktop"
+              aria-label={mini ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!mini}
+              title={mini ? 'Expand sidebar' : 'Collapse sidebar'}
+              onClick={() => Mini(!mini)}
+            >
               <PanelLeft />
             </button>
             <button
@@ -285,10 +299,15 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             <Link
               className="avatar"
               to="/profiles"
-              title={'Profile · ' + current.profiles.find((p) => p.id === current.active)?.name}
+              title={'Profile · ' + name}
               aria-label="Manage profiles"
             >
-              <GraduationCap />
+              {current.active === 'guest' ? (
+                <GraduationCap />
+              ) : (
+                <b>{Array.from(name)[0].toUpperCase()}</b>
+              )}
+              <span>{name}</span>
             </Link>
           </div>
         </header>

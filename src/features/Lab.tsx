@@ -38,7 +38,7 @@ import { Dialog, Level, Save, Notes } from '../components/ui'
 import { CallTree, Diagram, GraphEditor } from './Diagram'
 import { useStore, visit, toggle, update } from '../store'
 import { LessonCode, Assessment } from './Lessons'
-function Picker({ close }: { close: () => void }) {
+function Picker({ close, learn }: { close: () => void; learn: boolean }) {
   const [q, Q] = useState('')
   return (
     <Dialog title="Choose an algorithm" close={close}>
@@ -49,6 +49,11 @@ function Picker({ close }: { close: () => void }) {
         value={q}
         onChange={(e) => Q(e.target.value)}
       />
+      {!catalog.some((d) =>
+        (d.title + ' ' + modules[d.module - 1].title + ' ' + d.id)
+          .toLowerCase()
+          .includes(q.toLowerCase()),
+      ) && <p role="status">No algorithms match. Try a topic like “graph”.</p>}
       <div className="pick">
         {modules.map((m) => {
           const items = inUnit(m.id).filter((d) =>
@@ -58,7 +63,7 @@ function Picker({ close }: { close: () => void }) {
             <div key={m.id}>
               <h2 className="paneltitle">{m.title}</h2>
               {items.map((d) => (
-                <Link key={d.id} onClick={close} to={'/lab/' + d.id}>
+                <Link key={d.id} onClick={close} to={(learn ? '/learn/' : '/lab/') + d.id}>
                   {d.title}
                   <ChevronRight />
                 </Link>
@@ -324,6 +329,11 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   )
   return (
     <section className={'lab ' + (full ? 'full' : '')}>
+      {learn && (
+        <Link className="lesson-context" to={'/learn?q=' + encodeURIComponent(unit.title)}>
+          Module {String(d.module).padStart(2, '0')} · {unit.title} <ChevronRight />
+        </Link>
+      )}
       <div className="labintro row space wrap">
         <div>
           <div className="row wrap">
@@ -560,6 +570,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                   className="divider"
                   title="Resize panels"
                   aria-label="Resize panels"
+                  aria-valuetext={Math.round(size) + '% for visualization'}
                   min="48"
                   max="70"
                   value={size}
@@ -699,7 +710,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
           <CodePanel d={d} f={f} />
         </div>
       )}
-      {picker && <Picker close={() => Pick(false)} />}
+      {picker && <Picker learn={learn} close={() => Pick(false)} />}
       {edit && (
         <Dialog title={graph ? 'Edit graph' : 'Edit input'} close={() => Edit(false)}>
           {graph ? (

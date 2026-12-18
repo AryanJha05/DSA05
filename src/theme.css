@@ -23,6 +23,8 @@
   --dots: #292b34;
   --mono: 'JetBrains Mono Variable', monospace;
   --shadow: 0 2px 5px #0001;
+  --radius: 14px;
+  --inset: clamp(14px, 1.6vw, 22px);
 }
 :root[data-theme='light'] {
   color-scheme: light;
@@ -273,12 +275,12 @@ pre {
 .card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
   overflow: hidden;
   box-shadow: var(--shadow);
 }
 .pad {
-  padding: 22px;
+  padding: var(--inset);
 }
 .cardhead {
   display: flex;
@@ -603,7 +605,8 @@ main {
 .divider {
   appearance: none;
   background: none;
-  opacity: 0;
+  opacity: 1;
+  background: linear-gradient(var(--stroke), var(--stroke)) center/3px 38px no-repeat;
   padding: 0;
   margin: 0;
   border: none;
@@ -612,8 +615,18 @@ main {
   cursor: col-resize !important;
   writing-mode: vertical-lr;
 }
+.divider::-webkit-slider-thumb {
+  appearance: none;
+}
+.divider::-moz-range-thumb {
+  opacity: 0;
+}
+.divider::-moz-range-track {
+  background: none;
+}
+.divider:hover,
 .divider:focus-visible {
-  opacity: 1;
+  background: linear-gradient(var(--gold), var(--gold)) center/3px 48px no-repeat;
 }
 .player {
   display: flex;
@@ -1628,12 +1641,7 @@ input.search,
   height: 34px;
   border-radius: 50%;
 }
-.editorbox {
-  height: clamp(310px, 47vh, 650px);
-}
-.full .editorbox {
-  height: 60vh;
-}
+
 .monaco-editor button,
 .monaco-editor textarea {
   min-height: unset;
@@ -1914,4 +1922,167 @@ button.titlepick:has(> svg:only-child) {
 }
 .tracebox input {
   accent-color: var(--gold);
+}
+
+/* Shared controls and study context */
+.avatar span {
+  display: none;
+}
+.avatar:hover {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+@media (min-width: 900px) {
+  .avatar {
+    display: flex;
+    gap: 8px;
+    width: auto;
+    padding: 0 12px;
+    border-radius: 18px;
+  }
+  .avatar span {
+    display: block;
+    color: var(--ink);
+    max-width: 9ch;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 12px;
+    font-weight: 550;
+  }
+}
+.palette-guide small:first-child {
+  overflow-wrap: anywhere;
+}
+.pick a.chosen {
+  box-shadow: inset 3px 0 var(--gold);
+  color: var(--ink);
+}
+.lesson-context,
+.file-label,
+.course-progress small,
+.stats h2,
+.stats small {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.lesson-context {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 12px;
+}
+.lesson-context svg {
+  width: 14px;
+}
+.page > div:first-child p,
+.learn p {
+  max-width: 74ch;
+  line-height: 1.65;
+}
+.filters {
+  padding: 14px;
+  gap: 8px;
+}
+.filters select.applied {
+  color: var(--gold);
+  background: var(--tint);
+  border-color: var(--gold);
+}
+.filters select {
+  flex: 1 1 auto;
+}
+.course-progress {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  grid-template-columns: auto minmax(40px, 1fr) auto;
+  font-size: 13px;
+}
+.course-progress progress {
+  margin: 0;
+}
+.stats h2 {
+  font-size: clamp(18px, 2.1vw, 28px);
+  line-height: 1.4;
+}
+.stats small {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+.stats div:first-child h2,
+.milestone details[open] > summary small {
+  color: var(--gold);
+}
+.milestone details[open] > summary {
+  background: var(--panel);
+}
+.milestone:has(details[open]) > span {
+  background: var(--tint);
+  border-color: var(--gold);
+}
+.editor-foot,
+.filebar {
+  background: var(--panel);
+  padding: 10px var(--inset);
+  min-height: 46px;
+}
+.editor-foot {
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+.editor-foot input {
+  min-height: 26px;
+  padding: 0;
+  width: min(30vw, 140px);
+}
+.filebar a {
+  margin-left: auto;
+  font-size: 13px;
+}
+.mode {
+  color: var(--good);
+  font: 12px var(--mono);
+}
+.text-action {
+  color: var(--gold);
+  border: 0;
+  padding: 0;
+  background: none;
+}
+main > [role='alert'],
+.pending {
+  border-left: 3px solid var(--gold);
+  padding: 10px 16px;
+  background: var(--panel);
+  margin-bottom: 16px;
+}
+main > [role='alert'] {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+@media (max-width: 620px) {
+  .course-progress {
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .course-progress progress {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  .filters > * {
+    min-width: 0;
+  }
+  .filters input:first-child {
+    min-width: 100%;
+  }
+  .filters select {
+    flex: 1 1 120px;
+  }
+  .palette-guide {
+    gap: 4px;
+  }
 }

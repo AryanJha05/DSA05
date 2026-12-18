@@ -2,9 +2,10 @@ import { parseResult, type Result } from '../runner/schema'
 import TracePanel from './TracePanel'
 import 'monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Maximize2, Minimize2, Play, Square } from 'lucide-react'
-import { catalog, find } from '../data/catalog'
+import { resolveTopic } from '../navigation'
+import { catalog } from '../data/catalog'
 import { programs, source } from '../data/programs'
 import { update, useStore, languages, download } from '../store'
 import { Language, Page } from '../components/ui'
@@ -17,7 +18,8 @@ import Worker from 'monaco-editor/esm/vs/editor/editor.worker?worker'
 Object.assign(self, { MonacoEnvironment: { getWorker: () => new Worker() } })
 export default function Editor() {
   const { id = 'bubble' } = useParams(),
-    d = find(id) || catalog[0],
+    d = resolveTopic(id) || catalog[0],
+    go = useNavigate(),
     p = programs[d.id],
     { language, theme, drafts } = useStore((s) => s.data),
     idx = languages.indexOf(language),
@@ -39,6 +41,14 @@ export default function Editor() {
       },
     ])
     editor.current.revealLineInCenterIfOutsideViewport(line)
+  }, [])
+  const [height, Height] = useState(48)
+  useEffect(() => {
+    function leave(event: KeyboardEvent) {
+      if (event.key === 'Escape' && !document.querySelector('dialog[open]')) Full(false)
+    }
+    window.addEventListener('keydown', leave)
+    return () => window.removeEventListener('keydown', leave)
   }, [])
   const [font, Font] = useState(14),
     [full, Full] = useState(false),
@@ -149,9 +159,22 @@ export default function Editor() {
     <div className={full ? 'full' : ''}>
       <Page
         title="Coding Playground"
-        sub="Edit a local draft. JavaScript and a typed subset run in an isolated browser worker. Each run has two seconds."
+        sub="Your drafts stay in this profile. Run JavaScript or a TypeScript subset with a two-second limit."
       >
         <div className="row wrap">
+          <select
+            aria-label="Choose a starter"
+            value={d.id}
+            onChange={(e) => go('/playground/' + e.target.value)}
+          >
+            {catalog
+              .filter((x) => programs[x.id])
+              .map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.title}
+                </option>
+              ))}
+          </select>
           <Language />
           <select aria-label="Font size" value={font} onChange={(e) => Font(+e.target.value)}>
             {[12, 14, 16, 18, 20, 24].map((v) => (
@@ -189,11 +212,31 @@ export default function Editor() {
           </button>
         </div>
         <div className="card">
-          <div className="cardhead">
-            <h3>{d.title}</h3>
+          <div className="cardhead filebar wrap">
+            <strong className="file-label">Solution.{['java', 'py', 'cpp', 'js', 'ts'][idx]}</strong>
+            <small className="mode">{idx < 3 ? 'Edit only' : 'Run & trace'}</small>
             <Link to={'/lab/' + d.id}>Built-in example →</Link>
           </div>
-          <div className="editorbox" ref={box} />
+          <div
+            className="editorbox"
+            style={{ height: `clamp(230px, ${height}dvh, 1120px)` }}
+            ref={box}
+          />
+          <div className="editor-foot row wrap space">
+            <label className="row">
+              Editor height
+              <input
+                type="range"
+                min={28}
+                max={78}
+                step={2}
+                value={height}
+                aria-valuetext={height + '% of viewport'}
+                onChange={(e) => Height(+e.target.value)}
+              />
+            </label>
+            <small>Ctrl + M toggles Tab navigation in the editor</small>
+          </div>
         </div>
         <div className="grid2">
           <div className="stack card pad">
@@ -221,8 +264,10 @@ export default function Editor() {
             <h3>Actual execution</h3>
             {idx < 3 ? (
               <p>
-                {language} is available for editing and dry runs. Switch to JavaScript to execute a
-                function here.
+                {language} is available for editing and dry runs.{' '}
+                <button className="text-action" onClick={() => update({ language: 'JavaScript' })}>
+                  Open the JavaScript draft
+                </button>
               </p>
             ) : (
               <>
@@ -287,15 +332,6 @@ export default function Editor() {
             hidden
           />
         )}
-        <div className="row wrap">
-          {catalog
-            .filter((x) => programs[x.id])
-            .map((x) => (
-              <Link key={x.id} className="btn" to={'/playground/' + x.id}>
-                {x.title}
-              </Link>
-            ))}
-        </div>
       </Page>
     </div>
   )

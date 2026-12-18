@@ -52,6 +52,8 @@ function Road({ road }: { road: boolean }) {
   const { done } = useStore((s) => s.data)
   const series = order.flatMap(inUnit),
     next = series.find((d) => !done.includes(d.id))
+  const count = series.filter((d) => done.includes(d.id)).length
+  const visible = series.filter((d) => matches(q, unit(d.module).title) || matches(q, d.title)).length
   const num = Math.min(days || 1, Math.max(1, parseInt(params.get('day') || '1') || 1))
   return (
     <Page
@@ -93,6 +95,21 @@ function Road({ road }: { road: boolean }) {
           </Link>
         )}
       </div>
+      <div className="course-progress">
+        <strong>
+          {count} / {series.length} complete
+        </strong>
+        <progress aria-label="Path progress" value={count} max={series.length} />
+        <small role="status">
+          {q ? visible + ' matching lessons' : Math.round((count / series.length) * 100) + '%'}
+        </small>
+      </div>
+      {!visible && (
+        <div className="row wrap space card pad">
+          <p>No lessons match this filter.</p>
+          <button onClick={() => patch('q', '')}>Show all lessons</button>
+        </div>
+      )}
       {days && (
         <div className="card pad stack">
           <label>
@@ -650,9 +667,19 @@ function Dashboard({ home }: { home: boolean }) {
       </div>
       <div className="grid2">
         <div className="card pad stack">
-          <h2>Study activity</h2>
+          <div className="row space wrap">
+            <h2>Study activity</h2>
+            <Link to="/settings">Adjust goals →</Link>
+          </div>
           <p>Last 12 weeks · each cell is one day</p>
-          <div className="heat">
+          <div
+            className="heat"
+            role="img"
+            aria-label={
+              Array.from({ length: 84 }, (_, i) => activity(i)).filter(Boolean).length +
+              ' active days in the past 12 weeks'
+            }
+          >
             {Array.from({ length: 84 }, (_, j) => {
               const i = 83 - j
               return (
@@ -692,7 +719,7 @@ function Dashboard({ home }: { home: boolean }) {
           return (
             <div key={m.id}>
               {m.title} · {count}/{items.length}
-              <progress max={items.length} value={count} />
+              <progress aria-label={unit(m.id).title} max={items.length} value={count} />
             </div>
           )
         })}

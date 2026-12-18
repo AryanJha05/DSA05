@@ -53,3 +53,9 @@ IMPLEMENTED. GSAP 3.15.1 under its standard no-charge license loads on interacti
 Previous main 5d47aef27476a06c89bc9101f0dea5909674f8e7 · Actions 50298269974 completed success at checkpoint.
 
 Replaced the JS worker with a locally bundled QuickJS VM in a disposable worker inside the opaque sandbox. Added a restricted, location-aware parser, trace schema, input, console, replay, Monaco highlighting and cancellation. See EXECUTION.md for the language study and limits. Java, Python and C++ remain read/edit/download. Typecheck, lint, build (2,115 paths), 277 tests including all 87 JS starters and three browser checks passed. Fixed timeout errors appearing as [object Object] and reran. Network, storage, runaway loops and cancellation checked. Prior phases 11–14 now green on Actions. Next is the workspace UI.
+
+### 16 · Refine learner navigation, path progress and editor controls
+
+Previous main 8f107c1435a5a015c8710b1b3538c60819d8d7a6 · Actions 50299335882 in_progress  at checkpoint.
+
+Refined spacing and contrast in both themes. Kept the layered logo and compact workspace, added keyboard search guidance, profile name, visible panel grip, lesson module link, scoped picker, path progress and empty results, applied filters, activity summary, starter selector, editor height and execution modes. Lint, typecheck, build, 277 tests and 7 browser checks passed (including 320 and 1440px). Reviewed new lab, editor, library, roadmap and mobile screenshots locally. Vercel READY at phase 15. Next measure the expanded viewport matrix and page performance.
