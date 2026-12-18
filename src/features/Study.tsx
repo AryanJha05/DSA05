@@ -231,6 +231,9 @@ function Settings() {
       <div className="grid2">
         <div className="card pad stack">
           <h2>Preferences</h2>
+          <Link className="btn" to="/profiles">
+            Manage local profiles
+          </Link>
           <label>
             Language <Language />
           </label>
@@ -282,11 +285,18 @@ function Settings() {
                 e.currentTarget.value = ''
                 if (!file) return
                 try {
-                  if (file.size > 3000000) throw Error()
+                  if (file.size > 12000000) throw Error()
                   const record = parseRecord(await file.text())
+                  if (data !== useStore.getState().data) {
+                    M('Profile changed. Please choose the file again.')
+                    return
+                  }
                   if (confirm('Replace local progress and drafts with this backup?')) {
-                    update(record, false, true)
-                    M('Imported successfully.')
+                    M(
+                      update(record, false, true)
+                        ? 'Imported successfully.'
+                        : 'Import could not be saved. Existing data is unchanged.',
+                    )
                   }
                 } catch {
                   M('Invalid backup. Your current progress is unchanged.')
@@ -296,9 +306,8 @@ function Settings() {
           </label>
           <button
             onClick={() => {
-              if (confirm('Reset all local progress, settings and drafts?')) {
-                update(blank, false, true)
-                M('Local data reset.')
+              if (confirm('Reset progress, settings and drafts for this profile only?')) {
+                M(update(blank, false, true) ? 'Current profile reset.' : 'Reset could not be saved.')
               }
             }}
           >

@@ -40,6 +40,7 @@ import { paths, matches } from './data/paths'
 const LazyLab = lazy(() => import('./features/Lab')),
   LazyProblems = lazy(() => import('./features/Problems')),
   LazyStudy = lazy(() => import('./features/Study')),
+  Profiles = lazy(() => import('./features/Profiles')),
   Editor = lazy(() => import('./features/Editor'))
 const nav = [
   ['home', 'Home', House],
@@ -53,6 +54,7 @@ const nav = [
   ['revision', 'Revision', RefreshCcw],
   ['interview', 'Interview Prep', BriefcaseBusiness],
   ['bookmarks', 'Bookmarks', Bookmark],
+  ['profiles', 'Profiles', GraduationCap],
   ['settings', 'Settings', Settings],
 ] as const
 function Palette({ close }: { close: () => void }) {
@@ -139,7 +141,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
     [mini, Mini] = useState(false),
     [mobile, Mobile] = useState(false),
     [search, SearchOpen] = useState(false)
-  const { data, warning } = useStore(),
+  const { data, warning, current } = useStore(),
     light = data.theme === 'light'
   const section = location.pathname.split('/')[1] || 'lab'
   const action = useNavigationType()
@@ -282,9 +284,9 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             </button>
             <Link
               className="avatar"
-              to="/settings"
-              title="Learner settings"
-              aria-label="Learner settings"
+              to="/profiles"
+              title={'Profile · ' + current.profiles.find((p) => p.id === current.active)?.name}
+              aria-label="Manage profiles"
             >
               <GraduationCap />
             </Link>
@@ -292,7 +294,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
         </header>
         <main id="content" tabIndex={-1}>
           {warning && <p role="alert">{warning}</p>}
-          <Boundary key={location.pathname}>
+          <Boundary key={location.pathname + (section === 'profiles' ? '' : current.active)}>
             <Suspense
               fallback={
                 <div className="pending" role="status">
@@ -324,10 +326,10 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
                   'interview',
                   'bookmarks',
                   'settings',
-                  'profiles',
                 ].map((key) => (
                   <Route path={key} key={key} element={<Study section={key} />} />
                 ))}
+                <Route path="profiles" element={<Profiles />} />
                 <Route path="*" element={<Missing />} />
               </Routes>
             </Suspense>

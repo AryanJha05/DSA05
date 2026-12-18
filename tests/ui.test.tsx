@@ -2,7 +2,7 @@
 import { it, expect } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { Save, Notes } from '../src/components/ui'
-import { storageKey, blank, parseRecord, update } from '../src/store'
+import { storageKey, parseVault, blank, parseRecord, update } from '../src/store'
 import { matches } from '../src/data/paths'
 import { filterProblems } from '../src/data/problems'
 it('round trips personal progress', () => {
@@ -15,7 +15,7 @@ it('round trips personal progress', () => {
   )
   fireEvent.click(screen.getByRole('button', { name: 'Bookmark' }))
   fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Swap adjacent keys' } })
-  const parsed = parseRecord(localStorage.getItem(storageKey)!)
+  const parsed = parseVault(localStorage.getItem(storageKey)!).profiles[0].data
   expect(parsed.saved).toEqual(['bubble'])
   expect(parsed.notes.bubble).toEqual('Swap adjacent keys')
 })

@@ -35,3 +35,9 @@ IMPLEMENTED. src/seo.ts and scripts/prerender.tsx generate 1,947 route files inc
 Previous main 4e1b7385605d9a5e91f49704f16867b955caab79 · Actions 50297122066 in_progress  at checkpoint.
 
 IMPLEMENTED. Nested lessons, labs and exercises keep stable IDs. 168 readable aliases share existing canonicals. Tab views, module filters, challenge days, page state and browser history round-trip. Missing URLs have a useful 404, and private and static files bypass the SPA. Production build, lint, 267 tests and 3 Playwright checks passed including hydration, back and forward, refresh and return codes. The previous release returned the expected production learning HTML and sitemap. Next migrate local profiles.
+
+### 13 · Isolate local learners and migrate version-one backups safely
+
+Previous main a00cb25a82ce560beb45b06f2c0e4041cb06d50c · Actions 50297511573 in_progress  at checkpoint.
+
+IMPLEMENTED. Guest plus up to 15 named profiles use one validated atomic localStorage value (292 characters empty). This fits small progress records and avoids partial multi-key writes. Old keys remain untouched. Quota errors keep session edits exportable. Stale tabs are blocked on detected conflict. No cross-origin transfer occurs. Typecheck, lint, 272 tests and 6 Playwright checks passed including archive restore, guest separation, legacy data, stale tabs, runner and hydration. Phase 11 CI passed and its Vercel deployment returned real 404s on an unknown page and asset. Next add GSAP transitions.

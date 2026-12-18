@@ -108,9 +108,9 @@ test('sandboxed JavaScript runs, cannot see localStorage and times out', async (
     ['function solve(){while(true){}}', 'Time limit exceeded'],
   ]) {
     await page.evaluate((text) => {
-      const p = JSON.parse(localStorage.getItem('yuktie.v1')!)
-      p.drafts['bubble-3'] = text
-      localStorage.setItem('yuktie.v1', JSON.stringify(p))
+      const p = JSON.parse(localStorage.getItem('yuktie.profiles.v2')!)
+      p.profiles[0].data.drafts['bubble-3'] = text
+      localStorage.setItem('yuktie.profiles.v2', JSON.stringify(p))
     }, code)
     await page.reload()
     await run.click()
@@ -175,14 +175,18 @@ test('legacy same-origin learner data survives the rebrand', async ({ page }) =>
   await page.goto('/settings')
   await page.getByLabel('Toggle theme').click()
   await page.evaluate(() => {
-    const raw = localStorage.getItem('yuktie.v1')!
+    const raw = JSON.stringify(JSON.parse(localStorage.getItem('yuktie.profiles.v2')!).profiles[0].data)
     localStorage.setItem('dsaverse.v1', raw)
-    localStorage.removeItem('yuktie.v1')
+    localStorage.removeItem('yuktie.profiles.v2')
   })
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await page.getByLabel('Toggle theme').click()
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('yuktie.v1')!).theme)).toBe('dark')
+  expect(
+    await page.evaluate(
+      () => JSON.parse(localStorage.getItem('yuktie.profiles.v2')!).profiles[0].data.theme,
+    ),
+  ).toBe('dark')
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })

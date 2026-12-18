@@ -47,13 +47,6 @@ export const blank: RecordData = {
   daily: 3,
   weekly: 15,
 }
-export const storageKey = 'yuktie.v1'
-// Read the previous brand's key on the same origin until progress is next saved.
-const legacyStorageKey = 'dsaverse.v1'
-export function parseRecord(s: string) {
-  if (s.length > 3000000) throw Error('File exceeds 3 MB')
-  return schema.parse(JSON.parse(s))
-}
 export function day(delta = 0) {
   const d = new Date()
   d.setDate(d.getDate() - delta)
@@ -67,38 +60,174 @@ export const epoch = () => Math.floor(Date.now() / 86400000)
 export function toggle(a: string[], k: string) {
   return a.includes(k) ? a.filter((x) => x !== k) : [...a, k]
 }
-let warning = '',
-  initial = blank
-try {
-  const raw =
-    typeof window === 'undefined'
-      ? null
-      : (localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey))
-  if (raw) initial = parseRecord(raw)
-} catch {
-  warning = 'Saved data could not be read. Import a valid backup or reset to resume saving.'
+export const storageKey = 'yuktie.profiles.v2'
+export const olderKeys = ['yuktie.v1', 'dsaverse.v1']
+const id = z.string().regex(/^(guest|[a-f0-9-]{36})$/)
+const name = z
+  .string()
+  .trim()
+  .min(1)
+  .max(40)
+  .regex(/^[\p{L}\p{N}\p{M} .’'_-]+$/u)
+const profile = z.strictObject({ id, name, data: schema })
+const vault = z
+  .strictObject({ version: z.literal(2), active: id, profiles: z.array(profile).min(1).max(16) })
+  .refine(({ profiles, active }) => {
+    const ids = new Set(profiles.map((p) => p.id))
+    return (
+      ids.has('guest') &&
+      ids.has(active) &&
+      ids.size === profiles.length &&
+      new Set(profiles.map((p) => p.name.normalize().toLowerCase())).size === profiles.length
+    )
+  })
+export type Vault = z.infer<typeof vault>
+export function guest(data: RecordData = blank): Vault {
+  return { version: 2, active: 'guest', profiles: [{ id: 'guest', name: 'Guest', data }] }
 }
-export const useStore = create<{ data: RecordData; warning: string }>(() => ({
-  data: blank,
-  warning: '',
-}))
-if (typeof window !== 'undefined') useStore.setState({ data: initial, warning })
-export function update(change: Partial<RecordData>, action = false, replace = false) {
-  const { data } = useStore.getState()
-  const next = { ...data, ...change }
-  if (action) next.activity = { ...data.activity, [day()]: (data.activity[day()] || 0) + 1 }
-  if (replace) warning = ''
-  let message = warning
-  if (!warning)
-    try {
-      const raw = JSON.stringify(next)
-      if (raw.length > 3000000) throw Error()
-      localStorage.setItem(storageKey, raw)
-    } catch {
-      message = 'Local storage is full or unavailable. Export a backup before closing.'
+export function parseRecord(s: string) {
+  if (s.length > 3000000) throw Error('Profile too large')
+  return schema.parse(JSON.parse(s))
+}
+export function parseVault(s: string) {
+  if (s.length > 4200000) throw Error('Archive too large')
+  const v = vault.parse(JSON.parse(s))
+  if (v.profiles.some((p) => JSON.stringify(p.data).length > 3000000)) throw Error('Profile too large')
+  return v
+}
+type StoragePort = Pick<Storage, 'getItem' | 'setItem'>
+const quotaWarning =
+  'Unsaved changes. Storage is full or unavailable. Export your profiles before leaving this page.'
+export function readVault(port: StoragePort) {
+  let raw: string | null = null
+  let current = guest()
+  try {
+    raw = port.getItem(storageKey)
+    if (raw !== null) return { current: parseVault(raw), raw, warning: '', locked: false }
+    for (const k of olderKeys) {
+      const old = port.getItem(k)
+      if (old === null) continue
+      current = guest(parseRecord(old))
+      const text = JSON.stringify(current)
+      try {
+        if (port.getItem(storageKey) !== null) throw Error()
+        port.setItem(storageKey, text)
+      } catch {
+        return { current, raw: null, warning: quotaWarning, locked: false }
+      }
+      raw = text
+      break
     }
-  useStore.setState({ data: next, warning: message })
+    return { current, raw, warning: '', locked: false }
+  } catch {
+    return {
+      current,
+      raw,
+      warning:
+        'Unable to read saved progress. Existing storage is protected. Export a recovery copy in Profiles before restoring a backup.',
+      locked: true,
+    }
+  }
 }
+const port: StoragePort = {
+  getItem: (k) => localStorage.getItem(k),
+  setItem: (k, v) => localStorage.setItem(k, v),
+}
+const empty = guest()
+export const useStore = create<{ data: RecordData; current: Vault; warning: string; session: number }>(
+  () => ({ current: empty, data: blank, warning: '', session: 0 }),
+)
+let previous: string | null = null
+let locked = false
+const selected = (v: Vault) => v.profiles.find((p) => p.id === v.active)!
+function initialize() {
+  const loaded = readVault(port)
+  previous = loaded.raw
+  locked = loaded.locked
+  useStore.setState({
+    data: selected(loaded.current).data,
+    current: loaded.current,
+    warning: loaded.warning,
+  })
+}
+if (typeof window !== 'undefined') initialize()
+export function recoveryCopy() {
+  try {
+    return JSON.stringify(
+      Object.fromEntries([storageKey, ...olderKeys].map((key) => [key, port.getItem(key)])),
+    )
+  } catch {
+    return null
+  }
+}
+// One synchronous storage write commits an entire profile change. Keep dirty work
+// available for export and refuse to overwrite newer data read from another tab.
+function persist(next: Vault, editing = false, recover = false) {
+  let warning = ''
+  const state = useStore.getState()
+  try {
+    if (locked && !recover) throw Error('locked')
+    const text = JSON.stringify(next)
+    if (text.length > 4200000 || JSON.stringify(selected(next).data).length > 3000000)
+      throw Error('quota')
+    if (port.getItem(storageKey) !== previous) throw Error('stale')
+    port.setItem(storageKey, text)
+    previous = text
+    locked = false
+  } catch (e) {
+    warning = locked
+      ? state.warning
+      : (e as Error).message === 'stale'
+        ? 'Another tab changed the saved profiles. Export unsaved work, then reload before continuing.'
+        : quotaWarning
+    if (!editing) {
+      useStore.setState({ warning })
+      return false
+    }
+  }
+  useStore.setState({
+    current: next,
+    data: selected(next).data,
+    warning,
+    session: state.session + Number(!editing),
+  })
+  return !warning
+}
+export function update(change: Partial<RecordData>, action = false, replace = false) {
+  const { data, current } = useStore.getState(),
+    next = { ...data, ...change }
+  if (action) next.activity = { ...data.activity, [day()]: (data.activity[day()] || 0) + 1 }
+  const profiles = current.profiles.map((p) => (p.id === current.active ? { ...p, data: next } : p))
+  return persist({ ...current, profiles }, !replace)
+}
+export function editProfile(type: 'create' | 'rename' | 'delete' | 'switch', value: string) {
+  const { current } = useStore.getState()
+  let { profiles, active } = current
+  if (type === 'switch') {
+    if (!profiles.some((p) => p.id === value)) throw Error('Select an existing profile.')
+    active = value
+  } else if (type === 'delete') {
+    if (active === 'guest') throw Error('The guest profile stays available.')
+    profiles = profiles.filter((p) => p.id !== active)
+    active = 'guest'
+  } else {
+    const label = name.safeParse(value.normalize())
+    if (!label.success)
+      throw Error('Enter a name of 1–40 letters, digits, spaces or simple punctuation.')
+    if (type === 'create') {
+      if (profiles.length >= 16) throw Error('At most 16 profiles fit in one archive.')
+      active = crypto.randomUUID()
+      profiles = [...profiles, { id: active, name: label.data, data: blank }]
+    } else profiles = profiles.map((p) => (p.id === active ? { ...p, name: label.data } : p))
+  }
+  const next = vault.safeParse({ version: 2, profiles, active })
+  if (!next.success) throw Error('Choose a unique profile name.')
+  return persist(next.data)
+}
+export function restoreAll(data: Vault) {
+  return persist(vault.parse(data), false, true)
+}
+
 export function visit(id: string, field: 'recent' | 'viewed' = 'recent') {
   const a = useStore.getState().data[field]
   if (a[0] !== id) update({ [field]: [id, ...a.filter((x) => x !== id)].slice(0, 20) })
