@@ -1,0 +1,480 @@
+[
+  {
+    "id": 1,
+    "title": "Programming and Algorithm Foundations",
+    "topics": [
+      "Introduction to DSA",
+      "Abstract data types",
+      "Algorithm characteristics",
+      "Time complexity",
+      "Space complexity",
+      "Big O, Omega, and Theta",
+      "Best, average, and worst-case complexity",
+      "Amortized complexity",
+      "Mathematical foundations",
+      "Number theory fundamentals",
+      "GCD and LCM",
+      "Prime numbers",
+      "Sieve of Eratosthenes",
+      "Modular arithmetic"
+    ],
+    "needs": []
+  },
+  {
+    "id": 2,
+    "title": "Arrays and Matrices",
+    "topics": [
+      "Array fundamentals",
+      "Traversal",
+      "Insertion and deletion",
+      "Maximum and minimum elements",
+      "Array rotation",
+      "Subarrays and subsequences",
+      "Kadane's algorithm",
+      "Prefix sum",
+      "Suffix sum",
+      "Difference arrays",
+      "Two-dimensional arrays",
+      "Matrix traversal",
+      "Spiral matrix",
+      "Matrix rotation",
+      "Dutch National Flag algorithm",
+      "Majority element",
+      "Moore's voting algorithm"
+    ],
+    "needs": [
+      1
+    ]
+  },
+  {
+    "id": 3,
+    "title": "Strings",
+    "topics": [
+      "String fundamentals",
+      "Character frequencies",
+      "Palindromes",
+      "Anagrams",
+      "Substrings",
+      "String manipulation",
+      "Pattern matching",
+      "KMP algorithm",
+      "Rabin-Karp algorithm",
+      "Z algorithm"
+    ],
+    "needs": [
+      2
+    ]
+  },
+  {
+    "id": 4,
+    "title": "Hashing",
+    "topics": [
+      "Hash tables",
+      "HashMap",
+      "HashSet",
+      "Hash functions",
+      "Collision handling",
+      "Frequency counting",
+      "Lookup optimization",
+      "Duplicate detection",
+      "Hashing-based problem-solving patterns"
+    ],
+    "needs": [
+      2,
+      3
+    ]
+  },
+  {
+    "id": 5,
+    "title": "Sorting",
+    "topics": [
+      "Bubble sort",
+      "Selection sort",
+      "Insertion sort",
+      "Merge sort",
+      "Quick sort",
+      "Heap sort",
+      "Counting sort",
+      "Radix sort",
+      "Bucket sort",
+      "Stable and unstable sorting",
+      "In-place and out-of-place sorting",
+      "Sorting algorithm comparisons"
+    ],
+    "needs": [
+      2
+    ]
+  },
+  {
+    "id": 6,
+    "title": "Searching",
+    "topics": [
+      "Linear search",
+      "Binary search",
+      "Lower bound",
+      "Upper bound",
+      "First and last occurrence",
+      "Binary search on rotated arrays",
+      "Binary search on answers",
+      "Search space reduction"
+    ],
+    "needs": [
+      5
+    ]
+  },
+  {
+    "id": 7,
+    "title": "Problem-Solving Patterns",
+    "topics": [
+      "Two pointers",
+      "Fast and slow pointers",
+      "Fixed sliding window",
+      "Variable sliding window",
+      "Prefix and suffix techniques",
+      "Frequency maps",
+      "Interval merging",
+      "Cyclic sort",
+      "Monotonic techniques",
+      "Meet in the middle"
+    ],
+    "needs": [
+      4,
+      6
+    ]
+  },
+  {
+    "id": 8,
+    "title": "Recursion",
+    "topics": [
+      "Recursive thinking",
+      "Base cases",
+      "Recursive calls",
+      "Call stack",
+      "Recursion trees",
+      "Factorial",
+      "Fibonacci",
+      "Recursive array problems",
+      "Subsequences",
+      "Recursive string problems",
+      "Multiple recursive calls",
+      "Divide and conquer"
+    ],
+    "needs": [
+      1,
+      2
+    ]
+  },
+  {
+    "id": 9,
+    "title": "Backtracking",
+    "topics": [
+      "Choose, explore, and undo pattern",
+      "Subsets",
+      "Permutations",
+      "Combinations",
+      "Combination Sum",
+      "Maze paths",
+      "Rat in a Maze",
+      "N-Queens",
+      "Sudoku solver",
+      "Word Search",
+      "Graph coloring",
+      "Constraint-based search",
+      "Pruning"
+    ],
+    "needs": [
+      8
+    ]
+  },
+  {
+    "id": 10,
+    "title": "Linked Lists",
+    "topics": [
+      "Singly linked list",
+      "Doubly linked list",
+      "Circular linked list",
+      "Insertion and deletion",
+      "Reversal",
+      "Cycle detection",
+      "Middle node",
+      "Merge sorted lists",
+      "Intersection",
+      "Remove Nth node",
+      "Reverse nodes in groups"
+    ],
+    "needs": [
+      2
+    ]
+  },
+  {
+    "id": 11,
+    "title": "Stacks",
+    "topics": [
+      "Stack fundamentals",
+      "Array implementation",
+      "Linked list implementation",
+      "Balanced parentheses",
+      "Infix, prefix, and postfix",
+      "Expression evaluation",
+      "Next greater element",
+      "Next smaller element",
+      "Monotonic stacks",
+      "Largest rectangle in histogram",
+      "Minimum stack"
+    ],
+    "needs": [
+      10
+    ]
+  },
+  {
+    "id": 12,
+    "title": "Queues",
+    "topics": [
+      "Queue fundamentals",
+      "Circular queue",
+      "Deque",
+      "Queue implementation",
+      "Queue using stacks",
+      "Stack using queues",
+      "Monotonic queue",
+      "Sliding window maximum"
+    ],
+    "needs": [
+      11
+    ]
+  },
+  {
+    "id": 13,
+    "title": "Trees",
+    "topics": [
+      "Tree terminology",
+      "Binary trees",
+      "Preorder traversal",
+      "Inorder traversal",
+      "Postorder traversal",
+      "Level-order traversal",
+      "Recursive and iterative traversal",
+      "Tree height",
+      "Diameter",
+      "Balanced trees",
+      "Lowest common ancestor",
+      "Maximum path sum",
+      "Tree construction",
+      "Serialization and deserialization",
+      "Vertical traversal",
+      "Boundary traversal"
+    ],
+    "needs": [
+      8,
+      12
+    ]
+  },
+  {
+    "id": 14,
+    "title": "Binary Search Trees",
+    "topics": [
+      "BST properties",
+      "Search",
+      "Insertion",
+      "Deletion",
+      "Validation",
+      "Floor and ceil",
+      "Kth smallest element",
+      "BST iterator",
+      "AVL tree fundamentals"
+    ],
+    "needs": [
+      6,
+      13
+    ]
+  },
+  {
+    "id": 15,
+    "title": "Heaps and Priority Queues",
+    "topics": [
+      "Min heap",
+      "Max heap",
+      "Heapify",
+      "Insertion and removal",
+      "Heap sort",
+      "Top K elements",
+      "Kth largest element",
+      "Median from data stream",
+      "Merge K sorted lists"
+    ],
+    "needs": [
+      13,
+      5
+    ]
+  },
+  {
+    "id": 16,
+    "title": "Tries",
+    "topics": [
+      "Trie construction",
+      "Word insertion",
+      "Word searching",
+      "Prefix searching",
+      "Autocomplete",
+      "Word dictionary",
+      "Bitwise tries",
+      "Maximum XOR problems"
+    ],
+    "needs": [
+      3,
+      13
+    ]
+  },
+  {
+    "id": 17,
+    "title": "Graphs",
+    "topics": [
+      "Graph representations",
+      "Directed and undirected graphs",
+      "Weighted and unweighted graphs",
+      "Adjacency matrix",
+      "Adjacency list",
+      "Breadth-first search",
+      "Depth-first search",
+      "Connected components",
+      "Cycle detection",
+      "Bipartite graphs",
+      "Topological sorting",
+      "Kahn's algorithm",
+      "Dijkstra's algorithm",
+      "Bellman-Ford algorithm",
+      "Floyd-Warshall algorithm",
+      "Prim's algorithm",
+      "Kruskal's algorithm",
+      "Disjoint Set Union",
+      "Union by rank and size",
+      "Path compression",
+      "Strongly connected components",
+      "Kosaraju's algorithm",
+      "Bridges",
+      "Articulation points"
+    ],
+    "needs": [
+      12,
+      13
+    ]
+  },
+  {
+    "id": 18,
+    "title": "Greedy Algorithms",
+    "topics": [
+      "Greedy strategy",
+      "Activity selection",
+      "Fractional knapsack",
+      "Job sequencing",
+      "Interval scheduling",
+      "Jump Game",
+      "Huffman coding",
+      "Gas station problems",
+      "Greedy correctness reasoning"
+    ],
+    "needs": [
+      5
+    ]
+  },
+  {
+    "id": 19,
+    "title": "Dynamic Programming",
+    "topics": [
+      "Recursion to memoization",
+      "Memoization to tabulation",
+      "Space optimization",
+      "State definition",
+      "State transitions",
+      "Base cases",
+      "Overlapping subproblems",
+      "Optimal substructure",
+      "Fibonacci",
+      "Climbing stairs",
+      "Frog jump",
+      "House Robber",
+      "Grid DP",
+      "Unique paths",
+      "Minimum path sum",
+      "0/1 knapsack",
+      "Unbounded knapsack",
+      "Subset sum",
+      "Partition problems",
+      "Coin change",
+      "Longest common subsequence",
+      "Longest common substring",
+      "Longest increasing subsequence",
+      "Edit distance",
+      "String DP",
+      "Stock buy and sell",
+      "Matrix chain multiplication",
+      "Partition DP",
+      "Interval DP",
+      "Tree DP",
+      "Bitmask DP",
+      "Digit DP",
+      "DP on DAGs"
+    ],
+    "needs": [
+      8,
+      17
+    ]
+  },
+  {
+    "id": 20,
+    "title": "Bit Manipulation",
+    "topics": [
+      "Binary representation",
+      "Bitwise operators",
+      "Set, clear, and toggle bits",
+      "Check set bits",
+      "Count set bits",
+      "XOR properties",
+      "Power of two",
+      "Bit masking",
+      "Subset generation"
+    ],
+    "needs": [
+      1
+    ]
+  },
+  {
+    "id": 21,
+    "title": "Advanced Data Structures",
+    "topics": [
+      "Segment trees",
+      "Lazy propagation",
+      "Fenwick trees",
+      "Sparse tables",
+      "Range queries",
+      "Disjoint sparse table fundamentals",
+      "Advanced union-find techniques"
+    ],
+    "needs": [
+      13,
+      20
+    ]
+  },
+  {
+    "id": 22,
+    "title": "Competitive Programming",
+    "topics": [
+      "Input-output optimization",
+      "Constraint analysis",
+      "Mathematical problem solving",
+      "Constructive algorithms",
+      "Advanced prefix techniques",
+      "Coordinate compression",
+      "Sweep line algorithms",
+      "Offline queries",
+      "Advanced graph techniques",
+      "Competitive programming strategies"
+    ],
+    "needs": [
+      17,
+      18,
+      19,
+      21
+    ]
+  }
+]
