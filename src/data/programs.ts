@@ -513,7 +513,7 @@ add(
 )
 export function source(d: Algorithm, lang: (typeof languages)[number]) {
   return (
-    programs[d.id]?.code[languages.indexOf(lang)] ||
+    programs[d.id]?.code[lang === 'TypeScript' ? 3 : languages.indexOf(lang)] ||
     d.lines.map((line) => (lang === 'Python' ? '# ' : '// ') + line).join('\n')
   )
 }

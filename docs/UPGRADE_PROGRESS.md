@@ -47,3 +47,9 @@ IMPLEMENTED. Guest plus up to 15 named profiles use one validated atomic localSt
 Previous main 98054f054fb4fd5bf9204b4eb7c2f722e4c88a3c · Actions 50297942072 in_progress  at checkpoint.
 
 IMPLEMENTED. GSAP 3.15.1 under its standard no-charge license loads on interaction. A scoped layout hook matches value occurrences, handles insert/remove transitions, highlights active graph nodes, call frames, pointers and table edits. Playback remains owned by the deterministic cursor. Scrubbing, reset and reduced motion bypass transitions. Timelines are reverted on every interruption. Lint, build, 273 tests and four targeted browser tests passed. Performance measurements follow in phase 17. Phase 12 Actions 50297511573 succeeded. Next isolate edited programs.
+
+### 15 · Isolate edited JS and TypeScript execution and replay bounded source traces
+
+Previous main 5d47aef27476a06c89bc9101f0dea5909674f8e7 · Actions 50298269974 completed success at checkpoint.
+
+Replaced the JS worker with a locally bundled QuickJS VM in a disposable worker inside the opaque sandbox. Added a restricted, location-aware parser, trace schema, input, console, replay, Monaco highlighting and cancellation. See EXECUTION.md for the language study and limits. Java, Python and C++ remain read/edit/download. Typecheck, lint, build (2,115 paths), 277 tests including all 87 JS starters and three browser checks passed. Fixed timeout errors appearing as [object Object] and reran. Network, storage, runaway loops and cancellation checked. Prior phases 11–14 now green on Actions. Next is the workspace UI.

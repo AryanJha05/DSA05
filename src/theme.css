@@ -1904,3 +1904,14 @@ button.titlepick:has(> svg:only-child) {
   color: var(--txt);
   font-size: 13px;
 }
+.trace-line {
+  background: #d9a10b38;
+  border-left: 3px solid #d9a10b;
+}
+.tracebox .cells b {
+  max-width: 140px;
+  overflow-wrap: anywhere;
+}
+.tracebox input {
+  accent-color: var(--gold);
+}

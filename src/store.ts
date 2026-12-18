@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { z } from 'zod'
-export const languages = ['Java', 'Python', 'C++', 'JavaScript'] as const
+export const languages = ['Java', 'Python', 'C++', 'JavaScript', 'TypeScript'] as const
 const key = z
   .string()
   .max(200)
