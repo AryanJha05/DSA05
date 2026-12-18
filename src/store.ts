@@ -62,7 +62,9 @@ export function toggle(a: string[], k: string) {
 }
 export const storageKey = 'yuktie.profiles.v2'
 export const olderKeys = ['yuktie.v1', 'dsaverse.v1']
-const id = z.string().regex(/^(guest|[a-f0-9-]{36})$/)
+const id = z
+  .string()
+  .regex(/^(guest|[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/)
 const name = z
   .string()
   .trim()

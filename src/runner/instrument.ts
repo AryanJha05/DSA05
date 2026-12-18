@@ -11,9 +11,13 @@ export function instrument(source: string, typed: boolean) {
     strictMode: true,
   })
   const edits: Edit[] = []
+  let inserted = 0
   let found = false,
     count = 0
   function insert(pos: number, value: string, end = pos) {
+    // Repeatedly recording long variable names can dwarf a short input.
+    inserted += value.length
+    if (inserted > 1000000) throw Error('Trace instrumentation exceeds the size limit')
     edits.push({ start: pos, end, value })
   }
   function names(node: LVal | PatternLike | Node | null): string[] {

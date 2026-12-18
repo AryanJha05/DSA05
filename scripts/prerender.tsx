@@ -15,7 +15,15 @@ const assets = readdirSync('dist/assets')
 const font = assets.find((x) => x.startsWith('inter-latin-wght-normal-'))
 const labChunk = assets.find((x) => /^Lab-.*\.js$/.test(x))
 assert(font && labChunk)
+// Apply the page policy before the first resource. The isolated runner has
+// its own script hash and a narrower, network-free policy.
+const policy =
+  "default-src 'self'; script-src 'self'; connect-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; frame-src 'self'; base-uri 'none'; object-src 'none'; form-action 'self'"
 const shell = readFileSync('dist/index.html', 'utf8')
+  .replace(
+    '<meta charset="utf-8" />',
+    '<meta charset="utf-8" /><meta http-equiv="Content-Security-Policy" content="' + policy + '">',
+  )
   .replace(/<title>[\s\S]*?<\/title>/, '')
   .replace(/<meta\s+name="description"[^>]*>/, '')
 const indexed: string[] = [],

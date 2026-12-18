@@ -58,3 +58,15 @@ it('rejects unsupported syntax, malformed and oversized messages', () => {
   ])
     expect(() => parseResult(bad)).toThrow()
 })
+
+it('limits growth of automatic tracing for repeated long names', () => {
+  const id = 'v'.repeat(3000)
+  expect(() => instrument('function solve(' + id + '){' + '1;'.repeat(300) + '}', false)).toThrow(
+    'size limit',
+  )
+})
+it('rejects excess input and handles an impossible guest array allocation', async () => {
+  await expect(execute('function solve(){}', '1'.repeat(8001), false)).rejects.toThrow('Input too large')
+  const result = await execute('function solve(){return new ArrayBuffer(64*1024*1024)}', '[]', false)
+  expect(parseResult(result).error).toMatch(/memory|allocation|length/i)
+})

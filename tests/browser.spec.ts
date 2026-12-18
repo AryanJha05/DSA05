@@ -69,6 +69,7 @@ test('play, pause, reverse, scrub, custom input, compare and reset', async ({ pa
 test('all laboratory routes render a final result', async ({ page }) => {
   for (const d of catalog) {
     await page.goto('/lab/' + d.id)
+    await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
     await page.getByLabel('Timeline').press('End')
     await expect(page.locator('.vars')).toContainText('result')
   }
@@ -137,7 +138,7 @@ test('automated accessibility', async ({ page }) => {
       if (mode === 'light') await page.getByLabel('Toggle theme').click()
       await page.waitForTimeout(200)
       const result = await new AxeBuilder({ page })
-        .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
         .analyze()
       for (const v of result.violations)
         violations.push([path, mode, v.id, v.nodes[0]?.target, v.nodes[0]?.failureSummary].join(' '))
@@ -148,6 +149,7 @@ test('automated accessibility', async ({ page }) => {
 })
 test('recursive tree, memoization and light mode', async ({ page }) => {
   await page.goto('/lab/fib')
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
   await page.getByLabel('Timeline').press('End')
   await expect(page.locator('.calltree g')).toHaveCount(25)
   await expect(page.getByText('Memoization trace')).toBeVisible()

@@ -66,3 +66,32 @@ test('compatible slug, breadcrumb and tab history', async ({ page }) => {
   expect(missing?.status()).toBe(404)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('find that page')
 })
+
+test('slower hydration leaves content and links available and protects the first input', async ({
+  page,
+}) => {
+  let resume!: () => void
+  const hold = new Promise<void>((resolve) => {
+    resume = resolve
+  })
+  await page.route('**/assets/Lab-*.js', async (route) => {
+    await hold
+    await route.continue()
+  })
+  await page.goto('/', { waitUntil: 'commit' })
+  const toggle = page.getByLabel('Toggle theme')
+  try {
+    await expect(page.locator('main h1')).toContainText('Bubble Sort')
+    await expect(page.getByRole('link', { name: 'Roadmap', exact: true })).toHaveAttribute(
+      'href',
+      '/roadmap',
+    )
+    await expect(toggle).toBeDisabled()
+  } finally {
+    resume()
+  }
+  await toggle.click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+})

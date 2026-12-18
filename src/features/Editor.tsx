@@ -113,6 +113,7 @@ export default function Editor() {
       fontFamily: 'JetBrains Mono Variable, monospace',
       padding: { top: 14 },
       accessibilitySupport: 'auto',
+      tabFocusMode: true,
       ariaLabel: 'Source code',
     })
     editor.current = instance

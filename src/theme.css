@@ -2163,3 +2163,8 @@ main > [role='alert'] {
     padding: 6px;
   }
 }
+
+#startup[disabled] button:not([disabled]) {
+  opacity: 1;
+  cursor: progress;
+}

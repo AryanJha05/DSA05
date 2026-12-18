@@ -13,8 +13,14 @@ export function Dialog({
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const el = ref.current!
+    const previous = document.activeElement
     el.showModal()
-    return () => el.close()
+    el.querySelector<HTMLInputElement>('input[data-autofocus]')?.focus()
+    return () => {
+      el.close()
+      if (previous instanceof HTMLElement && previous.isConnected)
+        previous.focus({ preventScroll: true })
+    }
   }, [])
   return (
     <dialog
@@ -63,7 +69,7 @@ export function Notes({ id }: { id: string }) {
         placeholder="What went wrong? Which invariant helped?"
         onChange={(e) => update({ notes: { ...notes, [id]: e.target.value } })}
       />
-      <small>Saved in this browser</small>
+      <small>Local to this profile</small>
     </label>
   )
 }

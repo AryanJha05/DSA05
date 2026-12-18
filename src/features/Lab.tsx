@@ -45,7 +45,7 @@ function Picker({ close, learn }: { close: () => void; learn: boolean }) {
   return (
     <Dialog title="Choose an algorithm" close={close}>
       <input
-        autoFocus
+        data-autofocus
         aria-label="Find an algorithm"
         placeholder={`Search ${catalog.length} algorithms…`}
         value={q}
@@ -421,7 +421,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                     }}
                   >
                     <Shuffle />
-                    <span>Randomize</span>
+                    <span>Random input</span>
                   </button>
                   <button
                     className="mini"
@@ -612,7 +612,9 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
               </span>
               <div>
                 <h2 className="paneltitle">Step insight</h2>
-                <p aria-live="polite">{f.text}</p>
+                <p role="status" aria-live="polite" aria-atomic="true">
+                  {f.text}
+                </p>
               </div>
             </div>
             <div className="row complexity">

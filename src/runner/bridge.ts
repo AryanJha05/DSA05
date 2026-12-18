@@ -9,11 +9,12 @@ function terminate() {
 }
 window.onmessage = ({ source, data, origin }) => {
   if (source !== parent || parent === window || !data || data.version !== 1) return
-  if (data.type === 'stop') {
+  if (origin === 'null' || typeof data !== 'object') return
+  if (data.type === 'stop' && Object.keys(data).length === 2) {
     terminate()
     return
   }
-  if (data.type === 'hello') {
+  if (data.type === 'hello' && Object.keys(data).length === 2) {
     parent.postMessage({ version: 1, type: 'ready' }, origin)
     return
   }

@@ -90,7 +90,7 @@ function Palette({ close }: { close: () => void }) {
   return (
     <Dialog title="Search DSA05" close={close}>
       <input
-        autoFocus
+        data-autofocus
         aria-label="Search everything"
         aria-describedby="selection"
         placeholder="Algorithms, problems, bookmarks, paths…"
@@ -106,6 +106,7 @@ function Palette({ close }: { close: () => void }) {
             I((i + (e.key === 'ArrowUp' ? -1 : 1) + filtered.length) % filtered.length)
           }
           if (e.key === 'Enter') {
+            e.preventDefault()
             go(filtered[i][1])
             close()
           }
@@ -141,6 +142,9 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
   const [mac, setMac] = useState(false)
   useEffect(() => {
     setMac(navigator.platform.includes('Mac'))
+    // Server-rendered controls are visible before their handlers are attached.
+    // The native fieldset keeps them disabled while leaving real links usable.
+    document.getElementById('startup')?.removeAttribute('disabled')
     document.documentElement.dataset.ready = 'true'
   }, [])
 
@@ -288,7 +292,12 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             )}
           </div>
           <div className="row topactions">
-            <button className="searchbox" aria-label="Search" onClick={() => SearchOpen(true)}>
+            <button
+              className="searchbox"
+              aria-keyshortcuts="Control+k Meta+k"
+              aria-label={mac ? 'Search anything… Command K' : 'Search anything… Ctrl K'}
+              onClick={() => SearchOpen(true)}
+            >
               <Search />
               <span>Search anything…</span>
               <kbd>{mac ? <Command /> : 'Ctrl'} K</kbd>
@@ -304,7 +313,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
               className="avatar"
               to="/profiles"
               title={'Profile · ' + name}
-              aria-label="Manage profiles"
+              aria-label={'Manage profiles · ' + name}
             >
               {activeId === 'guest' ? <GraduationCap /> : <b>{Array.from(name)[0].toUpperCase()}</b>}
               <span>{name}</span>
