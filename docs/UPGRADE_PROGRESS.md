@@ -69,3 +69,9 @@ Improved graph panning, short landscape screens, touch controls and selected-tab
 ## Branding checkpoint
 
 The owner selected DSA05 and assigned https://dsa05.vercel.app/ as the new canonical domain. Historical results above remain tied to their original commits and domain. Existing storage keys, backup schema, aliases, and upgrade checkpoints are intentionally preserved. Re-run CI and verify the new domain in phase 18/19; do not treat the previous measurements as validation of the rebrand.
+
+## Recovery · DSA05 website cycle
+
+Milestone A recovered main 61dcf1c70d570b2b24b257ebe0a66228b30f1932. GitHub ID 1501704595 now resolves to AryanJha05/DSA05. The rename commit follows phase 17 at 1801e1dacf3bc30590f2abb7e5428f6460b1c8db. Actions 50300285187 and 50301956693 passed. Production dpl_FdKgWzXQqEEbuKVUeYJuyddRvjFP was READY at the rename commit on dsa05.vercel.app. Vercel still reported the previous repository slug in its commit metadata. Verify the next automatic deployment by SHA.
+
+Phases 11–17 are present. No phase 18 or 19 commit existed. The interrupted phase 18 run had 36 of 39 browser tests passing before fixes to two accessibility assertions and an early theme click. Its follow-up stopped at the audit stage. The draft security, hydration and testing work is saved separately for reconciliation. Follow [the website checkpoints](PROFESSIONAL_WEBSITE_PROGRESS.md) for milestones A–H and final QA. The new public homepage supersedes the old lab-at-root behavior.
