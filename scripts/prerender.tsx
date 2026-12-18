@@ -1,4 +1,4 @@
-import { slug } from '../src/navigation'
+import { slug, publicPage } from '../src/navigation'
 import { renderToString, renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -6,6 +6,8 @@ import { catalog } from '../src/data/catalog'
 import { problems } from '../src/data/problems'
 import { basicRoutes, metadata, headFields, structured, origin } from '../src/seo'
 import { Shell } from '../src/Shell'
+import Public from '../src/features/Public'
+import Visualizers from '../src/features/Visualizers'
 import Lab from '../src/features/Lab'
 import Problems from '../src/features/Problems'
 import Study from '../src/features/Study'
@@ -14,7 +16,8 @@ import assert from 'node:assert/strict'
 const assets = readdirSync('dist/assets')
 const font = assets.find((x) => x.startsWith('inter-latin-wght-normal-'))
 const labChunk = assets.find((x) => /^Lab-.*\.js$/.test(x))
-assert(font && labChunk)
+const homeChunk = assets.find((x) => /^Public-.*\.js$/.test(x))
+assert(font && labChunk && homeChunk)
 // Apply the page policy before the first resource. The isolated runner has
 // its own script hash and a narrower, network-free policy.
 const policy =
@@ -71,7 +74,7 @@ for (const path of routes) {
         ? ''
         : renderToString(
             <StaticRouter location={path}>
-              <Shell ready={{ Lab, Problems, Study }} />
+              <Shell ready={{ Lab, Problems, Study, Public, Visualizers, count: problems.length }} />
             </StaticRouter>,
           )
   if (!m.private) assert(html.includes('<h1') && !html.includes('Loading workspace'), path)
@@ -82,9 +85,11 @@ for (const path of routes) {
         '<link rel="preload" as="font" type="font/woff2" href="/assets/' +
         font +
         '" crossorigin>' +
-        (path === '/' || path === '/lab' || /^\/(lab|learn)\//.test(path)
-          ? '<link rel="modulepreload" href="/assets/' + labChunk + '">'
-          : '') +
+        (publicPage(path)
+          ? '<link rel="modulepreload" href="/assets/' + homeChunk + '">'
+          : path === '/lab' || /^\/(lab|learn)\//.test(path)
+            ? '<link rel="modulepreload" href="/assets/' + labChunk + '">'
+            : '') +
         '<link rel="icon"',
     )
     .replace('</head>', () => tags + json + '</head>')

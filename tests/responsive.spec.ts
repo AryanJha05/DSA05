@@ -47,7 +47,7 @@ for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
   })
 }
 test('lab defers lesson code, editor, GSAP, runner and problems until needed', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'networkidle' })
+  await page.goto('/lab/bubble', { waitUntil: 'networkidle' })
   const names = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name))
   expect(
     names.filter((name) => /\/(Editor-|gsap-|runner\.html|programs-|problems-)/.test(name)),

@@ -1,4 +1,4 @@
-import { Missing, resolveTopic } from './navigation'
+import { Missing, resolveTopic, publicPage } from './navigation'
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { refreshMeta } from './seo'
 import {
@@ -37,6 +37,9 @@ import { day, update, useStore } from './store'
 import { catalog } from './data/catalog'
 import { Dialog } from './components/ui'
 import { paths, matches } from './data/paths'
+declare const __PRACTICE_COUNT__: number
+const PublicPage = lazy(() => import('./features/Public')),
+  AllLabs = lazy(() => import('./features/Visualizers'))
 const LazyLab = lazy(() => import('./features/Lab')),
   LazyProblems = lazy(() => import('./features/Problems')),
   LazyStudy = lazy(() => import('./features/Study')),
@@ -48,7 +51,7 @@ const nav = [
   ['roadmap', 'Roadmap', Map],
   ['learn', 'Learn DSA', BookOpen],
   ['problems', 'Problem Library', Library],
-  ['lab', 'Visualizer Lab', ChartNoAxesColumn],
+  ['visualizers', 'Visualizers', ChartNoAxesColumn],
   ['patterns', 'Pattern Library', Layers3],
   ['playground', 'Playground', Terminal],
   ['revision', 'Revision', RefreshCcw],
@@ -132,13 +135,22 @@ function Palette({ close }: { close: () => void }) {
   )
 }
 export type Ready = {
+  count?: number
+  Public?: typeof import('./features/Public').default
+  Visualizers?: typeof import('./features/Visualizers').default
   Lab?: typeof import('./features/Lab').default
   Study?: typeof import('./features/Study').default
   Problems?: typeof import('./features/Problems').default
 }
 const positions = new globalThis.Map<string, number>()
 export function Shell({ ready = {} }: { ready?: Ready }) {
-  const { Lab = LazyLab, Problems = LazyProblems, Study = LazyStudy } = ready
+  const {
+    Public = PublicPage,
+    Visualizers = AllLabs,
+    Lab = LazyLab,
+    Problems = LazyProblems,
+    Study = LazyStudy,
+  } = ready
   const [mac, setMac] = useState(false)
   useEffect(() => {
     setMac(navigator.platform.includes('Mac'))
@@ -159,11 +171,13 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
     theme = useStore((s) => s.data.theme),
     daily = useStore((s) => s.data.daily),
     light = theme === 'light'
-  const section = location.pathname.split('/')[1] || 'lab'
+  const path = location.pathname.replace(/\/$/, '') || '/'
+  const section = location.pathname.split('/')[1] || 'home'
+  const category = section === 'lab' ? 'visualizers' : section
   const action = useNavigationType()
   const item = location.pathname.split('/')[2]
   const topic = item && ['lab', 'learn', 'playground'].includes(section) ? resolveTopic(item) : null
-  const title = nav.find(([p]) => p === section)?.[1] || 'DSA05'
+  const title = nav.find(([p]) => p === category)?.[1] || 'DSA05'
   const goal = useStore((s) => s.data.activity[day()] || 0)
   useEffect(() => {
     let active = true
@@ -202,9 +216,28 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
       window.removeEventListener('scroll', track)
     }
   }, [location.key, action])
+  if (publicPage(path))
+    return (
+      <>
+        <Suspense
+          fallback={
+            <p className="pending" role="status">
+              Loading DSA05…
+            </p>
+          }
+        >
+          <Public
+            path={path === '/home' ? '/' : path}
+            search={() => SearchOpen(true)}
+            count={ready.count ?? __PRACTICE_COUNT__}
+          />
+        </Suspense>
+        {search && <Palette close={() => SearchOpen(false)} />}
+      </>
+    )
   const sidebar = (
     <>
-      <Link aria-label="DSA05 home" className="brand" to="/home">
+      <Link aria-label="DSA05 home" className="brand" to="/">
         <img src="/logo.svg" alt="" />
         <span>DSA05</span>
       </Link>
@@ -217,8 +250,8 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             <NavLink
               title={name}
               aria-label={name}
-              className={() => (section === path ? 'active' : '')}
-              to={'/' + path}
+              className={() => (category === path ? 'active' : '')}
+              to={path === 'home' ? '/' : '/' + path}
               onClick={() => Mobile(false)}
             >
               <Icon />
@@ -277,13 +310,13 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             >
               <Menu />
             </button>
-            <Link className="crumbhome" to="/home">
+            <Link className="crumbhome" to="/">
               Workspace
             </Link>
             <ChevronRight />
             {item ? (
               <>
-                <Link to={'/' + section}>{title}</Link>
+                <Link to={'/' + category}>{title}</Link>
                 <ChevronRight />
                 <strong aria-current="page">{topic?.title || item}</strong>
               </>
@@ -331,7 +364,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
               }
             >
               <Routes>
-                <Route path="/" element={<Lab />} />
+                <Route path="visualizers" element={<Visualizers />} />
                 <Route path="lab">
                   <Route index element={<Lab />} />
                   <Route path=":id" element={<Lab />} />
@@ -346,7 +379,6 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
                 </Route>
                 <Route path="playground/:id?" element={item && !topic ? <Missing /> : <Editor />} />
                 {[
-                  'home',
                   'dashboard',
                   'roadmap',
                   'patterns',
@@ -378,7 +410,7 @@ export class Boundary extends Component<{ children: ReactNode }> {
       <section role="alert">
         <h1>Workspace unavailable</h1>
         <p>Reload to retry. Your saved data is unchanged.</p>
-        <a href="/home">Return home</a>
+        <a href="/">Return home</a>
       </section>
     ) : (
       this.props.children

@@ -19,3 +19,11 @@ Parent f7709c0bcf257dacc84ee7e88a094ae4918b8df6. Actions 50351743328 completed s
 Recovered the phase 18 draft over the new brand. Retained vault keys, fixed the inspector origin, aligned visible and accessible names, bounded trace expansion, separated page and iframe policies, and guarded slow hydration. Reproduced an extra click after keyboard search and prevented the Enter default. Lint, typecheck, 279 tests, production build with 2,115 HTML pages and nine focused Chromium tests passed after the fix. Vercel reported the new DSA05 repo on the existing project. Full QA remains open. Next implement C and keep /lab/bubble functional.
 
 Files include index.html, package.json, scripts/prerender.tsx, src/Shell.tsx, src/components/ui.tsx, src/features/Editor.tsx, src/features/Lab.tsx, src/runner/bridge.ts, src/runner/instrument.ts, src/store.ts, src/theme.css, tests/browser.spec.ts, tests/runtime.test.ts, tests/static.spec.ts, vercel.json, scripts/inspect.mjs, tests/access.spec.ts, plus both ledgers.
+
+## C · Open DSA05 on a public learning homepage
+
+Parent 81494a6fd3faf5e0f3669c47abd6ada40116d1d7. Actions 50352575399 completed success when recorded.
+
+Added the branded public layout, a small independent insertion-sort preview, real counts, course workflow, curriculum, featured labs, language matrix, paths and footer. Included landing destinations for catalog, about and privacy so CTAs work on this commit. Updated metadata, prerender and test assumptions. Lint, build, 279 unit tests and 6 focused browser checks passed, including disabled JS, axe and lab playback. Inspected desktop, tablet and phone. A transient sidebar resize at 320px was corrected and retested on 5 widths. Next verify route boundaries, discovery, keyboard search, back and forward in D. E–H pending.
+
+Files include public/logo.svg, scripts/inspect.mjs, scripts/performance.mjs, scripts/prerender.tsx, src/Shell.tsx, src/main.tsx, src/navigation.tsx, src/seo.ts, src/theme.css, tests/access.spec.ts, tests/browser.spec.ts, tests/responsive.spec.ts, tests/seo.test.ts, tests/static.spec.ts, tests/workspace.spec.ts, vite.config.ts, src/features/Demo.tsx, src/features/Public.tsx, src/features/Visualizers.tsx, src/features/public.css, tests/public.spec.ts, plus both ledgers.

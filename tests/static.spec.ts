@@ -8,6 +8,10 @@ const sample = [
   '/problems/LeetCode-1',
   '/problems',
   '/home',
+  '/visualizers',
+  '/lab/bubble',
+  '/about',
+  '/privacy',
 ]
 test('static content is usable without scripts and hydrates cleanly', async ({ browser, page }) => {
   const plain = await browser.newPage({ javaScriptEnabled: false })
@@ -22,7 +26,7 @@ test('static content is usable without scripts and hydrates cleanly', async ({ b
     await expect(plain.locator('main h1')).toBeVisible()
     await expect(plain.locator('link[rel=canonical]')).toHaveAttribute(
       'href',
-      'https://dsa05.vercel.app' + path,
+      'https://dsa05.vercel.app' + (path === '/home' ? '/' : path),
     )
     await page.goto(path)
     await page.waitForLoadState('networkidle')
@@ -78,7 +82,7 @@ test('slower hydration leaves content and links available and protects the first
     await hold
     await route.continue()
   })
-  await page.goto('/', { waitUntil: 'commit' })
+  await page.goto('/lab/bubble', { waitUntil: 'commit' })
   const toggle = page.getByLabel('Toggle theme')
   try {
     await expect(page.locator('main h1')).toContainText('Bubble Sort')

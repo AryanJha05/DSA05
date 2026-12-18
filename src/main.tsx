@@ -3,15 +3,20 @@ import { BrowserRouter } from 'react-router-dom'
 import '@fontsource-variable/inter/index.css'
 import '@fontsource-variable/jetbrains-mono/index.css'
 import './theme.css'
+import './features/public.css'
+import { publicPage } from './navigation'
 import { Shell, Boundary, type Ready } from './Shell'
 
 async function start() {
   const root = document.getElementById('root')!
   const ready: Ready = {}
-  const hydrate = root.querySelector('.shell') !== null && !location.search
+  const hydrate = root.querySelector('.shell,.public-site') !== null && !location.search
   if (hydrate) {
     const path = location.pathname.replace(/\/$/, '') || '/'
-    if (path === '/' || path === '/lab' || path.startsWith('/lab/') || path.startsWith('/learn/'))
+    if (publicPage(path)) ready.Public = (await import('./features/Public')).default
+    else if (path === '/visualizers')
+      ready.Visualizers = (await import('./features/Visualizers')).default
+    else if (path === '/lab' || path.startsWith('/lab/') || path.startsWith('/learn/'))
       ready.Lab = (await import('./features/Lab')).default
     else if (path.startsWith('/problems')) ready.Problems = (await import('./features/Problems')).default
     else ready.Study = (await import('./features/Study')).default

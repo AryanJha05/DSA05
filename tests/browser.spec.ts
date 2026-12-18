@@ -42,7 +42,7 @@ for (const width of [320, 375, 390, 768, 1024, 1440, 1920]) {
   })
 }
 test('play, pause, reverse, scrub, custom input, compare and reset', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/lab/bubble')
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   await button('Next step').click()
   await expect(page.locator('.insight')).toContainText('Swap')
@@ -75,7 +75,7 @@ test('all laboratory routes render a final result', async ({ page }) => {
   }
 })
 test('keyboard search, theme and study history persist', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/lab/bubble')
   await page.getByLabel('Toggle theme').click()
   await page.keyboard.press('Control+k')
   await page.getByRole('dialog').getByRole('textbox').fill('binary search')
@@ -131,7 +131,15 @@ test('graph editing and validation', async ({ page }) => {
 })
 test('automated accessibility', async ({ page }) => {
   const violations: string[] = []
-  for (const path of ['/', '/roadmap', '/dashboard', '/problems', '/learn/binary', '/settings']) {
+  for (const path of [
+    '/',
+    '/lab/bubble',
+    '/roadmap',
+    '/dashboard',
+    '/problems',
+    '/learn/binary',
+    '/settings',
+  ]) {
     await page.goto(path)
     await page.locator('main h1').waitFor()
     for (const mode of ['dark', 'light']) {

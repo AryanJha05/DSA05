@@ -1,9 +1,11 @@
+import { problems } from './src/data/problems'
 import { runner } from './scripts/runner'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 export default defineConfig({
+  define: { __PRACTICE_COUNT__: String(problems.length) },
   plugins: [
     react(),
     runner(),

@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 test('keyboard focus, search selection and step announcements', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/lab/bubble')
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
   await page.keyboard.press('Tab')
   await expect(page.getByText('Skip to content')).toBeFocused()

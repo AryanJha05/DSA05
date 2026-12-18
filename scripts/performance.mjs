@@ -22,7 +22,7 @@ try {
     await client.send('HeapProfiler.collectGarbage')
     return (await client.send('Runtime.getHeapUsage')).usedSize
   }
-  await page.goto('http://127.0.0.1:4187/', { waitUntil: 'networkidle' })
+  await page.goto('http://127.0.0.1:4187/lab/bubble', { waitUntil: 'networkidle' })
   const resources = await page.evaluate(() =>
     performance.getEntriesByType('resource').map((e) => [new URL(e.name).pathname, e.decodedBodySize]),
   )

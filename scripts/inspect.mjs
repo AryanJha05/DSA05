@@ -50,7 +50,7 @@ for (const file of files) {
     descriptions.add(body.match(/name="description" content="([^"]+)"/)[1])
   } else assert(body.includes('content="noindex,follow"'))
 }
-assert.equal(sitemap.length, 330)
+assert.equal(sitemap.length, 333)
 assert.equal(titles.size, sitemap.length)
 assert.equal(descriptions.size, sitemap.length)
 assert.equal(publicPages.size, sitemap.length)

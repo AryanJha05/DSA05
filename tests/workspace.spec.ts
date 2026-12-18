@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 test('resize both work areas from keyboard and change the starter', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/lab/bubble')
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
   await page.getByLabel('Collapse sidebar').click()
   await page.getByLabel('Expand sidebar').click()

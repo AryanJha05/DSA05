@@ -3,12 +3,24 @@ import type { Problem } from './data/problems'
 export const origin = 'https://dsa05.vercel.app'
 const pages: Record<string, [string, string, boolean?]> = {
   '/': [
-    'Bubble Sort Visualizer',
-    'Trace bubble sort on an editable array. Step through comparisons, swaps and pseudocode, or compare two sorting methods.',
+    'Learn Data Structures and Algorithms',
+    'Study Java-first lessons, explore interactive algorithm visualizers and practice coding problems with a personal roadmap and local progress.',
   ],
   '/home': [
     'Study workspace',
     'Explore DSA05’s interactive data structures lessons, guided paths, practice problems and local coding playground.',
+  ],
+  '/about': [
+    'About DSA05',
+    'Learn how DSA05 combines Java examples, visual explanations, local coding practice and a structured curriculum.',
+  ],
+  '/privacy': [
+    'Privacy and local data',
+    'Understand browser storage, profile privacy, code execution, backup transfer between domains and deleting saved progress.',
+  ],
+  '/visualizers': [
+    'Algorithm visualizers',
+    'Find an interactive lab by topic, from sorting and searching to graphs, recursion and dynamic programming.',
   ],
   '/roadmap': [
     'DSA learning roadmap',
@@ -46,13 +58,13 @@ export const basicRoutes = Object.keys(pages)
 export function metadata(path: string, p?: Problem) {
   let row = pages[path],
     canonical = path
-  const [, section, id] = path.split('/')
-  if (path === '/lab' || path === '/lab/bubble') {
+  const [, section, id] = (path === '/lab' ? '/lab/bubble' : path).split('/')
+  if (path === '/home') {
     row = pages['/']
     canonical = '/'
   } else if (id && ['lab', 'learn', 'playground'].includes(section)) {
     const d = resolveTopic(id)
-    if (d) canonical = section === 'lab' && d.id === 'bubble' ? '/' : '/' + section + '/' + d.id
+    if (d) canonical = '/' + section + '/' + d.id
     if (d)
       row =
         section === 'playground'

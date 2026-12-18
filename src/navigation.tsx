@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { catalog, type Algorithm } from './data/catalog'
+export const publicPage = (path: string) => ['/', '/home', '/about', '/privacy'].includes(path)
 export const slug = (d: Algorithm) =>
   d.title
     .toLowerCase()
