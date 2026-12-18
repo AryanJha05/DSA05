@@ -16,7 +16,7 @@ for (const p of problems) {
     const r = await fetch(p.url, {
       signal: AbortSignal.timeout(10000),
       redirect: 'manual',
-      headers: { 'User-Agent': 'DSAverse link audit/1.0' },
+      headers: { 'User-Agent': 'Yuktie link audit/1.0' },
     })
     result =
       r.status === 404 || r.status === 410

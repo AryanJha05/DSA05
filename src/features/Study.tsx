@@ -260,7 +260,7 @@ function Settings() {
         </div>
         <div className="card pad stack">
           <h2>Progress and backups</h2>
-          <button onClick={() => download('dsaverse-' + day() + '.json', JSON.stringify(data))}>
+          <button onClick={() => download('yuktie-' + day() + '.json', JSON.stringify(data))}>
             <Download />
             Export JSON
           </button>

@@ -47,7 +47,9 @@ export const blank: RecordData = {
   daily: 3,
   weekly: 15,
 }
-export const storageKey = 'dsaverse.v1'
+export const storageKey = 'yuktie.v1'
+// Read the previous brand's key on the same origin until progress is next saved.
+const legacyStorageKey = 'dsaverse.v1'
 export function parseRecord(s: string) {
   if (s.length > 3000000) throw Error('File exceeds 3 MB')
   return schema.parse(JSON.parse(s))
@@ -68,7 +70,7 @@ export function toggle(a: string[], k: string) {
 let warning = '',
   initial = blank
 try {
-  const raw = localStorage.getItem(storageKey)
+  const raw = localStorage.getItem(storageKey) ?? localStorage.getItem(legacyStorageKey)
   if (raw) initial = parseRecord(raw)
 } catch {
   warning = 'Saved data could not be read. Import a valid backup or reset to resume saving.'

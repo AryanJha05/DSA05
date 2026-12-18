@@ -80,7 +80,7 @@ function Palette({ close }: { close: () => void }) {
     ref.current?.children[i]?.scrollIntoView({ block: 'nearest' })
   }, [i])
   return (
-    <Dialog title="Search DSAverse" close={close}>
+    <Dialog title="Search Yuktie" close={close}>
       <input
         autoFocus
         aria-label="Search everything"
@@ -123,10 +123,10 @@ function Shell() {
   const { data, warning } = useStore(),
     light = data.theme === 'light'
   const section = location.pathname.split('/')[1] || 'lab'
-  const title = nav.find(([p]) => p === section)?.[1] || 'DSAverse'
+  const title = nav.find(([p]) => p === section)?.[1] || 'Yuktie'
   const goal = data.activity[day()] || 0
   useEffect(() => {
-    document.title = title + ' · DSAverse'
+    document.title = title + ' · Yuktie'
     window.scrollTo(0, 0)
     Mobile(false)
   }, [location, title])
@@ -147,7 +147,7 @@ function Shell() {
     <>
       <Link className="brand" to="/home">
         <img src="/logo.svg" alt="" />
-        <span>DSAverse</span>
+        <span>Yuktie</span>
       </Link>
       <nav>
         {nav.slice(0, -1).map(([path, name, Icon], i) => (

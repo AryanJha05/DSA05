@@ -1,6 +1,6 @@
-# DSAverse architecture
+# Yuktie architecture
 
-Vite emits static assets. The browser router owns deep links, the shell owns navigation and local search, and feature routes load on demand. React renders semantic controls, CSS tokens and SVG. Keep state local to a workspace except for learner records in a versioned Zustand store. Validate records with Zod before replacing state.
+Vite emits static assets. The browser router owns deep links, the shell owns navigation and local search, and feature routes load on demand. React renders semantic controls, CSS tokens and SVG. Keep state local to a workspace except for learner records in a versioned Zustand store. Validate records with Zod before replacing state. The current versioned storage key is yuktie.v1; legacy same-origin records are read only if the new key is absent. JSON export/import transfers progress between domains.
 
 ## Execution
 

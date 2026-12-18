@@ -108,9 +108,9 @@ test('sandboxed JavaScript runs, cannot see localStorage and times out', async (
     ['function solve(){while(true){}}', 'Time limit exceeded'],
   ]) {
     await page.evaluate((text) => {
-      const p = JSON.parse(localStorage.getItem('dsaverse.v1')!)
+      const p = JSON.parse(localStorage.getItem('yuktie.v1')!)
       p.drafts['bubble-3'] = text
-      localStorage.setItem('dsaverse.v1', JSON.stringify(p))
+      localStorage.setItem('yuktie.v1', JSON.stringify(p))
     }, code)
     await page.reload()
     await run.click()
@@ -169,4 +169,20 @@ test('export and validated import with user confirmation', async ({ page }) => {
   page.once('dialog', (d) => d.accept())
   await input.setInputFiles(file)
   await expect(page.getByRole('status')).toContainText('Imported successfully')
+})
+
+test('legacy same-origin learner data survives the rebrand', async ({ page }) => {
+  await page.goto('/settings')
+  await page.getByLabel('Toggle theme').click()
+  await page.evaluate(() => {
+    const raw = localStorage.getItem('yuktie.v1')!
+    localStorage.setItem('dsaverse.v1', raw)
+    localStorage.removeItem('yuktie.v1')
+  })
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.getByLabel('Toggle theme').click()
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('yuktie.v1')!).theme)).toBe('dark')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
 })

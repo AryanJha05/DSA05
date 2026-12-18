@@ -19,3 +19,7 @@ The original main branch at 8936817 contained a single README heading. All relea
 
 Fetch main, inspect the latest [Actions runs](https://github.com/AryanJha05/DSAverse/actions) and compare the current source with the checkpoint above. Run the README checks before extending the catalog. Use the generated coverage table to choose a module with few published guides. The first graph assertion counted toolbar circles. Its corrected locator is scoped to the SVG network. The local Chromium wrapper lacked an executable, so a separate Chromium 143 binary was provided through CHROME_BIN. No special browser configuration is required in GitHub Actions.
 
+
+## Next development cycle
+
+The new public address is https://yuktie.vercel.app/. See [Upgrade plan (phases 11–19)](UPGRADE_PLAN.md). These phases are pending, not part of the verified historical release. Historical commit and CI links remain valid under the existing repository path until its administrator renames it. Refresh screenshots and record actual verification during the next cycle.
