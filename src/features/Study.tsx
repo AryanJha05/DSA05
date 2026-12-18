@@ -41,12 +41,18 @@ export function Topic({ d }: { d: Algorithm }) {
 }
 function Road({ road }: { road: boolean }) {
   const [params, set] = useSearchParams(),
-    [q, Q] = useState('')
+    q = params.get('q') || ''
+  function patch(k: string, v: string) {
+    const next = new URLSearchParams(params)
+    if (v) next.set(k, v)
+    else next.delete(k)
+    set(next, { replace: true })
+  }
   const [title, order, days] = paths[Number(params.get('path'))] || paths[0]
   const { done } = useStore((s) => s.data)
   const series = order.flatMap(inUnit),
     next = series.find((d) => !done.includes(d.id))
-  const [num, N] = useState(1)
+  const num = Math.min(days || 1, Math.max(1, parseInt(params.get('day') || '1') || 1))
   return (
     <Page
       title={road ? 'Learning Roadmap' : 'Learn DSA'}
@@ -66,7 +72,6 @@ function Road({ road }: { road: boolean }) {
             value={title}
             onChange={(e) => {
               set({ path: String(paths.findIndex((p) => p[0] === e.target.value)) })
-              N(1)
             }}
           >
             {paths.map(([name]) => (
@@ -79,7 +84,7 @@ function Road({ road }: { road: boolean }) {
           placeholder="Filter modules or lessons"
           aria-label="Filter modules"
           value={q}
-          onChange={(e) => Q(e.target.value)}
+          onChange={(e) => patch('q', e.target.value)}
         />
         {next && (
           <Link className="btn primary" to={'/learn/' + next.id}>
@@ -98,7 +103,7 @@ function Road({ road }: { road: boolean }) {
               min={1}
               max={days}
               value={num}
-              onChange={(e) => N(+e.target.value)}
+              onChange={(e) => patch('day', e.target.value)}
             />
           </label>
           {series

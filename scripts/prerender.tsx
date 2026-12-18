@@ -1,3 +1,4 @@
+import { slug } from '../src/navigation'
 import { renderToString, renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -20,6 +21,7 @@ const routes = [
   ...basicRoutes,
   '/lab',
   ...catalog.flatMap((d) => ['/learn/' + d.id, '/lab/' + d.id, '/playground/' + d.id]),
+  ...catalog.filter((d) => slug(d) !== d.id).flatMap((d) => ['/lab/' + slug(d), '/learn/' + slug(d)]),
   ...index.keys(),
 ]
 for (const path of routes) {
@@ -49,13 +51,16 @@ for (const path of routes) {
       JSON.stringify(structured(m)).replaceAll('<', '\\u003c') +
       '</script>'
     : ''
-  const html = m.private
-    ? ''
-    : renderToString(
-        <StaticRouter location={path}>
-          <Shell ready={{ Lab, Problems, Study }} />
-        </StaticRouter>,
-      )
+  const html =
+    path === '/404'
+      ? '<main><h1>Page unavailable</h1><a href=\"/learn\">Explore lessons</a></main>'
+      : m.private
+        ? ''
+        : renderToString(
+            <StaticRouter location={path}>
+              <Shell ready={{ Lab, Problems, Study }} />
+            </StaticRouter>,
+          )
   if (!m.private) assert(html.includes('<h1') && !html.includes('Loading workspace'), path)
   const page = shell
     .replace('</head>', () => tags + json + '</head>')

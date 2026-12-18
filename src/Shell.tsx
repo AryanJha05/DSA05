@@ -1,6 +1,15 @@
+import { Missing, resolveTopic } from './navigation'
 import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { refreshMeta } from './seo'
-import { Routes, Route, Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import {
+  useNavigationType,
+  Routes,
+  Route,
+  Link,
+  NavLink,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
 import {
   House,
   LayoutDashboard,
@@ -117,10 +126,14 @@ export type Ready = {
   Study?: typeof import('./features/Study').default
   Problems?: typeof import('./features/Problems').default
 }
+const positions = new globalThis.Map<string, number>()
 export function Shell({ ready = {} }: { ready?: Ready }) {
   const { Lab = LazyLab, Problems = LazyProblems, Study = LazyStudy } = ready
   const [mac, setMac] = useState(false)
-  useEffect(() => setMac(navigator.platform.includes('Mac')), [])
+  useEffect(() => {
+    setMac(navigator.platform.includes('Mac'))
+    document.documentElement.dataset.ready = 'true'
+  }, [])
 
   const location = useLocation(),
     [mini, Mini] = useState(false),
@@ -129,12 +142,15 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
   const { data, warning } = useStore(),
     light = data.theme === 'light'
   const section = location.pathname.split('/')[1] || 'lab'
+  const action = useNavigationType()
+  const item = location.pathname.split('/')[2]
+  const topic = item && ['lab', 'learn', 'playground'].includes(section) ? resolveTopic(item) : null
   const title = nav.find(([p]) => p === section)?.[1] || 'Yuktie'
   const goal = data.activity[day()] || 0
   useEffect(() => {
     let active = true
     void refreshMeta(location.pathname.replace(/\/$/, '') || '/', () => active)
-    window.scrollTo(0, 0)
+
     Mobile(false)
     return () => {
       active = false
@@ -153,6 +169,21 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
     window.addEventListener('keydown', handle)
     return () => window.removeEventListener('keydown', handle)
   }, [])
+  useEffect(() => {
+    const pos = action === 'POP' ? positions.get(location.key) : undefined
+    const timer = requestAnimationFrame(() => {
+      if (pos !== undefined || action !== 'REPLACE') window.scrollTo(0, pos ?? 0)
+    })
+    function track() {
+      positions.set(location.key, window.scrollY)
+      if (positions.size > 100) positions.delete(positions.keys().next().value!)
+    }
+    window.addEventListener('scroll', track)
+    return () => {
+      cancelAnimationFrame(timer)
+      window.removeEventListener('scroll', track)
+    }
+  }, [location.key, action])
   const sidebar = (
     <>
       <Link className="brand" to="/home">
@@ -211,7 +242,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
       )}
       <div className="body">
         <header>
-          <div className="row crumbs">
+          <div className="row crumbs" role="navigation" aria-label="Breadcrumbs">
             <button className="plain desktop" aria-label="Collapse sidebar" onClick={() => Mini(!mini)}>
               <PanelLeft />
             </button>
@@ -222,9 +253,19 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             >
               <Menu />
             </button>
-            <span>Workspace</span>
+            <Link className="crumbhome" to="/home">
+              Workspace
+            </Link>
             <ChevronRight />
-            <strong>{title}</strong>
+            {item ? (
+              <>
+                <Link to={'/' + section}>{title}</Link>
+                <ChevronRight />
+                <strong aria-current="page">{topic?.title || item}</strong>
+              </>
+            ) : (
+              <strong aria-current="page">{title}</strong>
+            )}
           </div>
           <div className="row topactions">
             <button className="searchbox" aria-label="Search" onClick={() => SearchOpen(true)}>
@@ -249,18 +290,48 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             </Link>
           </div>
         </header>
-        <main id="content">
+        <main id="content" tabIndex={-1}>
           {warning && <p role="alert">{warning}</p>}
-          <Suspense fallback={<div className="pending">Loading workspace…</div>}>
-            <Routes>
-              <Route path="/" element={<Lab />} />
-              <Route path="/lab/:id?" element={<Lab />} />
-              <Route path="/learn/:id" element={<Lab learn />} />
-              <Route path="/problems/:id?" element={<Problems />} />
-              <Route path="/playground/:id?" element={<Editor />} />
-              <Route path="*" element={<Study section={section} />} />
-            </Routes>
-          </Suspense>
+          <Boundary key={location.pathname}>
+            <Suspense
+              fallback={
+                <div className="pending" role="status">
+                  Loading workspace…
+                </div>
+              }
+            >
+              <Routes>
+                <Route path="/" element={<Lab />} />
+                <Route path="lab">
+                  <Route index element={<Lab />} />
+                  <Route path=":id" element={<Lab />} />
+                </Route>
+                <Route path="learn">
+                  <Route index element={<Study section="learn" />} />
+                  <Route path=":id" element={<Lab learn />} />
+                </Route>
+                <Route path="problems">
+                  <Route index element={<Problems />} />
+                  <Route path=":id" element={<Problems />} />
+                </Route>
+                <Route path="playground/:id?" element={item && !topic ? <Missing /> : <Editor />} />
+                {[
+                  'home',
+                  'dashboard',
+                  'roadmap',
+                  'patterns',
+                  'revision',
+                  'interview',
+                  'bookmarks',
+                  'settings',
+                  'profiles',
+                ].map((key) => (
+                  <Route path={key} key={key} element={<Study section={key} />} />
+                ))}
+                <Route path="*" element={<Missing />} />
+              </Routes>
+            </Suspense>
+          </Boundary>
         </main>
       </div>
       {search && <Palette close={() => SearchOpen(false)} />}
@@ -274,11 +345,11 @@ export class Boundary extends Component<{ children: ReactNode }> {
   }
   render() {
     return this.state.failed ? (
-      <main>
+      <section role="alert">
         <h1>Workspace unavailable</h1>
         <p>Reload to retry. Your saved data is unchanged.</p>
         <a href="/home">Return home</a>
-      </main>
+      </section>
     ) : (
       this.props.children
     )

@@ -1839,3 +1839,35 @@ button.titlepick:has(> svg:only-child) {
 .codecol .vars > div {
   flex-wrap: wrap;
 }
+.crumbs {
+  min-width: 0;
+}
+.crumbs > a {
+  flex: none;
+  color: var(--muted);
+}
+.crumbs > a:hover {
+  color: var(--gold);
+}
+.crumbs strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.topactions {
+  flex: none;
+}
+@media (max-width: 840px) {
+  .crumbs .crumbhome,
+  .crumbhome + svg {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .crumbs > a {
+    display: none;
+  }
+  .crumbs strong {
+    max-width: 36vw;
+  }
+}

@@ -8,9 +8,9 @@ import { Shell, Boundary, type Ready } from './Shell'
 async function start() {
   const root = document.getElementById('root')!
   const ready: Ready = {}
-  const hydrate = root.hasChildNodes() && !location.search
+  const hydrate = root.querySelector('.shell') !== null && !location.search
   if (hydrate) {
-    const path = location.pathname
+    const path = location.pathname.replace(/\/$/, '') || '/'
     if (path === '/' || path === '/lab' || path.startsWith('/lab/') || path.startsWith('/learn/'))
       ready.Lab = (await import('./features/Lab')).default
     else if (path.startsWith('/problems')) ready.Problems = (await import('./features/Problems')).default

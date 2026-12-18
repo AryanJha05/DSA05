@@ -1,6 +1,7 @@
+import { Missing, resolveTopic } from '../navigation'
 import { teaching } from '../data/teaching'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useSearchParams, useParams } from 'react-router-dom'
 import {
   ArrowLeftRight,
   BookOpen,
@@ -28,7 +29,7 @@ import {
   PanelRightClose,
   PanelRightOpen,
 } from 'lucide-react'
-import { catalog, find, inUnit, modules, type Algorithm } from '../data/catalog'
+import { catalog, inUnit, modules, type Algorithm } from '../data/catalog'
 import { run, formats, randomInput } from '../algorithms'
 import { memoSteps, compareFib } from '../algorithms/dp'
 import { example, type Frame, type Graph } from '../algorithms/core'
@@ -202,8 +203,17 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   const id = d.id,
     sort = d.module === 5,
     graph = d.module === 17
-  const [tab, Tab] = useState(learn ? 'Concept' : 'Visualization'),
-    [picker, Pick] = useState(false),
+  const [params, setParams] = useSearchParams()
+  const options = ['Visualization', 'Concept', 'Examples', 'Approaches', 'Code', 'Practice', 'Notes']
+  const tab =
+    options.find((name) => name.toLowerCase() === params.get('view')) ||
+    (learn ? 'Concept' : 'Visualization')
+  function Tab(name: string) {
+    const next = new URLSearchParams(params)
+    next.set('view', name.toLowerCase())
+    setParams(next)
+  }
+  const [picker, Pick] = useState(false),
     [edit, Edit] = useState(false),
     [input, Input] = useState(d.input),
     [raw, Raw] = useState(input),
@@ -229,6 +239,10 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
     visit(id)
   }, [id])
   useEffect(() => {
+    if (tab !== 'Visualization') {
+      PlayNow(false)
+      return
+    }
     if (!playing) return
     if (i >= last) {
       PlayNow(false)
@@ -236,7 +250,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
     }
     const timer = setTimeout(() => I(i + 1), 800 / speed)
     return () => clearTimeout(timer)
-  }, [playing, i, last, speed])
+  }, [playing, i, last, speed, tab])
   function jump(j: number) {
     PlayNow(false)
     I(Math.max(0, Math.min(last, j)))
@@ -277,7 +291,6 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
       ErrorText((e as Error).message)
     }
   }
-  const options = ['Visualization', 'Concept', 'Examples', 'Approaches', 'Code', 'Practice', 'Notes']
   const icons = [ChartNoAxesColumn, BookOpen, ListChecks, ArrowLeftRight, Code2, Layers3, NotebookPen]
   const compareToggle = () => {
     Other(other ? '' : id === 'merge' ? 'bubble' : 'merge')
@@ -677,10 +690,6 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
 }
 export default function Lab({ learn = false }: { learn?: boolean }) {
   const { id = 'bubble' } = useParams()
-  const d = find(id)
-  return d ? (
-    <Workspace key={id + learn} d={d} learn={learn} />
-  ) : (
-    <Link to="/learn">Unknown topic. Open the catalog.</Link>
-  )
+  const d = resolveTopic(id)
+  return d ? <Workspace key={id + learn} d={d} learn={learn} /> : <Missing />
 }

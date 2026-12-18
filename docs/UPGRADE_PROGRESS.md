@@ -29,3 +29,9 @@ Entries below supersede the initial checklist. Only verified local changes are c
 Previous main 6b5820f4ccef36deadd43191907c40a04f8c4505 · Actions 50288125460 completed success at checkpoint.
 
 IMPLEMENTED. src/seo.ts and scripts/prerender.tsx generate 1,947 route files including 330 unique indexable URLs, 150 individual interview problems and all learning and lab topics. Thin task and private pages stay out of the sitemap. Public pages hydrate from a neutral snapshot. Query variants mount with their requested state. Production build, typecheck, lint, 267 tests and two Chromium static checks passed, including JS disabled and clean hydration on eight pages. Local missing paths and assets returned 404. Baseline Lighthouse mobile/desktop SEO was 100/100. Remeasure in phase 17. Next improve navigation.
+
+### 12 · Preserve deep links and add topic aliases, breadcrumbs and history
+
+Previous main 4e1b7385605d9a5e91f49704f16867b955caab79 · Actions 50297122066 in_progress  at checkpoint.
+
+IMPLEMENTED. Nested lessons, labs and exercises keep stable IDs. 168 readable aliases share existing canonicals. Tab views, module filters, challenge days, page state and browser history round-trip. Missing URLs have a useful 404, and private and static files bypass the SPA. Production build, lint, 267 tests and 3 Playwright checks passed including hydration, back and forward, refresh and return codes. The previous release returned the expected production learning HTML and sitemap. Next migrate local profiles.

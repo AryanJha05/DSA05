@@ -1,4 +1,4 @@
-import { catalog } from './data/catalog'
+import { resolveTopic } from './navigation'
 import type { Problem } from './data/problems'
 export const origin = 'https://yuktie.vercel.app'
 const pages: Record<string, [string, string, boolean?]> = {
@@ -51,7 +51,8 @@ export function metadata(path: string, p?: Problem) {
     row = pages['/']
     canonical = '/'
   } else if (id && ['lab', 'learn', 'playground'].includes(section)) {
-    const d = catalog.find((d) => d.id === id)
+    const d = resolveTopic(id)
+    if (d) canonical = section === 'lab' && d.id === 'bubble' ? '/' : '/' + section + '/' + d.id
     if (d)
       row =
         section === 'playground'
@@ -73,7 +74,7 @@ export function metadata(path: string, p?: Problem) {
         '.',
       p.platform !== 'LeetCode',
     ]
-  if (!row || !Array.isArray(row)) {
+  if (path.split('/').length > 3 || !row || !Array.isArray(row)) {
     row = pages['/404']
     canonical = '/404'
   }

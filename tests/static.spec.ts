@@ -46,3 +46,23 @@ test('SEO integrity and private route separation', async ({ request }) => {
   expect((await request.get('/assets/missing.js')).status()).toBe(404)
   expect((await request.get('/runner.html')).status()).toBe(200)
 })
+test('compatible slug, breadcrumb and tab history', async ({ page }) => {
+  await page.goto('/learn/binary-search')
+  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
+  await expect(page.getByRole('navigation', { name: 'Breadcrumbs' })).toContainText('Binary Search')
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+    'href',
+    'https://yuktie.vercel.app/learn/binary',
+  )
+  await page.getByRole('button', { name: 'Code', exact: true }).click()
+  await expect(page).toHaveURL(/view=code/)
+  await page.reload()
+  await expect(page.getByText('Open editor')).toBeVisible()
+  await page.goBack()
+  await expect(page.getByText('How it works')).toBeVisible()
+  await page.goForward()
+  await expect(page.getByText('Open editor')).toBeVisible()
+  const missing = await page.goto('/lab/missing-id')
+  expect(missing?.status()).toBe(404)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('find that page')
+})

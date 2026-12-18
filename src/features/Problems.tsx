@@ -1,3 +1,4 @@
+import { Missing } from '../navigation'
 import { teaching } from '../data/teaching'
 import { useMemo, useState, useEffect } from 'react'
 import { Link, useNavigate, useSearchParams, useParams } from 'react-router-dom'
@@ -168,7 +169,7 @@ export default function Problems() {
     a.delete('page')
     if (value) a.set(k, value)
     else a.delete(k)
-    set(a, { replace: true })
+    set(a, { replace: k === 'q' })
   }
   const list = useMemo(() => {
     const a = filterProblems(data, q, platform, level, m, pattern, status)
@@ -186,6 +187,7 @@ export default function Problems() {
     page = Math.min(pages, Math.max(1, parseInt(params.get('page') || '1') || 1))
   const p = problems.find((p) => p.id === id)
   if (p) return <Detail key={id} p={p} />
+  if (id) return <Missing />
   const filter = (k: string, label: string, items: string[]) => (
     <select aria-label={label} value={params.get(k) || ''} onChange={(e) => change(k, e.target.value)}>
       <option value="">{label}</option>
