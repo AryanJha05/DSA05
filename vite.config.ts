@@ -1,11 +1,12 @@
-import {runner} from './scripts/runner'
+import { runner } from './scripts/runner'
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 export default defineConfig({
   plugins: [
-    react(),runner(),
+    react(),
+    runner(),
     {
       name: 'preview-bundled-routes',
       configurePreviewServer(server) {

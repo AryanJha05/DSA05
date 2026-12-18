@@ -21,7 +21,8 @@ export default function Editor() {
     d = resolveTopic(id) || catalog[0],
     go = useNavigate(),
     p = programs[d.id],
-    { language, theme, drafts } = useStore((s) => s.data),
+    language = useStore((s) => s.data.language),
+    theme = useStore((s) => s.data.theme),
     idx = languages.indexOf(language),
     key = d.id + '-' + idx
   const box = useRef<HTMLDivElement>(null),
@@ -99,7 +100,7 @@ export default function Editor() {
     if (idx < 3) Ready(false)
     Raw(p?.input || '[]')
     const instance = monaco.editor.create(box.current!, {
-      value: drafts[key] ?? source(d, language),
+      value: useStore.getState().data.drafts[key] ?? source(d, language),
       language: ['java', 'python', 'cpp', 'javascript', 'typescript'][idx],
       theme: theme === 'dark' ? 'vs-dark' : 'vs',
       fontSize: font,

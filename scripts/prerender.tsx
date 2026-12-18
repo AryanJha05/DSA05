@@ -1,7 +1,7 @@
 import { slug } from '../src/navigation'
 import { renderToString, renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { catalog } from '../src/data/catalog'
 import { problems } from '../src/data/problems'
 import { basicRoutes, metadata, headFields, structured, origin } from '../src/seo'
@@ -10,6 +10,11 @@ import Lab from '../src/features/Lab'
 import Problems from '../src/features/Problems'
 import Study from '../src/features/Study'
 import assert from 'node:assert/strict'
+// Start critical local requests while parsing the static head.
+const assets = readdirSync('dist/assets')
+const font = assets.find((x) => x.startsWith('inter-latin-wght-normal-'))
+const labChunk = assets.find((x) => /^Lab-.*\.js$/.test(x))
+assert(font && labChunk)
 const shell = readFileSync('dist/index.html', 'utf8')
   .replace(/<title>[\s\S]*?<\/title>/, '')
   .replace(/<meta\s+name="description"[^>]*>/, '')
@@ -63,6 +68,17 @@ for (const path of routes) {
           )
   if (!m.private) assert(html.includes('<h1') && !html.includes('Loading workspace'), path)
   const page = shell
+    .replace(
+      '<link rel="icon"',
+      () =>
+        '<link rel="preload" as="font" type="font/woff2" href="/assets/' +
+        font +
+        '" crossorigin>' +
+        (path === '/' || path === '/lab' || /^\/(lab|learn)\//.test(path)
+          ? '<link rel="modulepreload" href="/assets/' + labChunk + '">'
+          : '') +
+        '<link rel="icon"',
+    )
     .replace('</head>', () => tags + json + '</head>')
     .replace('<div id="root"></div>', () => '<div id="root">' + html + '</div>')
   const dir = 'dist' + path

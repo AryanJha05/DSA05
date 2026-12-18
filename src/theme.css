@@ -2086,3 +2086,80 @@ main > [role='alert'] {
     gap: 4px;
   }
 }
+
+.network-viewport {
+  overflow: auto;
+  width: 100%;
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+}
+.network-viewport svg {
+  display: block;
+  min-width: 390px;
+}
+.network {
+  touch-action: pan-x pan-y;
+}
+.network g[tabindex] {
+  touch-action: none;
+}
+.network g:focus-visible circle {
+  stroke: var(--gold);
+  stroke-width: 5;
+}
+.stage > *,
+.codecol,
+.player,
+.grid2 > *,
+.editorbox {
+  min-width: 0;
+}
+.stage > .tablewrap {
+  max-width: 100%;
+}
+@media (pointer: coarse) {
+  .transport button,
+  .transport select,
+  .cardhead .mini,
+  .tabs button,
+  .topactions a,
+  .hamburger,
+  .topactions button {
+    min-height: 40px;
+    min-width: 38px;
+  }
+  .timeline input {
+    min-height: 28px;
+  }
+  .tabs,
+  .tablewrap {
+    overscroll-behavior-inline: contain;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  header {
+    position: relative;
+    height: 46px;
+  }
+  main {
+    padding-block: 12px;
+  }
+  .dialog {
+    gap: 10px;
+    padding: 14px;
+  }
+  .tabs {
+    margin-bottom: 10px;
+  }
+  .sortstage,
+  .full .sortstage {
+    min-height: 190px;
+  }
+  .controls {
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .legend {
+    padding: 6px;
+  }
+}

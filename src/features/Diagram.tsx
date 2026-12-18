@@ -259,7 +259,9 @@ export function Diagram({
       ) : (
         <>
           {f.tree || g ? (
-            <Network f={f} g={g} />
+            <div className="network-viewport" role="region" aria-label="Structure diagram">
+              <Network f={f} g={g} />
+            </div>
           ) : (
             !!f.values.length && (
               <div className="cells">

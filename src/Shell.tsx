@@ -148,15 +148,19 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
     [mini, Mini] = useState(false),
     [mobile, Mobile] = useState(false),
     [search, SearchOpen] = useState(false)
-  const { data, warning, current } = useStore(),
-    light = data.theme === 'light'
-  const name = current.profiles.find((p) => p.id === current.active)!.name
+  // Draft and note edits should not re-render routing and the entire sidebar.
+  const warning = useStore((s) => s.warning),
+    activeId = useStore((s) => s.current.active),
+    name = useStore((s) => s.current.profiles.find((p) => p.id === s.current.active)!.name),
+    theme = useStore((s) => s.data.theme),
+    daily = useStore((s) => s.data.daily),
+    light = theme === 'light'
   const section = location.pathname.split('/')[1] || 'lab'
   const action = useNavigationType()
   const item = location.pathname.split('/')[2]
   const topic = item && ['lab', 'learn', 'playground'].includes(section) ? resolveTopic(item) : null
   const title = nav.find(([p]) => p === section)?.[1] || 'Yuktie'
-  const goal = data.activity[day()] || 0
+  const goal = useStore((s) => s.data.activity[day()] || 0)
   useEffect(() => {
     let active = true
     void refreshMeta(location.pathname.replace(/\/$/, '') || '/', () => active)
@@ -167,8 +171,8 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
     }
   }, [location, title])
   useEffect(() => {
-    document.documentElement.dataset.theme = data.theme
-  }, [data.theme])
+    document.documentElement.dataset.theme = theme
+  }, [theme])
   useEffect(() => {
     function handle(e: KeyboardEvent) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
@@ -227,10 +231,10 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
               Daily goal
             </strong>
             <span>
-              {goal} / {data.daily}
+              {goal} / {daily}
             </span>
           </div>
-          <progress aria-label="Daily goal" value={goal} max={data.daily} />
+          <progress aria-label="Daily goal" value={goal} max={daily} />
         </Link>
         <NavLink to="/settings" aria-label="Settings">
           <Settings />
@@ -302,18 +306,14 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
               title={'Profile · ' + name}
               aria-label="Manage profiles"
             >
-              {current.active === 'guest' ? (
-                <GraduationCap />
-              ) : (
-                <b>{Array.from(name)[0].toUpperCase()}</b>
-              )}
+              {activeId === 'guest' ? <GraduationCap /> : <b>{Array.from(name)[0].toUpperCase()}</b>}
               <span>{name}</span>
             </Link>
           </div>
         </header>
         <main id="content" tabIndex={-1}>
           {warning && <p role="alert">{warning}</p>}
-          <Boundary key={location.pathname + (section === 'profiles' ? '' : current.active)}>
+          <Boundary key={location.pathname + (section === 'profiles' ? '' : activeId)}>
             <Suspense
               fallback={
                 <div className="pending" role="status">

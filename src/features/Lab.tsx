@@ -37,7 +37,9 @@ import { example, type Frame, type Graph } from '../algorithms/core'
 import { Dialog, Level, Save, Notes } from '../components/ui'
 import { CallTree, Diagram, GraphEditor } from './Diagram'
 import { useStore, visit, toggle, update } from '../store'
-import { LessonCode, Assessment } from './Lessons'
+import { Assessment } from './Lessons'
+import { lazy, Suspense } from 'react'
+const LessonCode = lazy(() => import('./LessonCode'))
 function Picker({ close, learn }: { close: () => void; learn: boolean }) {
   const [q, Q] = useState('')
   return (
@@ -214,6 +216,16 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   const tab =
     options.find((name) => name.toLowerCase() === params.get('view')) ||
     (learn ? 'Concept' : 'Visualization')
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = strip.current
+    const button = el?.querySelector<HTMLElement>('[aria-pressed=true]')
+    if (el && button && el.scrollWidth > el.clientWidth) {
+      const a = el.getBoundingClientRect(),
+        b = button.getBoundingClientRect()
+      if (b.left < a.left || b.right > a.right) el.scrollLeft += b.left - a.left - 16
+    }
+  }, [tab])
   function Tab(name: string) {
     const next = new URLSearchParams(params)
     next.set('view', name.toLowerCase())
@@ -363,7 +375,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
         </div>
       </div>
       <p className="lead">{d.concept}</p>
-      <div className="tabs">
+      <div className="tabs" ref={strip} role="group" aria-label="Study views">
         {options.map((name, j) => {
           const Icon = icons[j]
           return (
@@ -683,7 +695,15 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
           </div>
         </div>
       ) : tab === 'Code' ? (
-        <LessonCode d={d} />
+        <Suspense
+          fallback={
+            <div className="pending" role="status">
+              Loading example…
+            </div>
+          }
+        >
+          <LessonCode d={d} />
+        </Suspense>
       ) : (
         <div className="grid2 learn">
           <div className="card pad stack">

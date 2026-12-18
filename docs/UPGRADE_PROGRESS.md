@@ -59,3 +59,9 @@ Replaced the JS worker with a locally bundled QuickJS VM in a disposable worker 
 Previous main 8f107c1435a5a015c8710b1b3538c60819d8d7a6 · Actions 50299335882 in_progress  at checkpoint.
 
 Refined spacing and contrast in both themes. Kept the layered logo and compact workspace, added keyboard search guidance, profile name, visible panel grip, lesson module link, scoped picker, path progress and empty results, applied filters, activity summary, starter selector, editor height and execution modes. Lint, typecheck, build, 277 tests and 7 browser checks passed (including 320 and 1440px). Reviewed new lab, editor, library, roadmap and mobile screenshots locally. Vercel READY at phase 15. Next measure the expanded viewport matrix and page performance.
+
+### 17 · Defer source examples and measure responsive lab performance
+
+Previous main 11a7f2368d2a3c24f20f7d0bed8194e1d856b7b3 · Actions 50299759902 completed success at checkpoint.
+
+Improved graph panning, short landscape screens, touch controls and selected-tab visibility. Scoped draft subscriptions and preloaded the primary font and lab on relevant pages. Examples now load with Code. Existing pagination (20 rows) and palette cap (50) make list virtualization unnecessary. Lint, build, 277 unit tests and all ten targeted browser tests passed, including 7 widths × 2 orientations × 2 themes × 6 routes. Measurements in measurements.json. Initial gzip JS fell from 178728 to 163713 bytes. Lighthouse 12.8.2 mobile 94 to 96, LCP 2689 to 2429 ms. Desktop 100 both runs. SEO and accessibility 100 in all four. Post-upgrade 4× playback p95 frame interval 16.8 ms, max 50 ms. Two-frame p95 71.7 ms is a lab proxy only. No field INP. Actions for 15 and 16 succeeded. Next run clean QA and security checks.
