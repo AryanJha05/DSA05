@@ -163,7 +163,7 @@ export default function Editor() {
         title="Coding Playground"
         sub="Your drafts stay in this profile. Run JavaScript or a TypeScript subset with a two-second limit."
       >
-        <div className="row wrap">
+        <div className="row wrap editor-tools">
           <select
             aria-label="Choose a starter"
             value={d.id}
@@ -213,90 +213,92 @@ export default function Editor() {
             {full ? <Minimize2 /> : <Maximize2 />}
           </button>
         </div>
-        <div className="card">
-          <div className="cardhead filebar wrap">
-            <strong className="file-label">Solution.{['java', 'py', 'cpp', 'js', 'ts'][idx]}</strong>
-            <small className="mode">{idx < 3 ? 'Edit only' : 'Run & trace'}</small>
-            <Link to={'/lab/' + d.id}>Built-in example →</Link>
-          </div>
-          <div
-            className="editorbox"
-            style={{ height: `clamp(230px, ${height}dvh, 1120px)` }}
-            ref={box}
-          />
-          <div className="editor-foot row wrap space">
-            <label className="row">
-              Editor height
-              <input
-                type="range"
-                min={28}
-                max={78}
-                step={2}
-                value={height}
-                aria-valuetext={height + '% of viewport'}
-                onChange={(e) => Height(+e.target.value)}
-              />
-            </label>
-            <small>Ctrl + M toggles Tab navigation in the editor</small>
-          </div>
-        </div>
-        <div className="grid2">
-          <div className="stack card pad">
-            <h3>Test case · JSON input</h3>
-            {p?.note && <p>{p.note}</p>}
-            <textarea
-              aria-label="Sample input"
-              rows={3}
-              maxLength={8000}
-              disabled={running}
-              value={raw}
-              onChange={(e) => {
-                Raw(e.target.value)
-                ResultData(null)
-                Out('')
-              }}
+        <div className="coding-grid">
+          <div className="card">
+            <div className="cardhead filebar wrap">
+              <strong className="file-label">Solution.{['java', 'py', 'cpp', 'js', 'ts'][idx]}</strong>
+              <small className="mode">{idx < 3 ? 'Edit only' : 'Run & trace'}</small>
+              <Link to={'/lab/' + d.id}>Built-in example →</Link>
+            </div>
+            <div
+              className="editorbox"
+              style={{ height: `clamp(230px, ${height}dvh, 1120px)` }}
+              ref={box}
             />
-            <p>
-              {p
-                ? 'Expected for ' + p.input + ' → ' + p.expected
-                : 'Outline only. Implement solve(input) to run JavaScript.'}
-            </p>
+            <div className="editor-foot row wrap space">
+              <label className="row">
+                Editor height
+                <input
+                  type="range"
+                  min={28}
+                  max={78}
+                  step={2}
+                  value={height}
+                  aria-valuetext={height + '% of viewport'}
+                  onChange={(e) => Height(+e.target.value)}
+                />
+              </label>
+              <small>Ctrl + M toggles Tab navigation in the editor</small>
+            </div>
           </div>
-          <div className="stack card pad">
-            <h3>Actual execution</h3>
-            {idx < 3 ? (
+          <div className="grid2 run-panels">
+            <div className="stack card pad">
+              <h3>Test case · JSON input</h3>
+              {p?.note && <p>{p.note}</p>}
+              <textarea
+                aria-label="Sample input"
+                rows={3}
+                maxLength={8000}
+                disabled={running}
+                value={raw}
+                onChange={(e) => {
+                  Raw(e.target.value)
+                  ResultData(null)
+                  Out('')
+                }}
+              />
               <p>
-                {language} is available for editing and dry runs.{' '}
-                <button className="text-action" onClick={() => update({ language: 'JavaScript' })}>
-                  Open the JavaScript draft
-                </button>
+                {p
+                  ? 'Expected for ' + p.input + ' → ' + p.expected
+                  : 'Outline only. Implement solve(input) to run JavaScript.'}
               </p>
-            ) : (
-              <>
-                <button
-                  className="primary"
-                  disabled={!ready}
-                  onClick={() => (running ? stop('Stopped') : run())}
-                >
-                  {running ? (
-                    <>
-                      <Square />
-                      Stop
-                    </>
-                  ) : (
-                    <>
-                      <Play />
-                      Run {language}
-                    </>
-                  )}
-                </button>
-                <pre role="status">{running ? 'Running…' : output || 'No run yet'}</pre>
-                <small>
-                  Run your own code only. QuickJS has a 16 MiB heap limit. The worker and browser use
-                  additional memory.
-                </small>
-              </>
-            )}
+            </div>
+            <div className="stack card pad">
+              <h3>Actual execution</h3>
+              {idx < 3 ? (
+                <p>
+                  {language} is available for editing and dry runs.{' '}
+                  <button className="text-action" onClick={() => update({ language: 'JavaScript' })}>
+                    Open the JavaScript draft
+                  </button>
+                </p>
+              ) : (
+                <>
+                  <button
+                    className="primary"
+                    disabled={!ready}
+                    onClick={() => (running ? stop('Stopped') : run())}
+                  >
+                    {running ? (
+                      <>
+                        <Square />
+                        Stop
+                      </>
+                    ) : (
+                      <>
+                        <Play />
+                        Run {language}
+                      </>
+                    )}
+                  </button>
+                  <pre role="status">{running ? 'Running…' : output || 'No run yet'}</pre>
+                  <small>
+                    Run your own code only. QuickJS has a 16 MiB heap limit. The worker and browser use
+                    additional memory.
+                  </small>
+                </>
+              )}
+            </div>
           </div>
         </div>
         {result && <TracePanel result={result} highlight={highlight} />}

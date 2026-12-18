@@ -1,20 +1,7 @@
 import { teaching } from '../data/teaching'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import {
-  Check,
-  ChevronRight,
-  Play,
-  BookOpen,
-  ArrowRight,
-  Bookmark,
-  Download,
-  Upload,
-  Flame,
-  ChartNoAxesColumn,
-  GraduationCap,
-  Code2,
-} from 'lucide-react'
+import { Check, ChevronRight, Play, BookOpen, ArrowRight, Download, Upload, Flame } from 'lucide-react'
 import { catalog, inUnit, modules, unit, find, type Algorithm } from '../data/catalog'
 import { ordered, paths, matches } from '../data/paths'
 import { patterns } from '../data/patterns'
@@ -53,7 +40,14 @@ function Road({ road }: { road: boolean }) {
   const series = order.flatMap(inUnit),
     next = series.find((d) => !done.includes(d.id))
   const count = series.filter((d) => done.includes(d.id)).length
-  const visible = series.filter((d) => matches(q, unit(d.module).title) || matches(q, d.title)).length
+  const difficulty = road ? '' : params.get('level') || '',
+    progressFilter = road ? '' : params.get('show') || ''
+  const filtering = !!(q || difficulty || progressFilter)
+  const included = (d: Algorithm) =>
+    (matches(q, unit(d.module).title) || matches(q, d.title)) &&
+    (!difficulty || d.level === difficulty) &&
+    (!progressFilter || done.includes(d.id) === (progressFilter === 'done'))
+  const visible = series.filter(included).length
   const num = Math.min(days || 1, Math.max(1, parseInt(params.get('day') || '1') || 1))
   return (
     <Page
@@ -88,7 +82,31 @@ function Road({ road }: { road: boolean }) {
           value={q}
           onChange={(e) => patch('q', e.target.value)}
         />
-        {next && (
+        {!road && (
+          <>
+            <select
+              aria-label="Lesson difficulty"
+              value={difficulty}
+              onChange={(e) => patch('level', e.target.value)}
+            >
+              <option value="">All levels</option>
+              {['Easy', 'Medium', 'Hard'].map((level) => (
+                <option key={level}>{level}</option>
+              ))}
+            </select>
+            <select
+              aria-label="Lesson progress"
+              value={progressFilter}
+              onChange={(e) => patch('show', e.target.value)}
+            >
+              <option value="">All lessons</option>
+              <option value="open">Unfinished</option>
+              <option value="done">Completed</option>
+            </select>
+            {filtering && visible > 0 && <button onClick={() => set({})}>Clear filters</button>}
+          </>
+        )}
+        {next && (!filtering || road) && (
           <Link className="btn primary" to={'/learn/' + next.id}>
             Next · {next.title}
             <ArrowRight />
@@ -101,13 +119,13 @@ function Road({ road }: { road: boolean }) {
         </strong>
         <progress aria-label="Path progress" value={count} max={series.length} />
         <small role="status">
-          {q ? visible + ' matching lessons' : Math.round((count / series.length) * 100) + '%'}
+          {filtering ? visible + ' matching lessons' : Math.round((count / series.length) * 100) + '%'}
         </small>
       </div>
       {!visible && (
         <div className="row wrap space card pad">
           <p>No lessons match this filter.</p>
-          <button onClick={() => patch('q', '')}>Show all lessons</button>
+          <button onClick={() => (road ? patch('q', '') : set({}))}>Show all lessons</button>
         </div>
       )}
       {days && (
@@ -142,12 +160,15 @@ function Road({ road }: { road: boolean }) {
           const m = unit(n),
             items = inUnit(n),
             progress = items.filter((d) => done.includes(d.id)).length
-          const found = matches(q, m.title) ? items : items.filter((d) => matches(q, d.title))
+          const found = items.filter(included)
           if (!found.length) return null
           return (
             <div className="milestone" key={n}>
               {road && <span>{progress === items.length ? <Check /> : i + 1}</span>}
-              <details className="card" open={!!q || (!road && i === 0) || (road && n === next?.module)}>
+              <details
+                className="card"
+                open={filtering || (!road && i === 0) || (road && n === next?.module)}
+              >
                 <summary>
                   <div>
                     <small>
@@ -187,7 +208,9 @@ function Road({ road }: { road: boolean }) {
   )
 }
 function Guide() {
-  const [q, Q] = useState('')
+  const [params, set] = useSearchParams(),
+    q = params.get('q') || ''
+  const found = patterns.filter((p) => matches(q, p.title + ' ' + p.when))
   return (
     <Page
       title="Pattern Library"
@@ -198,42 +221,46 @@ function Guide() {
         aria-label="Find pattern"
         placeholder="Search patterns"
         value={q}
-        onChange={(e) => Q(e.target.value)}
+        onChange={(e) => set(e.target.value ? { q: e.target.value } : {}, { replace: true })}
       />
-      {patterns
-        .filter((p) => matches(q, p.title + ' ' + p.when))
-        .map((p, i) => {
-          const d = find(p.id)
-          return (
-            <details className="card" key={p.title} open={i === 0}>
-              <summary>
-                <h2>{p.title}</h2>
-                <ChevronRight />
-              </summary>
-              <div className="pad stack">
-                <p>
-                  <b>Use when · </b>
-                  {p.when}
-                </p>
-                <p>
-                  <b>Avoid when · </b>
-                  {p.avoid}
-                </p>
-                <pre>{p.template}</pre>
-                <p>{p.example}</p>
-                <p>Watch out · {d.tip}</p>
-                <div className="row wrap">
-                  <Link className="btn primary" to={'/lab/' + d.id}>
-                    Trace {d.title}
-                  </Link>
-                  <Link className="btn" to={'/problems?module=' + d.module}>
-                    Practice
-                  </Link>
-                </div>
+      {!found.length && (
+        <div role="status" className="row wrap">
+          <p>No patterns match.</p>
+          <button onClick={() => set({})}>Show all patterns</button>
+        </div>
+      )}
+      {found.map((p, i) => {
+        const d = find(p.id)
+        return (
+          <details className="card" key={p.title} open={i === 0}>
+            <summary>
+              <h2>{p.title}</h2>
+              <ChevronRight />
+            </summary>
+            <div className="pad stack">
+              <p>
+                <b>Use when · </b>
+                {p.when}
+              </p>
+              <p>
+                <b>Avoid when · </b>
+                {p.avoid}
+              </p>
+              <pre>{p.template}</pre>
+              <p>{p.example}</p>
+              <p>Watch out · {d.tip}</p>
+              <div className="row wrap">
+                <Link className="btn primary" to={'/lab/' + d.id}>
+                  Trace {d.title}
+                </Link>
+                <Link className="btn" to={'/problems?module=' + d.module}>
+                  Practice
+                </Link>
               </div>
-            </details>
-          )
-        })}
+            </div>
+          </details>
+        )
+      })}
     </Page>
   )
 }
@@ -345,7 +372,11 @@ function Review() {
     [unitId, U] = useState(0)
   const pool = unitId ? inUnit(unitId) : ordered,
     d = pool[i % pool.length],
-    review = lookup(Object.keys(data.review).sort((a, b) => data.review[b].times - data.review[a].times))
+    review = lookup(
+      Object.keys(data.review).sort(
+        (a, b) => data.review[a].due - data.review[b].due || data.review[b].times - data.review[a].times,
+      ),
+    )
   return (
     <Page
       title="Revision"
@@ -501,7 +532,7 @@ function Review() {
 }
 function Interview() {
   const [counts, C] = useState([1, 2, 1]),
-    [items, SetItems] = useState<Problem[]>([]),
+    [items, SetItems] = useState<Problem[] | null>(null),
     [topic, T] = useState(0)
   const levels = ['Easy', 'Medium', 'Hard']
   return (
@@ -553,7 +584,12 @@ function Interview() {
         </div>
         <small>Up to ten per level, limited to the problems available in the chosen topic.</small>
       </div>
-      {!!items.length && <ProblemList items={items} />}
+      {items &&
+        (items.length ? (
+          <ProblemList items={items} />
+        ) : (
+          <p role="status">No problems selected. Choose another topic or raise a difficulty count.</p>
+        ))}
       <h2>Explain it out loud</h2>
       {teaching.map((info) => (
         <details key={info.question} className="card">
@@ -578,7 +614,8 @@ function Interview() {
     </Page>
   )
 }
-function Dashboard({ home }: { home: boolean }) {
+function Dashboard() {
+  const learner = useStore((s) => s.current.profiles.find((p) => p.id === s.current.active)!.name)
   const data = useStore((x) => x.data),
     activity = (i: number) => data.activity[day(i)] || 0
   let streak = 0
@@ -591,56 +628,28 @@ function Dashboard({ home }: { home: boolean }) {
   const quiz = Object.values(data.quizzes),
     due = Object.values(data.review).filter((x) => x.due <= epoch()).length
   const weak = [...new Set(lookup(data.hard).map((p) => p.module))]
-  if (home)
-    return (
-      <Page
-        title="Study workspace"
-        sub="Learn the idea, step through the algorithm, then solve a related problem."
-      >
-        <div className="card pad stack">
-          <small>{recent.length ? 'CONTINUE LEARNING' : 'START WITH FOUNDATIONS'}</small>
-          <h2>{current.title}</h2>
-          <p>{current.concept}</p>
-          <div className="row wrap">
-            <Link className="btn primary" to={'/learn/' + current.id}>
-              <BookOpen />
-              Study lesson
-            </Link>
-            <Link className="btn" to={'/lab/' + current.id}>
-              <Play />
-              Visualize
-            </Link>
-          </div>
-        </div>
-        <div className="grid2">
-          {(
-            [
-              ['roadmap', 'Explore ' + modules.length + ' modules', GraduationCap],
-              ['lab', 'Trace ' + catalog.length + ' algorithms', ChartNoAxesColumn],
-              ['problems', 'Practice ' + problems.length + ' problems', Code2],
-              ['bookmarks', 'Your bookmarks', Bookmark],
-            ] as const
-          ).map(([u, t, Icon]) => (
-            <Link className="card pad row space" to={'/' + u} key={u}>
-              <Icon />
-              {t}
-              <ArrowRight />
-            </Link>
-          ))}
-        </div>
-        <h2>Recent lessons</h2>
-        {recent.length ? (
-          recent.map((d) => <Topic key={d.id} d={d} />)
-        ) : (
-          <p>Open a lesson or visualization to start your history.</p>
-        )}
-      </Page>
-    )
   return (
     <Page
       title="Dashboard"
-      sub="Self-reported activity in this browser. External coding accounts are not linked."
+      sub={learner + ' · Your progress on this browser, including practice you marked yourself.'}
     >
+      <section className="resume card pad row space wrap">
+        <div>
+          <small>{recent.length ? 'RESUME YOUR LESSON' : 'START WITH THE BASICS'}</small>
+          <h2>{current.title}</h2>
+          <p>{current.concept}</p>
+        </div>
+        <div className="row wrap">
+          <Link className="btn primary" to={'/learn/' + current.id}>
+            <BookOpen />
+            {recent.length ? 'Continue lesson' : 'Study lesson'}
+          </Link>
+          <Link className="btn" to={'/lab/' + current.id}>
+            <Play />
+            Visualize
+          </Link>
+        </div>
+      </section>
       <div className="stats">
         {[
           ['Lessons', data.done.length + ' / ' + catalog.length],
@@ -699,9 +708,13 @@ function Dashboard({ home }: { home: boolean }) {
           </small>
         </div>
         <div className="card pad stack">
-          <h2>Continue learning</h2>
-          <Link to={'/learn/' + current.id}>{current.title} →</Link>
-          <p>Next up · {next?.title || 'All lessons complete'}</p>
+          <h2>Study queue</h2>
+          {next ? (
+            <Link to={'/learn/' + next.id}>Next unfinished · {next.title} →</Link>
+          ) : (
+            <p>All lessons complete</p>
+          )}
+          <Link to="/problems?status=Attempted">Revisit practice attempts →</Link>
           <Link to="/revision">{due} due for review</Link>
           <Link to="/bookmarks">{data.saved.length} bookmarks</Link>
           <p>
@@ -725,6 +738,11 @@ function Dashboard({ home }: { home: boolean }) {
         })}
       </div>
       <h2>Recently studied</h2>
+      {!recent.length && (
+        <p>
+          Open a lesson or lab to add it to your history. <Link to="/learn">Explore the catalog →</Link>
+        </p>
+      )}
       {recent.map((d) => (
         <Topic key={d.id} d={d} />
       ))}
@@ -737,9 +755,8 @@ export default function Study({ section }: { section: string }) {
     case 'roadmap':
     case 'learn':
       return <Road road={section === 'roadmap'} />
-    case 'home':
     case 'dashboard':
-      return <Dashboard home={section === 'home'} />
+      return <Dashboard />
     case 'patterns':
       return <Guide />
     case 'revision':

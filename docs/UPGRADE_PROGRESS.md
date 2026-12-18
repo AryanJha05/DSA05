@@ -87,3 +87,7 @@ Parent 81494a6fd3faf5e0f3669c47abd6ada40116d1d7. Added the branded public layout
 ### D · Verify public navigation, workspace discovery and deep links
 
 Parent a41623cad940622ce3656d80446be18762fae53e. Extended keyboard search with lessons and information pages. Catalog filters, workspace breadcrumbs, mobile menus, history and starter aliases now have browser checks. The build also verifies internal page destinations and metadata, and renders the useful 404 without scripts. Typecheck, lint, build, 279 tests and six Chromium flows passed. C deployed as dpl_G6F1vt2aeJAhGu2Cfef6EBwXErCm. Next refine page-level study and practice workflows in E, then integration, QA and production checks. See [website checkpoints](PROFESSIONAL_WEBSITE_PROGRESS.md).
+
+### E · Personalize study and practice and place test cases beside the editor
+
+Parent c65a4841826291cc3d32414d8ce7305a495d12ac. Dashboard resumes the current learner’s lesson, links to their study queue and preserves a useful empty state. Added completion and difficulty filters, shareable pattern search, practice result ranges, due-first revision, mock-set feedback and responsive side-by-side editing. Kept the existing playback, lessons, bookmarks, profile and backup controls. Build, lint, typecheck, 279 tests and nine targeted browser tests passed. Reviewed dashboard, visualizer list, editor and light-mode landing page. Next measure performance, test all ten widths and integrate release checks in F. See [website checkpoints](PROFESSIONAL_WEBSITE_PROGRESS.md).

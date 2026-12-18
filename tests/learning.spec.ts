@@ -1,0 +1,31 @@
+import { test, expect } from '@playwright/test'
+test('lesson difficulty, completion filters and dashboard resume reflect saved work', async ({
+  page,
+}) => {
+  await page.goto('/learn/binary')
+  await page.getByText('Mark complete', { exact: true }).click()
+  await page.getByLabel('Workspace', { exact: true }).getByText('Learn DSA').click()
+  await page.getByLabel('Lesson progress').selectOption('done')
+  await expect(page.locator('.topic')).toHaveCount(1)
+  await expect(page.locator('.topic')).toContainText('Binary Search')
+  await page.getByLabel('Lesson difficulty').selectOption('Hard')
+  await expect(page.getByText('Show all lessons')).toBeVisible()
+  await page.getByText('Show all lessons').click()
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click()
+  await expect(page.locator('.resume')).toContainText('Binary Search')
+  await page.getByText('Continue lesson').click()
+  await expect(page).toHaveURL(/learn\/binary$/)
+  await expect(page.getByText('Completed', { exact: true })).toBeVisible()
+})
+test('practice history and empty filters give a way back', async ({ page }) => {
+  await page.goto('/patterns')
+  await page.getByLabel('Find pattern').fill('zzxxzz')
+  await page.reload()
+  await page.getByText('Show all patterns').click()
+  await expect(page.locator('details').first()).toBeVisible()
+  await page.goto('/interview')
+  for (const label of ['Easy', 'Medium', 'Hard'])
+    await page.getByRole('spinbutton', { name: label }).fill('0')
+  await page.getByText('Generate set').click()
+  await expect(page.getByRole('status')).toContainText('No problems selected')
+})

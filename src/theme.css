@@ -2218,3 +2218,80 @@ main > [role='alert'] {
 .brand-suffix {
   color: var(--gold);
 }
+
+.resume {
+  border-left: 3px solid var(--gold);
+  gap: 18px;
+}
+.resume small {
+  font: 600 11px var(--mono);
+  color: var(--gold);
+  letter-spacing: 0.065em;
+}
+.resume h2 {
+  font-size: clamp(20px, 2.1vw, 28px);
+  margin: 5px 0;
+}
+.resume p {
+  max-width: 55ch;
+}
+.coding-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.run-panels {
+  min-width: 0;
+}
+.run-panels p,
+.tracebox .cells b,
+.page p,
+.card .stack > button {
+  overflow-wrap: anywhere;
+}
+.run-panels pre,
+.tracebox pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 220px;
+  min-width: 0;
+}
+.tracebox .cells > div {
+  max-width: 100%;
+}
+@media (min-width: 1280px) {
+  .coding-grid {
+    grid-template-columns: minmax(0, 1.85fr) minmax(318px, 1fr);
+    align-items: start;
+  }
+  .coding-grid .run-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .coding-grid .run-panels .pad {
+    gap: 12px;
+  }
+  .editor-tools select:first-child {
+    max-width: 260px;
+    margin-right: auto;
+  }
+}
+@media (max-width: 620px) {
+  .editor-tools select:first-child {
+    width: 100%;
+  }
+  .editor-tools {
+    gap: 8px;
+  }
+  .editor-tools button {
+    padding-inline: 10px;
+  }
+  .resume .row {
+    gap: 8px;
+  }
+  .resume .btn {
+    font-size: 12px;
+  }
+  .filebar a {
+    font-size: 12px;
+  }
+}

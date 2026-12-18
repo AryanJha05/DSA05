@@ -232,7 +232,15 @@ export default function Problems() {
         </button>
       </div>
       <div className="row space wrap">
-        <strong role="status">{list.length} results</strong>
+        <strong role="status">
+          {list.length} results
+          {list.length > 20 && (
+            <small>
+              {' '}
+              · Showing {(page - 1) * 20 + 1}–{Math.min(page * 20, list.length)}
+            </small>
+          )}
+        </strong>
         <div className="row wrap">
           {filter('sort', 'Recommended', ['Difficulty', 'Title', 'Recent'])}
           {!!list.length && (
