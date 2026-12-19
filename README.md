@@ -1,12 +1,18 @@
 # DSA05
 
-[Visit DSA05](https://dsa05.vercel.app/) · [Release report](docs/FINAL_UPGRADE_REPORT.md) · [Learn DSA](https://dsa05.vercel.app/learn) · [Explore visualizers](https://dsa05.vercel.app/visualizers) · [Open the playground](https://dsa05.vercel.app/playground) · [GitHub Actions](https://github.com/AryanJha05/DSA05/actions)
+[Visit DSA05](https://dsa05.vercel.app/) · [Studio release](docs/PHASE_21_FINAL_REPORT.md) · [Earlier release](docs/FINAL_UPGRADE_REPORT.md) · [Learn DSA](https://dsa05.vercel.app/learn) · [Explore visualizers](https://dsa05.vercel.app/visualizers) · [Open the playground](https://dsa05.vercel.app/playground) · [GitHub Actions](https://github.com/AryanJha05/DSA05/actions)
 
 DSA05 is a free, frontend-only learning platform for data structures and algorithms. Start with Java, follow an algorithm one operation at a time and try a related problem. The site has 22 modules, 87 published lessons, 87 deterministic visualizers, 10 study paths, 20 patterns and 1,671 external practice problems. A module’s wider syllabus can include topics without a published lesson.
 
 ![DSA05 homepage with an insertion sort demonstration](docs/website/homepage.png)
 
-## Verified release · 19 December 2026
+## Visualization studio
+
+[Explore 87 labs and five new exercises](https://dsa05.vercel.app/visualizers). Try the [linked-list reversal](https://dsa05.vercel.app/lab/reverse) to inspect the saved successor, or use [Bubble Sort](https://dsa05.vercel.app/lab/bubble) to compare three algorithms. Predict pauses for a question. Inspect operation shows recorded changes. In classroom view, press Escape to exit.
+
+The [verified application](https://github.com/AryanJha05/DSA05/commit/a39217de8ae5744f2d6d0f6816eb94dbf34962d8) passed [298 unit/component and 65 browser tests](https://github.com/AryanJha05/DSA05/actions/runs/50444271516). [QA evidence](docs/PHASE_21_QA_REPORT.md) · [Recording](docs/studio/playback.webm) · [Architecture](docs/PHASE_21_ARCHITECTURE.md)
+
+## Earlier website release · 19 December 2026
 
 [Application 83f387e](https://github.com/AryanJha05/DSA05/commit/83f387e9b4d6034c1268cd9db99e623ce64e9e8c) passed [GitHub Actions](https://github.com/AryanJha05/DSA05/actions/runs/50355893720) with 279 unit and component tests and 52 browser tests. All 348 language examples passed. The production checks covered the public homepage, deep links, practice, both themes, saved progress, profile isolation, code execution and mobile navigation. [Release evidence](docs/FINAL_UPGRADE_REPORT.md) · [HTTP response hashes](docs/production-checks.json) · [Deployment and rollback](docs/DEPLOYMENT.md)
 

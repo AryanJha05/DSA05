@@ -12,3 +12,7 @@ Base [1c6e23d](https://github.com/AryanJha05/DSA05/commit/1c6e23d5d729eeb3377f6b
 |21.13–15|Measure Chromium, audit both themes and ten widths, run full CI-equivalent QA, verify main and the existing Vercel domain in a browser. Preserve 333 URLs for this release.|
 
 See [progress](PHASE_21_PROGRESS.md) for actual results.
+
+## Outcome
+
+The core release and first exercise batch reached production at [a39217d](https://github.com/AryanJha05/DSA05/commit/a39217de8ae5744f2d6d0f6816eb94dbf34962d8). See [results and limits](PHASE_21_FINAL_REPORT.md). Future batches should use independent correctness cases, pedagogical code, practice links, rewind checks and a measured rendering budget. Long-term catalog scale is unverified.

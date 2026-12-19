@@ -91,3 +91,25 @@ Baseline 1c6e23d. Each row reports two deep-equal default runs, frame count and 
 |Count Set Bits|bits|bits|9|value matching|2/3|changed bits|repeat OK|
 |Fenwick Tree|fenwick|blocks|10|value matching, cell flash|1/3|block coverage|repeat OK|
 |Coordinate Compression|compress|rank|7|value matching, cell flash|2/2|rank changes|repeat OK|
+
+## Release verification supplement · a39217d
+
+The 87 rows above retain their original measurements. Every row now uses versioned events, a bounded shared clock, synchronized teaching lines, change history, replay, opt-in prediction where choices exist and classroom mode. The [event tests](../tests/events.test.ts) assert identity and isolated snapshots across the catalog. The [browser loop](../tests/browser.spec.ts) checked the middle operation and its mapped line, final output, then the restored starting explanation for every row. This is automated route and state verification, not a manual evaluation of every possible branch. The implementation and QA status below apply to all rows in the indicated groups.
+
+|Groups|Released evidence|Scope limit|
+|---|---|---|
+|Sorting, arrays, search, strings and two pointers|Identity-based motion, auxiliary buffer and bin views, bounds and delta display. Eight sort families verified against independent sorted results.|Counting writes into slots. No claim of original key movement for newly emitted counts.|
+|Lists, stacks and queues|Nullable IDs, saved successors, cycles, front, rear, top, capacity and deque indices.|Singly linked operations. No doubly linked implementation claimed.|
+|Trees, heaps, trie and graph|SVG structure, calls, recorded edge direction and selected paths, distances, parents and reachable completion.|No AVL or red-black mutations. Dijkstra uses an actual linear scan.|
+|Recursion, backtracking and DP|Call jumps and returns, branch and board state, explicit dependency read before each dependent table write.|Large call trees and wide tables scroll. Reconstructing an optimal sequence is not offered by length-only algorithms.|
+|Number operations, greedy, bit operations, compression and Fenwick|Instruction and state deltas, accepted intervals and one-based block bounds.|Teaching snapshots omit internal CPU instructions.|
+
+Five extra exercises have separate IDs. All passed unit and mobile browser checks with independent Java examples. They are embedded in existing labs to preserve parent canonicals. The total is 87 original labs and 5 additional algorithms. No translation or alternate input counts toward coverage.
+
+|ID|View|Checks|
+|---|---|---|
+|transpose|Source and destination matrices|All 16 rectangular dimensions up to 4 × 4|
+|rotateMatrix|Source and destination matrices|Clockwise target coordinates, including nonsquare cases|
+|spiral|Shrinking bounds and output stream|Unique visit coverage, single axes and explicit 3 × 4 order|
+|chainMap|Buckets with frequency chains|Negative remainders, collisions, repeated keys and resizes|
+|probeMap|Wrapped open addressing|Distinct occupied slots, wrap and rehash order|

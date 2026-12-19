@@ -1,0 +1,234 @@
+{
+  "app": "a39217de8ae5744f2d6d0f6816eb94dbf34962d8",
+  "lighthouse": {
+    "before-mobile": {
+      "version": "12.8.2",
+      "categories": {
+        "performance": 0.96,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "numbers": {
+        "largest-contentful-paint": 2338.877,
+        "cumulative-layout-shift": 0,
+        "total-blocking-time": 0
+      }
+    },
+    "before-desktop": {
+      "version": "12.8.2",
+      "categories": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "numbers": {
+        "largest-contentful-paint": 559.0585,
+        "cumulative-layout-shift": 0,
+        "total-blocking-time": 0
+      }
+    },
+    "after-mobile": {
+      "version": "12.8.2",
+      "categories": {
+        "performance": 0.96,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "numbers": {
+        "largest-contentful-paint": 2341.065,
+        "cumulative-layout-shift": 0,
+        "total-blocking-time": 0
+      }
+    },
+    "after-desktop": {
+      "version": "12.8.2",
+      "categories": {
+        "performance": 1,
+        "accessibility": 1,
+        "best-practices": 1,
+        "seo": 1
+      },
+      "numbers": {
+        "largest-contentful-paint": 492.164,
+        "cumulative-layout-shift": 0,
+        "total-blocking-time": 0
+      }
+    }
+  },
+  "sampling": {
+    "browser": "143.0.7499.0",
+    "samples": [
+      {
+        "id": "bubble",
+        "width": 1440,
+        "height": 900,
+        "step": 11,
+        "duration": 2100,
+        "samples": 126,
+        "median": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "missed": 0,
+        "cpuMs": 162,
+        "before": 4431228,
+        "after": 5208712
+      },
+      {
+        "id": "bfs",
+        "width": 1440,
+        "height": 900,
+        "step": 11,
+        "duration": 2117,
+        "samples": 127,
+        "median": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "missed": 0,
+        "cpuMs": 174,
+        "before": 4458640,
+        "after": 5267592
+      },
+      {
+        "id": "lcs",
+        "width": 390,
+        "height": 844,
+        "step": 11,
+        "duration": 2117,
+        "samples": 127,
+        "median": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "missed": 0,
+        "cpuMs": 153,
+        "before": 4431684,
+        "after": 5184608
+      },
+      {
+        "id": "reverse",
+        "width": 390,
+        "height": 844,
+        "step": 11,
+        "duration": 2117,
+        "samples": 127,
+        "median": 16.7,
+        "p95": 16.7,
+        "max": 16.8,
+        "missed": 0,
+        "cpuMs": 115,
+        "before": 4403280,
+        "after": 5174252
+      }
+    ],
+    "errors": []
+  },
+  "tasks": [
+    {
+      "id": "bubble",
+      "input": "3 2 3 1",
+      "step": 2,
+      "line": "5",
+      "prev": "Compare 3 and 2 at indices 0 and 1.",
+      "current": "Swap 3 and 2.",
+      "result": "Sorted · [1, 2, 3, 3]"
+    },
+    {
+      "id": "binary",
+      "input": "1 3 5 7 9:7",
+      "step": 2,
+      "line": "4",
+      "prev": "Check the middle value 5",
+      "current": "Discard the left half including mid.",
+      "result": "Result · 3"
+    },
+    {
+      "id": "reverse",
+      "input": "1 2 3",
+      "step": 2,
+      "line": "2",
+      "prev": "Save the successor of 1",
+      "current": "Point current.next to the reversed prefix.",
+      "result": "Result · [3, 2, 1]"
+    },
+    {
+      "id": "in",
+      "input": "2 1 3",
+      "step": 5,
+      "line": "3",
+      "prev": "Leave 1",
+      "current": "Record 2",
+      "result": "Result · [1, 2, 3]"
+    },
+    {
+      "id": "bfs",
+      "input": "",
+      "step": 3,
+      "line": "3",
+      "prev": "Process vertex 0",
+      "current": "Update neighbor 1",
+      "result": "Distance to 5 · 3"
+    },
+    {
+      "id": "fib",
+      "input": "4",
+      "step": 8,
+      "line": "3",
+      "prev": "F(0) returns 0.",
+      "current": "F(2) returns 1.",
+      "result": "Result · 3"
+    },
+    {
+      "id": "lcs",
+      "input": "ab:ac",
+      "step": 8,
+      "line": "3",
+      "prev": "Keep the longer prefix result → 1",
+      "current": "Read [1, 2] and [2, 1] for [2, 2].",
+      "result": "Result · 1"
+    }
+  ],
+  "before": {
+    "browser": "143.0.7499.0",
+    "heapBytes": [
+      4304252,
+      5017064
+    ],
+    "errors": [],
+    "frameMs": {
+      "samples": 217,
+      "median": 16.7,
+      "p95": 16.8,
+      "max": 16.8
+    },
+    "twoFramesMs": {
+      "samples": 16,
+      "median": 33.3,
+      "p95": 33.6,
+      "max": 33.6
+    },
+    "labBytes": 55820
+  },
+  "after": {
+    "browser": "143.0.7499.0",
+    "heapBytes": [
+      4452720,
+      5256896
+    ],
+    "errors": [],
+    "frameMs": {
+      "samples": 216,
+      "median": 16.7,
+      "p95": 16.7,
+      "max": 33.3
+    },
+    "twoFramesMs": {
+      "samples": 16,
+      "median": 33.3,
+      "p95": 34.2,
+      "max": 34.2
+    },
+    "labBytes": 89455
+  }
+}

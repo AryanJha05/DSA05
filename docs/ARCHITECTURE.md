@@ -31,3 +31,7 @@ Profile switches remount workspace state to isolate notes, schedules, history, d
 Validated input produces a bounded sequence of immutable algorithm snapshots. Each records values, marked indices, pseudocode line, explanatory text and auxiliary state. The playback cursor determines the active frame. Comparison clamps the shorter history. GSAP interpolates changes in rendered positions and reverts timelines on interruption. Reduced motion and scrubbing display immediate frames. The homepage runs a small separate insertion-sort example without importing the lab.
 
 The [playground](EXECUTION.md) uses a sandboxed iframe, disposable worker and QuickJS. Edited code never runs in the app context. The code panel displays real trace events only after bounded schema validation. Selecting unsupported runtime languages leaves editing and downloads available. The executable runner has its own CSP. No key or remote compiler is required.
+
+## Phase 21 lab implementation
+
+The [trace contract](PHASE_21_ARCHITECTURE.md) explains event snapshots, GSAP cleanup, prediction statistics and shared-input comparisons. Additional exercises are allowlisted view states under existing lab IDs. They keep their parent canonical, use the same bounded playback controller and leave the original curriculum denominator unchanged. The visualizer index imports descriptive data separately from the simulation engine.
