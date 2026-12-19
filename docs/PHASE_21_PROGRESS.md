@@ -11,3 +11,9 @@ Next implement events and validate identity and isolation before binding motion 
 ## 21.2 · event engine
 
 Parent 7002fc0. Updated src/algorithms, tests/events.test.ts and [architecture](PHASE_21_ARCHITECTURE.md). Events now carry stable references, actual dependencies and independent operation totals. Corrected unreachable graph completion, list merge snapshots and binary bounds. npm run typecheck, npm run lint, npm test (286 passed) and npm run validate passed. No browser performance claim for this layer. Next bind scoped motion and specialized views, then check browser playback.
+
+## 21.3–4 · scoped motion and structures
+
+Parent 8e5c7f7. Changed Diagram, Structures, motion, Lab, scoped studio CSS, main CSS import, DP and completion snapshots, tests/structures.spec.ts. Element IDs drive FLIP, edges draw along recorded paths, references stay explicit through reversal and cycles. Added queue/stack/deque roles, digit bins, merge boundaries, synchronized heap, graph costs, frontier, paths, table coordinates and a separate read step before each dependent DP write. Conceptual Map shows actual entries. No claim of browser hash internals, AVL rotations or an implemented priority queue for linear-scan Dijkstra.
+
+Typecheck, lint, 286 unit/component tests and build passed. 333 distinct canonicals, titles and descriptions. Seven targeted Chromium tests passed including all 87 result routes and reduced motion. Visual inspection found and corrected the 18px SVG height inherited from icons. A first attempt to split CSS renamed the Lab JS chunk and failed the prerender guard. Kept the original JS chunk and a small scoped stylesheet instead. JS lab chunk 69.67 kB before studio controls. Next add history, comparison, prediction, builders and classroom controls together on the single playback clock.

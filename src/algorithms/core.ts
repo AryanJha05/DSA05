@@ -94,6 +94,7 @@ export class Trace {
     const out = Array.isArray(result) ? '[' + result.join(', ') + ']' : String(result)
     if (
       ![
+        'interval',
         'bfs',
         'dfs',
         'cycle',

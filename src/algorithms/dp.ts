@@ -8,8 +8,30 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
     c.grid = grid
     return grid
   }
-  function cell(line: number, row: number, col: number, reason: string, dependencies: Point[]) {
-    const val = c.grid[row][col]
+  function cell(
+    evaluate: () => number,
+    line: number,
+    row: number,
+    col: number,
+    reason: string,
+    dependencies: Point[],
+  ) {
+    if (dependencies.length)
+      s(
+        line,
+        'Read ' +
+          dependencies.map(([r, c]) => '[' + r + ', ' + c + ']').join(' and ') +
+          ' for [' +
+          row +
+          ', ' +
+          col +
+          '].',
+        [],
+        { row, col },
+        { kind: 'read', dependencies },
+      )
+    const val = evaluate()
+    c.grid[row][col] = val
     s(line, reason + ' → ' + val, [], { row, col, value: val }, { kind: 'compute', dependencies })
   }
   if (id === 'edit' || id === 'lcs') {
@@ -30,8 +52,9 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
           diag = d[i - 1][j - 1],
           up = d[i - 1][j],
           left = d[i][j - 1]
-        d[i][j] = match ? diag + Number(!edit) : edit ? 1 + Math.min(diag, up, left) : Math.max(up, left)
         cell(
+          () =>
+            match ? diag + Number(!edit) : edit ? 1 + Math.min(diag, up, left) : Math.max(up, left),
           match ? 2 : 3,
           i,
           j,
@@ -60,8 +83,8 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
     const d = table(x, y)
     for (let i = 0; i < x; i++)
       for (let j = 0; j < y; j++) {
-        d[i][j] = i && j ? d[i - 1][j] + d[i][j - 1] : 1
         cell(
+          () => (i && j ? d[i - 1][j] + d[i][j - 1] : 1),
           i && j ? 2 : 1,
           i,
           j,
@@ -83,8 +106,7 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
     if (x) d[1] = 1
     s(1, 'Seed base cases.')
     for (let i = 2; i <= x; i++) {
-      d[i] = d[i - 1] + d[i - 2]
-      cell(2, 0, i, d[i - 1] + ' + ' + d[i - 2], [
+      cell(() => d[i - 1] + d[i - 2], 2, 0, i, d[i - 1] + ' + ' + d[i - 2], [
         [0, i - 1],
         [0, i - 2],
       ])
@@ -97,8 +119,8 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
     s(1, 'Empty street earns zero.')
     a.forEach((v, i) => {
       const take = v + (d[i - 1] || 0)
-      d[i + 1] = Math.max(take, d[i])
       cell(
+        () => Math.max(take, d[i]),
         2,
         0,
         i + 1,
@@ -119,8 +141,7 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
     for (let i = 1; i < n; i++)
       for (let j = 0; j < i; j++)
         if (a[j] < a[i]) {
-          d[i] = Math.max(d[i], 1 + d[j])
-          cell(2, 0, i, 'Consider earlier index ' + j, [
+          cell(() => Math.max(d[i], 1 + d[j]), 2, 0, i, 'Consider earlier index ' + j, [
             [0, i],
             [0, j],
           ])
@@ -142,8 +163,7 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
         d[i][j] = Infinity
         for (let h = i; h < j; h++) {
           const cost = d[i][h] + d[h + 1][j] + a[i] * a[h + 1] * a[j + 1]
-          d[i][j] = Math.min(cost, d[i][j])
-          cell(3, i, j, `Split after ${h} costs ${cost}. Best`, [
+          cell(() => Math.min(cost, d[i][j]), 3, i, j, `Split after ${h} costs ${cost}. Best`, [
             [i, h],
             [h + 1, j],
             [i, j],
@@ -166,8 +186,7 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
     for (let i = 1; i <= w; i++)
       for (const value of a)
         if (i >= value) {
-          d[i] = Math.min(d[i], 1 + d[i - value])
-          cell(2, 0, i, 'Try coin ' + value, [
+          cell(() => Math.min(d[i], 1 + d[i - value]), 2, 0, i, 'Try coin ' + value, [
             [0, i],
             [0, i - value],
           ])
@@ -182,8 +201,8 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
       const prev = d[i - 1],
         rem = j - a[i - 1],
         take = rem < 0 ? 0 : prev[rem] + (bag ? b[i - 1] : 0)
-      d[i][j] = Math.max(prev[j], take)
       cell(
+        () => Math.max(prev[j], take),
         2,
         i,
         j,

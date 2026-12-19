@@ -493,6 +493,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                   playing={playing}
                   animate={animate && !skip}
                   f={f}
+                  previous={frames[i - 1]}
                   sort={sort}
                   g={graph ? g : undefined}
                   list={d.module === 10}
