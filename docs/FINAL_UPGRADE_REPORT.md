@@ -2,6 +2,8 @@
 
 [Production](https://dsa05.vercel.app/) · [Source and history](https://github.com/AryanJha05/DSA05/commits/main/) · [Website checkpoints](PROFESSIONAL_WEBSITE_PROGRESS.md) · [Upgrade ledger](UPGRADE_PROGRESS.md) · [Screenshots](website)
 
+**Released 19 December 2026.** Milestones A–H and phases 11–19 are complete. The verified application commit is [83f387e9b4d6034c1268cd9db99e623ce64e9e8c](https://github.com/AryanJha05/DSA05/commit/83f387e9b4d6034c1268cd9db99e623ce64e9e8c). This report and the closing ledgers are a later documentation checkpoint. Check [main history](https://github.com/AryanJha05/DSA05/commits/main/) for that checkpoint and [Actions](https://github.com/AryanJha05/DSA05/actions/workflows/ci.yml) for its independent run.
+
 ## Recovery and implementation
 
 The repository’s stable ID is 1501704595. GitHub resolved it to [AryanJha05/DSA05](https://github.com/AryanJha05/DSA05). Recovery matched main `61dcf1c70d570b2b24b257ebe0a66228b30f1932`, one commit newer than the interrupted checkout. The original phases 11–17 introduced static HTML, compatible aliases, local profiles, GSAP transitions, bounded edited-code execution, workspace controls and performance measurement. The new cycle preserved those implementations. An uncommitted security and accessibility patch was reconciled over the owner’s rename.
@@ -18,6 +20,7 @@ The root now introduces DSA05. A small insertion-sort example runs inside the pa
 | D routes and discovery | [c65a484](https://github.com/AryanJha05/DSA05/commit/c65a4841826291cc3d32414d8ce7305a495d12ac) | [50353526244](https://github.com/AryanJha05/DSA05/actions/runs/50353526244) |
 | E learner workspace | [7b1c49b](https://github.com/AryanJha05/DSA05/commit/7b1c49b027bac8e30cf0554dcceefc9e4092068a) | [50353844329](https://github.com/AryanJha05/DSA05/actions/runs/50353844329) |
 | F integration and measurements | [0eed831](https://github.com/AryanJha05/DSA05/commit/0eed8316824a5e06c00e6bd1f4a229de122caadd) | [50354554166](https://github.com/AryanJha05/DSA05/actions/runs/50354554166) |
+| G release candidate and H production verification | [83f387e](https://github.com/AryanJha05/DSA05/commit/83f387e9b4d6034c1268cd9db99e623ce64e9e8c) | [Actions 50355893720](https://github.com/AryanJha05/DSA05/actions/runs/50355893720/job/155344996176) · passed |
 
 ## Test conditions
 
@@ -33,9 +36,11 @@ Linux, Node 24.24.0, npm 11.21.3, Python 3.12.16, OpenJDK 21.0.13.1 with Eclipse
 | `npm run validate` | 22 modules, 87 published lessons and visualizers, 20 patterns, 10 paths, 1,671 unique external exercise records |
 | `python3 scripts/check_examples.py` | 87 Java, 87 C++ and 87 Python samples. Vitest separately ran all 87 JavaScript samples. 348 distinct examples. |
 | `npm run build` | 2,202 route documents plus the isolated runner. 333 distinct indexed titles, descriptions and canonical URLs. Five linked initial assets, 209 distinct rendered internal destinations and the script hash checked. |
-| `npm run e2e` | 51/51 passed after the heading correction. A separate active-trace contrast check passed after the marker fix. Final expanded suite pending. |
+| `npm run e2e` | 52/52 passed locally and on GitHub Actions, zero failed or skipped. Earlier 51-test runs predated the mobile active-trace check. |
 | `npm audit` | Zero known vulnerabilities reported |
 | `npm run links` | 21 of 21 sampled provider URLs returned HTTP 200 in the release sample. A prior probe received a LeetCode 403. Network success does not validate problem statements or prove all links live. |
+
+The recovered local run finished in 3.7 minutes. [Actions 50355893720](https://github.com/AryanJha05/DSA05/actions/runs/50355893720/job/155344996176) checked out the exact application SHA. Its log confirmed 279 tests in six files, 87 examples each for Java, C++ and Python, 2,202 generated routes and all 52 Playwright tests in 3.2 minutes. JavaScript sample checks are included in the unit suite. The dependency audit and external URL sample ran separately from CI. The same tests across environments are counted once.
 
 ### Coverage and manual review
 
@@ -74,6 +79,20 @@ Reproduce after building with `node scripts/measure-landing.mjs` and `node scrip
 
 Java remains the primary teaching language. Java, Python and C++ support examples, editing and downloads. Browser execution and trace replay cover synchronous JavaScript and a limited TypeScript subset. There is no Java or C++ compiler in the site. External platforms handle submissions. Progress is browser-local. The static application adds no account service, database, server functions or analytics.
 
-## Release status
+## Phase 19 · Production verification
 
-Phase 18 expanded verification is in progress. Phase 19 requires a new deployment and a live recheck against the final application commit. The existing project and aliases are intact. See [deployment and rollback](DEPLOYMENT.md).
+On 19 December 2026, Vercel reported **READY** for production deployment [dpl_6vVj1gEebNXmWUzWbU7agNVEx6XS](https://vercel.com/aryan-jha-s-projects/dsaverse/6vVj1gEebNXmWUzWbU7agNVEx6XS) on the existing project `prj_rw0l01slgRChlRs9OP7GDO8aaoiY`. The source was `AryanJha05/DSA05`, branch `main`, commit `83f387e9b4d6034c1268cd9db99e623ce64e9e8c`. The verified [production domain](https://dsa05.vercel.app/) was assigned directly, with no redirect. The existing deployment was tested in place. No manual deployment, domain changes or new infrastructure were needed.
+
+| Production check | Observed result |
+| --- | --- |
+| Entry and navigation | The public homepage opened with the insertion-sort preview. No lab or sidebar opened. Stepping the preview, Start Learning, browser Back and Explore Visualizers led to the expected states. All 87 labs appeared. |
+| Lessons and playback | /learn/binary-search pointed to /learn/binary. Completion survived reload. Bubble Sort supported play, pause, speed adjustment, step, rewind, scrub to the sorted frame and restart. |
+| Practice and profiles | Filtered the library to LeetCode Two Sum. Its solved state survived reload. A fresh named learner started separately. Switching back restored the guest’s lesson status and light theme. Both themes worked. A version 1 record migrated without removing the original. |
+| Execution | The sandbox returned `[1,2,4,7]` and a trace for the JavaScript starter. An edited TypeScript example returned `107`. |
+| Mobile | At 390 × 844 the homepage and Dijkstra lab fit the viewport. The drawer reached About and Dashboard. Tapping the graph controls advanced a frame. |
+| SEO and transport | The [27 response hashes](production-checks.json) matched the production build. 24 requests returned HTTP 200. An unknown page, invalid lab and missing asset each returned HTTP 404. The [sitemap](https://dsa05.vercel.app/sitemap.xml) and [robots file](https://dsa05.vercel.app/robots.txt) matched the validated files. The canonical origin is https://dsa05.vercel.app. |
+| Policy and diagnostics | Verified frame, content security, permissions, referrer and MIME-sniffing headers. Both isolated Chromium runs completed without page or console errors. |
+
+The browser checks used fresh test profiles. `node scripts/verify-production.mjs --relay` matched 42 distinct live files to the build. A second run covered profile switching, theme, practice and transport controls, matching 27 files. These sets overlap. The managed Chromium binary could not use the network’s TLS trust store directly. Node fetched the public HTTPS responses, retained the security policies and passed the verified bodies to Chromium. The site executed in Chromium, without substituting local responses. Independent HTTPS requests checked route status and content. No real learner archive was altered.
+
+No release-blocking defect remains from this verification. Keep the application SHA above as the reference when comparing a later documentation-only deployment. For rollback, use the last known working deployment in the [existing Vercel project](https://vercel.com/aryan-jha-s-projects/dsaverse), verify the public alias and repeat the smoke checks. Revert faulty source through a new commit. Browser storage stays on its origin. See the [rollback procedure](DEPLOYMENT.md#rollback) and [transfer instructions](../README.md#keep-your-progress).

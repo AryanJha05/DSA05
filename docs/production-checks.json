@@ -1,0 +1,196 @@
+{
+  "origin": "https://dsa05.vercel.app",
+  "sourceCommit": "83f387e9b4d6034c1268cd9db99e623ce64e9e8c",
+  "verification": "GET with HTTPS, compare response body to local production build. Query strings use the path document. Unknown paths expect the generated 404.",
+  "responses": [
+    {
+      "route": "/",
+      "status": 200,
+      "bytes": 41807,
+      "matchesLocalBuild": true,
+      "sha256": "3b5893a8905c2d3ea8c8a1d95230dc028fd64fd2b7c579700cbcfeb5e77df04e"
+    },
+    {
+      "route": "/about",
+      "status": 200,
+      "bytes": 7845,
+      "matchesLocalBuild": true,
+      "sha256": "c8a3c9ddc2e04257e295593fbe96923c8b5f1eba98766aea9c7381cb08e76d3a"
+    },
+    {
+      "route": "/assets/missing-test.js",
+      "status": 404,
+      "bytes": 2177,
+      "matchesLocalBuild": true,
+      "sha256": "39792091885b9e601b89395ea0d0adacf708e76039cc3bb535ac7cfbed2f74c2"
+    },
+    {
+      "route": "/home",
+      "status": 200,
+      "bytes": 41439,
+      "matchesLocalBuild": true,
+      "sha256": "46edc27ee09b8d57a56bad70767fcfa49d50a07bf611ce5c7901a294b27f3498"
+    },
+    {
+      "route": "/lab",
+      "status": 200,
+      "bytes": 28977,
+      "matchesLocalBuild": true,
+      "sha256": "4014c37fbcb2fbdcaf473177bcd3d7addeac4d8e2e46a586a5affc062f3e4ba0"
+    },
+    {
+      "route": "/lab/binary",
+      "status": 200,
+      "bytes": 28284,
+      "matchesLocalBuild": true,
+      "sha256": "c2e624caa373f4ed27a5302cd5b55a6f92e6e697cb4980826062d081c3b5b46b"
+    },
+    {
+      "route": "/lab/bubble",
+      "status": 200,
+      "bytes": 29298,
+      "matchesLocalBuild": true,
+      "sha256": "4e259b7fc8fd0ddd0f47263496289d74c1d8aa97a9c6b97e550340dd620de52a"
+    },
+    {
+      "route": "/lab/dijkstra",
+      "status": 200,
+      "bytes": 31461,
+      "matchesLocalBuild": true,
+      "sha256": "5fc90501568927cfdcdaa0fbcbfa72b9cc6335388c2910c239051ff1036ed194"
+    },
+    {
+      "route": "/lab/matrix-not-valid",
+      "status": 404,
+      "bytes": 2177,
+      "matchesLocalBuild": true,
+      "sha256": "39792091885b9e601b89395ea0d0adacf708e76039cc3bb535ac7cfbed2f74c2"
+    },
+    {
+      "route": "/lab/quick",
+      "status": 200,
+      "bytes": 28847,
+      "matchesLocalBuild": true,
+      "sha256": "cdcddbc7b5d290b4f8eb7b20b2a23307ff2066299020dc9c259503f333deb92e"
+    },
+    {
+      "route": "/learn/binary",
+      "status": 200,
+      "bytes": 20887,
+      "matchesLocalBuild": true,
+      "sha256": "17dd3b13c1e22181ae5be1309163e37876a062ac42d69ad6590550177b8c913f"
+    },
+    {
+      "route": "/learn/binary-search",
+      "status": 200,
+      "bytes": 20545,
+      "matchesLocalBuild": true,
+      "sha256": "b834393f395b4489d1f6254165fc1444587ed122799db075c62398c90c97d04a"
+    },
+    {
+      "route": "/learn/binary?view=code",
+      "status": 200,
+      "bytes": 20887,
+      "matchesLocalBuild": true,
+      "sha256": "17dd3b13c1e22181ae5be1309163e37876a062ac42d69ad6590550177b8c913f"
+    },
+    {
+      "route": "/logo.svg",
+      "status": 200,
+      "bytes": 267,
+      "matchesLocalBuild": true,
+      "sha256": "cf4968b602e3e4e50c0417e7929e788de1518a84c864da13989998fe9793046e"
+    },
+    {
+      "route": "/missing-lesson-test",
+      "status": 404,
+      "bytes": 2177,
+      "matchesLocalBuild": true,
+      "sha256": "39792091885b9e601b89395ea0d0adacf708e76039cc3bb535ac7cfbed2f74c2"
+    },
+    {
+      "route": "/playground/binary-search",
+      "status": 200,
+      "bytes": 1748,
+      "matchesLocalBuild": true,
+      "sha256": "a07ca2caeff177cea9786bdf07e65e8c482bde3fdbb44dde7971afb628486f9a"
+    },
+    {
+      "route": "/playground/bubble",
+      "status": 200,
+      "bytes": 1736,
+      "matchesLocalBuild": true,
+      "sha256": "2c635cb5b64859efc6f544cef70ed9b4db0e0c7daee6fef8621b6765e086520c"
+    },
+    {
+      "route": "/privacy",
+      "status": 200,
+      "bytes": 8254,
+      "matchesLocalBuild": true,
+      "sha256": "893fc940367da86e8698831817941462038aed92a4f689215cad657849be598f"
+    },
+    {
+      "route": "/problems/LeetCode-1",
+      "status": 200,
+      "bytes": 16620,
+      "matchesLocalBuild": true,
+      "sha256": "e5141e1d0527a290068e2945dd46e1426ce3044ed7d1e1a4898b5d13be88e729"
+    },
+    {
+      "route": "/problems?platform=LeetCode",
+      "status": 200,
+      "bytes": 35641,
+      "matchesLocalBuild": true,
+      "sha256": "58913c9ffcc91d487fdb1c0aa34dfef4a86dbad154911f30657d3c0b3aca7d31"
+    },
+    {
+      "route": "/profiles",
+      "status": 200,
+      "bytes": 1763,
+      "matchesLocalBuild": true,
+      "sha256": "ac74104ed81a5ff80711f44c79e0a6a6acd0ca28ce1917be924e686f7aef961c"
+    },
+    {
+      "route": "/roadmap",
+      "status": 200,
+      "bytes": 165347,
+      "matchesLocalBuild": true,
+      "sha256": "300cd595ca81f589583224cb2a60f403bc3a6fa4ab2d146e0beb41844ce5ce34"
+    },
+    {
+      "route": "/robots.txt",
+      "status": 200,
+      "bytes": 69,
+      "matchesLocalBuild": true,
+      "sha256": "316ccc7a07c80ee592bab7c9d8292b047d93fa21a6dcadbf54d13c8be7450fa4"
+    },
+    {
+      "route": "/runner.html",
+      "status": 200,
+      "bytes": 1361276,
+      "matchesLocalBuild": true,
+      "sha256": "3f87f4d86daf2fe409eb58a332b08ddc737a58f5277c4e1df9a02b3eb0e27351"
+    },
+    {
+      "route": "/settings",
+      "status": 200,
+      "bytes": 1712,
+      "matchesLocalBuild": true,
+      "sha256": "8ce7c27f38d80b85010dd2bf715ea08902053ca010db6713a97351709a703824"
+    },
+    {
+      "route": "/sitemap.xml",
+      "status": 200,
+      "bytes": 21092,
+      "matchesLocalBuild": true,
+      "sha256": "8ba61b64457ea1926b9cf73e74f935369846fbe804369e29a61bba952bb745bf"
+    },
+    {
+      "route": "/visualizers",
+      "status": 200,
+      "bytes": 62180,
+      "matchesLocalBuild": true,
+      "sha256": "ec6cd27fcd91723e8a79723a8ed63d49ff9431cfb07c1cf54685d55113334723"
+    }
+  ]
+}

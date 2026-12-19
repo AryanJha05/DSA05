@@ -6,6 +6,10 @@ DSA05 is a frontend-only learning platform for data structures and algorithms. S
 
 ![DSA05 homepage with an insertion sort demonstration](docs/website/homepage.png)
 
+## Verified release · 19 December 2026
+
+[Application 83f387e](https://github.com/AryanJha05/DSA05/commit/83f387e9b4d6034c1268cd9db99e623ce64e9e8c) passed [GitHub Actions](https://github.com/AryanJha05/DSA05/actions/runs/50355893720) with 279 unit and component tests and 52 browser tests. All 348 language examples passed. The production checks covered the public homepage, deep links, practice, both themes, saved progress, profile isolation, code execution and mobile navigation. [Release evidence](docs/FINAL_UPGRADE_REPORT.md) · [HTTP response hashes](docs/production-checks.json) · [Deployment and rollback](docs/DEPLOYMENT.md)
+
 ## A first study session
 
 1. Choose a [roadmap](https://dsa05.vercel.app/roadmap) or start with [binary search](https://dsa05.vercel.app/learn/binary). Check the running time, then predict the next comparison.
