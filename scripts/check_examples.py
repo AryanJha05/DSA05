@@ -1,6 +1,12 @@
 """Check bundled teaching samples only. Run in a disposable build environment."""
 import json, inspect, subprocess, tempfile, pathlib, os
 p = json.loads(subprocess.check_output(["node", "--import", "tsx", "--input-type=module", "-e", "import {programs} from './src/data/programs.ts'; console.log(JSON.stringify(programs))"]))
+examples = json.loads(subprocess.check_output([
+    "node", "--import", "tsx", "--input-type=module", "-e",
+    """import {exercises} from './src/data/exercises.ts'
+    import {exerciseCode} from './src/data/exerciseCode.ts'
+    console.log(JSON.stringify(Object.fromEntries(exercises.map(d=>[d.id,exerciseCode(d.id)]))))"""
+]))
 temp = tempfile.TemporaryDirectory()
 os.chdir(temp.name)
 cpp='#include<bits/stdc++.h>\nusing namespace std;\n'
@@ -27,6 +33,21 @@ for key,r in p.items():
  actual=func(*args)
  assert actual==expected,(key,actual,expected)
 print('Python passed',len(p))
+matrix = [[1, 2, 3], [4, 5, 6]]
+keys = [-1, 3, 7, 3, 11]
+checks = {
+    'transpose': (matrix, [[1, 4], [2, 5], [3, 6]]),
+    'rotateMatrix': (matrix, [[4, 1], [5, 2], [6, 3]]),
+    'spiral': (matrix, [1, 2, 3, 6, 5, 4]),
+    'chainMap': (keys, [[3, 2], [11, 1], [-1, 1], [7, 1]]),
+    'probeMap': (keys, [[-1, 1], [3, 2], [11, 1], [7, 1]]),
+}
+assert examples.keys() == checks.keys()
+for name, (data, expected) in checks.items():
+    java += 'static class Extra' + name + '{\n' + examples[name] + '}\n'
+    jc += ('if (!Objects.deepEquals(Extra' + name + '.solve(' + gen(data, True) + '),'
+           + gen(expected, True) + ')) throw new Error("' + name + '");\n')
+jc += 'System.out.println("Exercise Java passed ' + str(len(checks)) + '");\n'
 open('Check.java','w').write(java+jc+'System.out.println("Java passed '+str(len(p))+'");}}')
 open('check.cpp','w').write(cpp+cc+'cout<<"C++ passed '+str(len(p))+'";}')
 

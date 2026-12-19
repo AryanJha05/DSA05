@@ -315,3 +315,54 @@
     padding: 10px;
   }
 }
+
+.lab .bar b,
+.lab .bar small {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+.lab .bar b:has(sup) {
+  top: -32px;
+}
+.lab .bar b sup {
+  display: block;
+  line-height: 11px;
+  text-align: center;
+}
+.lab .studio-hash {
+  text-align: center;
+}
+.lab .studio-hash .studio-tray {
+  margin-top: 12px;
+  align-items: flex-start;
+}
+.lab .studio-hash .studio-tray > div {
+  min-width: 60px;
+}
+.lab .studio-hash code {
+  margin-top: 4px;
+}
+.lab .compare .stage:has(.bars) {
+  min-height: 204px;
+}
+.lab .compare .barport {
+  flex: 1 0 174px;
+}
+.lab .studio-scale:has(.compare) {
+  flex-grow: 0;
+}
+.lab .studio-scale:has(.compare) .bar b {
+  font-size: 12px;
+}
+.lab .studio-scale:has(.compare) .bar small {
+  font-size: 11px;
+}
+.lab .compare .barport .bars {
+  inset-inline: 0;
+}
+.lab .matrix.output {
+  margin-inline: auto;
+}
+.lab .matrix.output caption {
+  white-space: nowrap;
+}

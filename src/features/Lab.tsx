@@ -1,3 +1,6 @@
+import { exercises, exerciseById, exerciseUrl } from '../data/exercises'
+import { exerciseTrace } from '../algorithms/exercises'
+import { exerciseCode } from '../data/exerciseCode'
 import { Inspector, Challenge, Builder } from './Studio'
 import { choices, describe, lane, metrics, prediction, checkpoint } from './session'
 import { prepareMotion } from './motion'
@@ -215,6 +218,9 @@ function CompareDP({ n, stairs }: { n: number; stairs: boolean }) {
 function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   const info = teaching[d.module - 1],
     unit = modules[d.module - 1]
+  const exercise = exerciseById(d.id)
+  const simulate = (value: string, graph: Graph) =>
+    exercise ? exerciseTrace(exercise, value) : run(d.id, value, graph)
   const id = d.id,
     sort = d.module === 5,
     graph = d.module === 17
@@ -260,7 +266,10 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
     [full, Full] = useState(false),
     [size, Size] = useState(65)
   const done = useStore((x) => x.data.done)
-  const frames = useMemo(() => run(id, input, g), [id, input, g])
+  const frames = useMemo(
+    () => (exercise ? exerciseTrace(exercise, input) : run(id, input, g)),
+    [id, input, g, exercise],
+  )
   const available = choices(d)
   const compare = useMemo(() => (other ? lane(other, input, g) : []), [other, input, g])
   const extra = useMemo(() => (third ? lane(third, input, g) : []), [third, input, g])
@@ -296,8 +305,8 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   const container = useRef<HTMLDivElement>(null)
   const resize = useRef(false)
   useEffect(() => {
-    visit(id)
-  }, [id])
+    visit(exercise?.parent ?? id)
+  }, [id, exercise])
   useEffect(() => {
     if (tab !== 'Visualization') {
       PlayNow(false)
@@ -359,7 +368,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   })
   function apply(value: string, graphValue: Graph) {
     try {
-      run(id, value, graphValue)
+      simulate(value, graphValue)
       if (other) lane(other, value, graphValue)
       if (third) lane(third, value, graphValue)
       Notice('')
@@ -397,7 +406,11 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
       }}
     />
   )
-  const doneButton = (
+  const doneButton = exercise ? (
+    <Link className="btn" to={'/lab/' + exercise.parent}>
+      Return to parent lab
+    </Link>
+  ) : (
     <button
       className={done.includes(id) ? '' : 'primary'}
       onClick={() => update({ done: toggle(done, id) }, !done.includes(id))}
@@ -445,7 +458,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
               Compare
             </button>
           )}
-          <Save id={id} />
+          {!exercise && <Save id={id} />}
         </div>
       </div>
       {notice && <p role="alert">{notice}</p>}
@@ -526,6 +539,12 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                         graphValue.edges = graphValue.edges.filter(() => Math.random() > 0.17)
                         graphValue.edges.forEach((e) => (e[2] = 1 + Math.floor(Math.random() * 9)))
                         apply(input, graphValue)
+                      } else if (exercise) {
+                        const row = Array.from(
+                          { length: exercise.module === 2 ? 9 : 7 },
+                          () => Math.floor(Math.random() * 19) - 9,
+                        ).join(' ')
+                        apply(row + (exercise.module === 2 ? ':3' : ''), g)
                       } else apply(randomInput(d), g)
                     }}
                   >
@@ -813,6 +832,18 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
           {!full && ['fib', 'fibDP', 'stairs'].includes(id) && (
             <CompareDP n={+input} stairs={id === 'stairs'} />
           )}
+          {!full && exercises.some((x) => x.parent === id) && (
+            <div className="row wrap">
+              <small>Related exercises</small>
+              {exercises
+                .filter((x) => x.parent === id)
+                .map((x) => (
+                  <Link key={x.id} to={exerciseUrl(x)}>
+                    {x.title}
+                  </Link>
+                ))}
+            </div>
+          )}
           <div className="row space wrap foot">
             <label className="motion-label">
               <input type="checkbox" checked={animate} onChange={(e) => Animate(e.target.checked)} />{' '}
@@ -850,7 +881,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                 {doneButton}
               </div>
             </div>
-            <Assessment d={d} />
+            {!exercise && <Assessment d={d} />}
           </div>
           {dry}
         </div>
@@ -869,9 +900,15 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
             <Link className="btn primary" to={'/problems?module=' + d.module}>
               Open related problems
             </Link>
-            <Link className="btn" to={'/playground/' + id}>
-              Coding playground
-            </Link>
+            {exercise ? (
+              <Link className="btn" to={'/problems/' + exercise.problem}>
+                Related practice · {exercise.problem}
+              </Link>
+            ) : (
+              <Link className="btn" to={'/playground/' + id}>
+                Coding playground
+              </Link>
+            )}
           </div>
         </div>
       ) : tab === 'Code' ? (
@@ -882,7 +919,20 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
             </div>
           }
         >
-          <LessonCode d={d} />
+          {exercise ? (
+            <div className="card pad stack">
+              <h2>Java reference</h2>
+              <p>
+                Place this method in a class with java.util.* imported. The built-in visualization uses a
+                separate TypeScript simulation.
+              </p>
+              <pre className="tablewrap">
+                <code>{exerciseCode(id)}</code>
+              </pre>
+            </div>
+          ) : (
+            <LessonCode d={d} />
+          )}
         </Suspense>
       ) : (
         <div className="grid2 learn">
@@ -918,7 +968,11 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
           ) : (
             <>
               <label className="stack">
-                {formats[id] || (d.input.includes(':') ? 'Input : target' : 'Input values')}
+                {exercise
+                  ? exercise.module === 2
+                    ? 'Values in row order : columns'
+                    : 'Keys to count'
+                  : formats[id] || (d.input.includes(':') ? 'Input : target' : 'Input values')}
                 <input maxLength={160} value={raw} onChange={(e) => Raw(e.target.value)} autoFocus />
               </label>
               <Builder d={d} raw={raw} set={Raw} />
@@ -942,5 +996,8 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
 export default function Lab({ learn = false }: { learn?: boolean }) {
   const { id = 'bubble' } = useParams()
   const d = resolveTopic(id)
-  return d ? <Workspace key={id + learn} d={d} learn={learn} /> : <Missing />
+  const [params] = useSearchParams()
+  const exercise = !learn && exercises.find((x) => x.parent === id && x.id === params.get('exercise'))
+  const target = exercise || d
+  return target ? <Workspace key={target.id + learn} d={target} learn={learn} /> : <Missing />
 }

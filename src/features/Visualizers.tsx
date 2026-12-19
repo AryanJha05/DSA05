@@ -1,8 +1,10 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { ChartNoAxesColumn, ChevronRight } from 'lucide-react'
 import { Page, Level } from '../components/ui'
-import { catalog, modules, inUnit } from '../data/catalog'
+import { catalog, modules, inUnit, type Algorithm } from '../data/catalog'
+import { exercises, exerciseUrl, type Exercise } from '../data/exercises'
 import { matches } from '../data/paths'
+const isExercise = (d: Algorithm): d is Exercise => 'parent' in d
 export default function Visualizers() {
   const [params, set] = useSearchParams()
   const q = params.get('q') || '',
@@ -11,7 +13,9 @@ export default function Visualizers() {
     .filter((m) => !group || m.id === group)
     .map((m) => ({
       m,
-      items: inUnit(m.id).filter((d) => matches(q, d.title + ' ' + m.title + ' ' + d.id)),
+      items: [...inUnit(m.id), ...exercises.filter((d) => d.module === m.id)].filter((d) =>
+        matches(q, d.title + ' ' + m.title + ' ' + d.id),
+      ),
     }))
     .filter(({ items }) => items.length)
   function choose(key: string, value: string) {
@@ -26,7 +30,9 @@ export default function Visualizers() {
       sub={
         'Explore ' +
         catalog.length +
-        ' working labs. Change an input, follow the highlighted code or step backward to inspect a decision.'
+        ' working labs and ' +
+        exercises.length +
+        ' extra exercises. Change an input, follow the highlighted code or step backward to inspect a decision.'
       }
     >
       <div className="filters card row wrap" role="search" aria-label="Filter visualizers">
@@ -62,7 +68,12 @@ export default function Visualizers() {
             <small>{items.length}</small>
           </div>
           {items.map((d) => (
-            <Link className="lab-link" key={d.id} to={'/lab/' + d.id}>
+            <Link
+              className="lab-link"
+              key={d.id}
+              data-exercise={isExercise(d) ? d.id : undefined}
+              to={isExercise(d) ? exerciseUrl(d) : '/lab/' + d.id}
+            >
               <strong>{d.title}</strong>
               <code>{d.time}</code>
               <Level value={d.level} />

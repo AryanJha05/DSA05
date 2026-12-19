@@ -121,7 +121,9 @@ export function useMotion(frame: Frame, speed: number, animate: boolean, playing
         fade.push(ghost)
         tl.to(ghost, { opacity: 0, y: -18 }, 0)
       }
-    const cells = Array.from(root.querySelectorAll<HTMLElement>('.matrix tr')).flatMap((row, r) =>
+    const cells = Array.from(
+      root.querySelectorAll<HTMLElement>('.matrix:not(.output) tbody tr'),
+    ).flatMap((row, r) =>
       Array.from(row.querySelectorAll('td')).filter((node) => {
         const col = Number(node.dataset.col)
         return node.classList.contains('hot') || frame.grid[r]?.[col] !== last.f.grid[r]?.[col]
@@ -146,6 +148,7 @@ export function useMotion(frame: Frame, speed: number, animate: boolean, playing
       )
     const changes = [
       ...cells,
+      ...root.querySelectorAll('.output .hot'),
       ...root.querySelectorAll(
         '.calls code:last-child,.network circle[data-active="true"],.network line[data-selected="true"],.cells .hot i,.index-pointer',
       ),

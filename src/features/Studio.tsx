@@ -167,13 +167,28 @@ export function Builder({ d, raw, set }: { d: Algorithm; raw: string; set: (s: s
   const id = d.id
   const sort = d.module === 5,
     search = d.module === 6 || id === 'recBinary'
+  const matrix = ['transpose', 'spiral', 'rotateMatrix'].includes(id)
+  const hash = id === 'chainMap' || id === 'probeMap'
   const numeric =
+    hash ||
     [2, 5, 6, 10, 13, 14, 15].includes(d.module) ||
     ['recBinary', 'stack', 'queue', 'sudoku', 'rat'].includes(id)
   if (!numeric) return null
   const pattern = /^-?\d{1,3}$/
   const board = id === 'sudoku' || id === 'rat'
   const presets: Record<string, string> = { Default: d.input }
+  if (matrix)
+    Object.assign(presets, {
+      'Single row': '1 2 3:3',
+      'Single column': '1 2 3:1',
+      Rectangle: '1 2 3 4 5 6:3',
+    })
+  if (hash)
+    Object.assign(presets, {
+      Collisions: '3 7 11 7',
+      'Negative keys': '-1 3 -5 3 11',
+      Resize: '1 5 9 13',
+    })
   if (sort)
     Object.assign(presets, {
       Sorted: '1 2 3 4 5 6',
@@ -224,9 +239,14 @@ export function Builder({ d, raw, set }: { d: Algorithm; raw: string; set: (s: s
           <div
             className="studio-builder"
             style={
-              board
-                ? { gridTemplateColumns: 'repeat(' + (id === 'rat' ? 3 : 4) + ',minmax(0,1fr))' }
-                : undefined
+              matrix &&
+              Number(parts[1]) >= 1 &&
+              Number(parts[1]) <= 4 &&
+              Number.isInteger(Number(parts[1]))
+                ? { gridTemplateColumns: 'repeat(' + Number(parts[1]) + ',minmax(0,1fr))' }
+                : board
+                  ? { gridTemplateColumns: 'repeat(' + (id === 'rat' ? 3 : 4) + ',minmax(0,1fr))' }
+                  : undefined
             }
           >
             {values.map((v, i) => (

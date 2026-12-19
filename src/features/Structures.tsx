@@ -96,6 +96,42 @@ export function Chain({ links, previous }: { links: Links; previous?: Links }) {
 export function Auxiliary({ f }: { f: Frame }) {
   const id = f.event.algorithm,
     aux = f.auxiliary
+  if (aux && (id === 'transpose' || id === 'rotateMatrix'))
+    return (
+      <div className="tablewrap">
+        <table className="matrix output">
+          <caption>
+            Destination · {aux.length} × {aux[0].length}
+          </caption>
+          <tbody>
+            {aux.map((row, r) => (
+              <tr key={r}>
+                {row.map((x, col) => (
+                  <td
+                    data-col={col}
+                    key={col}
+                    className={r === f.v.toRow && col === f.v.toCol ? 'hot' : ''}
+                  >
+                    {x}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  if (aux && (id === 'spiral' || id === 'chainMap' || id === 'probeMap'))
+    return (
+      <div className="studio-tray">
+        <small>{id === 'spiral' ? 'Traversal' : 'Pending rehash'}</small>
+        {aux.flat().map((x, i) => (
+          <code data-moving={'out-' + i} key={i}>
+            {x}
+          </code>
+        ))}
+      </div>
+    )
   if (id === 'twoSum')
     return (
       <div className="studio-tray">
@@ -184,12 +220,43 @@ const descriptions: Record<string, string> = {
 }
 export function Grid({ f }: { f: Frame }) {
   const id = f.event.algorithm
+  if (id === 'chainMap' || id === 'probeMap')
+    return (
+      <div className="studio-hash">
+        <small>
+          Model · {f.v.size} keys · load {f.v.load} · key × count
+        </small>
+        <div className="studio-tray">
+          {f.grid.map((entries, i) => (
+            <div key={i} className={f.v.bucket === i ? 'pointed' : ''}>
+              <small>
+                #{i}
+                {f.v.home === i ? ' · home' : ''}
+              </small>
+              {entries.length ? (
+                entries.map((e, j) => (
+                  <code key={j} data-moving={'key-' + String(e).split(' ')[0]}>
+                    {j ? '↳ ' : ''}
+                    {e}
+                  </code>
+                ))
+              ) : (
+                <code>∅</code>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    )
   if (['mono', 'stack', 'greater', 'balance', 'maxWindow', 'circular', 'queue'].includes(id))
     return <BufferView f={f} />
   const deps = f.event.dependencies
   const matrix =
     !!deps ||
     [
+      'transpose',
+      'spiral',
+      'rotateMatrix',
       'edit',
       'lcs',
       'paths',

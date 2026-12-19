@@ -142,3 +142,17 @@ test('equal list values still have unambiguous pointer predictions', async ({ pa
   await page.getByRole('button', { name: 'null', exact: true }).click()
   await expect(page.locator('.studio-question')).toContainText('Correct.')
 })
+
+test('comparison keeps multi-digit keys together on a small screen', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 780 })
+  await page.goto('/lab/bubble')
+  await page.getByRole('button', { name: 'Compare', exact: true }).click()
+  await page.getByText('Add third lane').click()
+  await expect(page.locator('.bar b')).toHaveCount(30)
+  expect(
+    await page
+      .locator('.bar b')
+      .evaluateAll((nodes) => nodes.every((el) => el.getBoundingClientRect().height < 20)),
+  ).toBe(true)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+})
