@@ -41,6 +41,7 @@ export function useMotion(frame: Frame, speed: number, animate: boolean, playing
         (el.dataset.node !== undefined ? 'tree-' + el.dataset.node : 'item-' + el.dataset.origin),
     )
     const bounds = root.getBoundingClientRect(),
+      scale = bounds.width / (root.offsetWidth || 1) || 1,
       marks = new Map<string, Stamp>()
     nodes.forEach((el, i) => {
       const box = el.getBoundingClientRect()
@@ -92,7 +93,12 @@ export function useMotion(frame: Frame, speed: number, animate: boolean, playing
         (Math.abs(old.x - now.x) > 1 || Math.abs(old.y - now.y) > 1) &&
         old.value === now.value
       ) {
-        tl.fromTo(el, { x: old.x - now.x, y: old.y - now.y }, { x: 0, y: 0, clearProps: 'transform' }, 0)
+        tl.fromTo(
+          el,
+          { x: (old.x - now.x) / scale, y: (old.y - now.y) / scale },
+          { x: 0, y: 0, clearProps: 'transform' },
+          0,
+        )
       } else if (!old || old.value !== now.value || frame.active.includes(i)) {
         tl.fromTo(
           el,
@@ -109,8 +115,8 @@ export function useMotion(frame: Frame, speed: number, animate: boolean, playing
         ghost.className = 'depart'
         ghost.setAttribute('aria-hidden', 'true')
         ghost.textContent = old.value
-        ghost.style.left = old.x + 'px'
-        ghost.style.top = old.y + 'px'
+        ghost.style.left = old.x / scale + 'px'
+        ghost.style.top = old.y / scale + 'px'
         root.append(ghost)
         fade.push(ghost)
         tl.to(ghost, { opacity: 0, y: -18 }, 0)

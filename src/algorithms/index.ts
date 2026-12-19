@@ -66,7 +66,10 @@ export function run(id: string, input?: string, g?: Graph) {
     if (m === 5) sort(c, id, a)
     else {
       check(
-        text || a.length || [6].includes(m) || ['walk', 'prefix', 'insert', 'twoSum'].includes(id),
+        text ||
+          a.length ||
+          [6].includes(m) ||
+          ['walk', 'prefix', 'insert', 'twoSum', 'recBinary'].includes(id),
         'Supply at least one value.',
       )
       if (m === 19) {

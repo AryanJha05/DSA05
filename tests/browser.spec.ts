@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { run } from '../src/algorithms'
 import { catalog } from '../src/data/catalog'
 const routes = [
   '/',
@@ -72,12 +73,27 @@ test('play, pause, reverse, scrub, custom input, compare and reset', async ({ pa
   await expect(page.locator('.compare')).toContainText('3 swaps')
 })
 test('all laboratory routes render a final result', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
   for (const d of catalog) {
+    const trace = run(d.id)
     await page.goto('/lab/' + d.id)
     await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
-    await page.getByLabel('Timeline').press('End')
+    const bar = page.getByLabel('Timeline')
+    await expect(bar).toHaveAttribute('max', String(trace.length - 1))
+    const mid = Math.floor((trace.length - 1) / 2)
+    await bar.fill(String(mid))
+    const state = trace[mid]
+    await expect(page.locator('.insight [role=status]'), d.id).toHaveText(state.text)
+    if (state.line)
+      await expect(page.locator('.lines .current span'), d.id).toHaveText(String(state.line))
+    await bar.press('End')
     await expect(page.locator('.vars')).toContainText('result')
+    await expect(page.locator('.insight [role=status]')).toHaveText(trace.at(-1)!.text)
+    await bar.press('Home')
+    await expect(page.locator('.insight [role=status]')).toHaveText(trace[0].text)
   }
+  expect(errors).toEqual([])
 })
 test('keyboard search, theme and study history persist', async ({ page }) => {
   await page.goto('/lab/bubble')
