@@ -114,16 +114,29 @@ export function structures(c: Trace, id: string, a: number[], b: number[], raw: 
     return arr
   }
   const head: Node = { val: 0, next: nodes[0] || null }
+  function snapshot(pointers: Record<string, Node | null>) {
+    const index = (p: Node | null) => (p === null || p === head ? null : nodes.indexOf(p))
+    c.links = {
+      nodes: nodes.map((p, id) => ({ id, value: p.val, next: index(p.next) })),
+      pointers: Object.fromEntries(Object.entries(pointers).map(([name, p]) => [name, index(p)])),
+    }
+  }
   if (id === 'listAdd' || id === 'listDel') {
     const add = id === 'listAdd'
     check(k >= 0 && k < n + Number(add), 'Index outside list.')
     let p = head
     for (let i = 0; i < k; i++) {
       p = p.next!
+      snapshot({ head: head.next, previous: p })
       s(1, 'Follow next.', [i])
     }
+    const affected = add ? { val: y, next: p.next } : p.next!
+    if (add) nodes.push(affected)
+    snapshot({ head: head.next, previous: p, [add ? 'new' : 'remove']: affected })
     s(2, add ? 'Point new node at the suffix.' : 'Choose victim.', [k])
-    p.next = add ? { val: y, next: p.next } : p.next!.next
+    p.next = add ? affected : affected.next
+    snapshot({ head: head.next, previous: p })
+    if (!add) c.links!.nodes = c.links!.nodes.filter((node) => node.id !== k)
     c.values = read(head.next)
     s(3, 'Relink predecessor.', [k])
     return end(c.values)
@@ -133,14 +146,19 @@ export function structures(c: Trace, id: string, a: number[], b: number[], raw: 
       cur = head.next
     while (cur) {
       const next: Node | null = cur.next
+      snapshot({ prev, cur, next })
       s(1, 'Save the successor of ' + cur.val, [0])
       cur.next = prev
+      snapshot({ prev, cur, next })
+      s(2, 'Point current.next to the reversed prefix.')
       prev = cur
       cur = next
       c.grid = [read(prev)]
       c.values = read(cur)
-      s(2, 'Reversed prefix shown below.', [], { head: prev.val })
+      snapshot({ prev, cur })
+      s(3, 'Advance to the saved successor.', [], { head: prev.val })
     }
+    snapshot({ head: prev })
     return end(read(prev))
   }
   if (id === 'cycleList' || id === 'middle') {
@@ -151,13 +169,20 @@ export function structures(c: Trace, id: string, a: number[], b: number[], raw: 
     }
     let slow = head.next,
       fast = head.next
+    snapshot({ head: head.next, slow, fast, tail: nodes[n - 1] })
     s(1, 'Start at head.', [0])
     while (fast?.next) {
       slow = slow!.next
       fast = fast.next.next
       const i = nodes.indexOf(slow!),
         j = nodes.indexOf(fast!)
-      s(2, 'Advance both runners.', [i, j], { slow: i, fast: j })
+      snapshot({ head: head.next, slow, fast, tail: nodes[n - 1] })
+      s(
+        2,
+        'Advance both runners.',
+        [i, j].filter((x) => x >= 0),
+        { slow: i, fast: j < 0 ? 'null' : j },
+      )
       if (id === 'cycleList' && slow === fast) return end('Cycle')
     }
     return end(id === 'middle' ? slow!.val : 'No cycle')
@@ -168,12 +193,21 @@ export function structures(c: Trace, id: string, a: number[], b: number[], raw: 
   )
   let right: Node | null = null
   for (let i = b.length - 1; i >= 0; i--) right = { val: b[i], next: right }
+  for (let p = right; p; p = p.next) nodes.push(p)
   let left = head.next,
     tail = head
+  head.next = null
   while (left || right) {
     c.values = read(left)
     c.grid = [read(right), out]
-    s(1, 'Compare the remaining heads.')
+    snapshot({ left, right, head: head.next, tail })
+    s(
+      1,
+      left && right ? 'Compare the remaining heads.' : 'Take from the nonempty list.',
+      [],
+      {},
+      { kind: left && right ? 'compare' : 'read' },
+    )
     if (left && (!right || left.val <= right.val)) {
       tail.next = left
       left = left.next
@@ -182,7 +216,11 @@ export function structures(c: Trace, id: string, a: number[], b: number[], raw: 
       right = right!.next
     }
     tail = tail.next!
+    tail.next = null
     out.push(tail.val)
+    snapshot({ left, right, head: head.next, tail })
+    c.values = read(left)
+    c.grid = [read(right), out]
     s(2, 'Attach ' + tail.val)
   }
   c.values = out

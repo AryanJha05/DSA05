@@ -48,13 +48,17 @@ export function trees(c: Trace, id: string, a: number[], k: number, raw: string,
   if (id.startsWith('bst')) {
     type N = { v: number; l?: N; r?: N }
     let root: N | undefined
+    const ids = new Map<N, number>()
     function draw(node?: N) {
+      c.keys = []
       c.edges = []
       c.values = []
       let focus = -1
       function walk(p?: N, parent = -1) {
         if (!p) return
         const i = c.values.length
+        if (!ids.has(p)) ids.set(p, ids.size)
+        c.keys.push(ids.get(p)!)
         c.values.push(p.v)
         if (p === node) focus = i
         if (parent >= 0) c.edges.push([parent, i, 1])
@@ -62,7 +66,7 @@ export function trees(c: Trace, id: string, a: number[], k: number, raw: string,
         walk(p.r, i)
       }
       walk(root)
-      return [focus]
+      return focus < 0 ? [] : [focus]
     }
     for (const v of a) {
       if (!root) root = { v }
@@ -78,7 +82,7 @@ export function trees(c: Trace, id: string, a: number[], k: number, raw: string,
           node = node[dir]!
         }
       }
-      s(id === 'bstAdd' ? 3 : 1, 'Tree after inserting ' + v, draw())
+      s(id === 'bstAdd' ? 3 : 1, 'Tree after inserting ' + v, draw(), {}, { kind: 'insert' })
     }
     if (id === 'bstAdd') return end(c.values)
     function remove(p: N | undefined, x: number): N | undefined {
@@ -113,6 +117,7 @@ export function trees(c: Trace, id: string, a: number[], k: number, raw: string,
     if (id === 'heapAdd') {
       const h: number[] = []
       for (const x of a) {
+        c.keys.push(h.length)
         h.push(x)
         dense(h)
         let i = h.length - 1
@@ -122,6 +127,7 @@ export function trees(c: Trace, id: string, a: number[], k: number, raw: string,
           s(2, 'Compare parent.', [i, j])
           if (h[i] >= h[j]) break
           ;[h[i], h[j]] = [h[j], h[i]]
+          c.swapKeys(i, j)
           s(3, 'Exchange upward.', [i, j])
           i = j
         }
@@ -129,6 +135,7 @@ export function trees(c: Trace, id: string, a: number[], k: number, raw: string,
       return end(h)
     }
     dense(a)
+    c.keys = seq(n)
     function sift(i: number) {
       while (2 * i + 1 < a.length) {
         let j = i * 2 + 1
@@ -136,6 +143,7 @@ export function trees(c: Trace, id: string, a: number[], k: number, raw: string,
         s(id === 'heapify' ? 2 : 3, 'Check smaller child.', [i, j])
         if (a[i] <= a[j]) return
         ;[a[i], a[j]] = [a[j], a[i]]
+        c.swapKeys(i, j)
         s(id === 'heapify' ? 3 : 4, 'Sift down.', [i, j])
         i = j
       }
@@ -144,7 +152,11 @@ export function trees(c: Trace, id: string, a: number[], k: number, raw: string,
     if (id === 'heapDel') {
       const min = a[0],
         last = a.pop()!
-      if (a.length) a[0] = last
+      const key = c.keys.pop()!
+      if (a.length) {
+        a[0] = last
+        c.keys[0] = key
+      }
       dense(a)
       s(2, 'Remove ' + min, [], { minimum: min })
       sift(0)

@@ -3,6 +3,7 @@ export function sort(c: Trace, id: string, a: number[]) {
   const n = a.length,
     s = c.step
   c.values = a
+  c.keys = seq(n)
   const v = (c.v = { comparisons: 0, swaps: 0 } as Record<string, number>)
   function compare(i: number, j: number, line: number, op = '>') {
     v.comparisons++
@@ -12,8 +13,9 @@ export function sort(c: Trace, id: string, a: number[]) {
   function swap(i: number, j: number, line: number) {
     if (i === j) return
     ;[a[i], a[j]] = [a[j], a[i]]
+    c.swapKeys(i, j)
     v.swaps++
-    s(line, `Swap ${a[j]} and ${a[i]}.`, [i, j])
+    s(line, `Swap ${a[j]} and ${a[i]}.`, [i, j], {}, { kind: 'swap' })
   }
   if (id === 'bubble') {
     for (let i = 0; i < n - 1; i++) {
@@ -43,6 +45,7 @@ export function sort(c: Trace, id: string, a: number[]) {
         v.minimum = k
         if (compare(k, j, 2)) k = j
       }
+      v.minimum = k
       swap(i, k, 3)
       c.done.push(i)
       s(3, 'Lock the minimum at ' + i, [i])
@@ -57,32 +60,48 @@ export function sort(c: Trace, id: string, a: number[]) {
     function merge(l: number, r: number) {
       if (r - l <= 1) return
       const m = (l + r) >> 1
+      Object.assign(v, { lo: l, mid: m, hi: r - 1 })
       s(1, `Divide [${l}, ${r}) at ${m}.`, [l, r - 1])
       merge(l, m)
       merge(m, r)
       let i = l,
         j = m
-      const buf: number[] = []
+      const buf: number[] = [],
+        keys: number[] = []
+      Object.assign(v, { lo: l, mid: m, hi: r - 1 })
+      c.auxiliary = [buf]
       while (i < m || j < r) {
         const k = j === r || (i < m && compare(i, j, 2, '<=')) ? i++ : j++
         buf.push(a[k])
+        keys.push(c.keys[k])
         s(3, 'Append ' + a[k] + ' to buffer.', [k], { buffer: buf.join(' ') })
       }
       a.splice(l, r - l, ...buf)
+      c.keys.splice(l, r - l, ...keys)
       s(
         4,
         'Write the merged range.',
         seq(r - l).map((x) => x + l),
       )
+      c.auxiliary = undefined
     }
     merge(0, n)
   } else if (id === 'quick') {
     function quick(l: number, r: number) {
       if (l >= r) return
       let k = l
+      Object.assign(v, { lo: l, hi: r, pivotIndex: r, boundary: l })
       v.pivot = a[r]
       s(1, 'Choose pivot ' + a[r], [r])
-      for (let j = l; j < r; j++) if (compare(j, r, 2, '<=')) swap(k++, j, 3)
+      for (let j = l; j < r; j++) {
+        v.boundary = k
+        if (compare(j, r, 2, '<=')) {
+          swap(k, j, 3)
+          k++
+        }
+      }
+      v.pivotIndex = k
+      v.boundary = k
       swap(k, r, 4)
       c.done.push(k)
       s(4, 'Pivot fixed at ' + k, [k])
@@ -91,6 +110,7 @@ export function sort(c: Trace, id: string, a: number[]) {
     }
     quick(0, n - 1)
   } else if (id === 'heap') {
+    v.heapSize = n
     function sift(i: number, end: number) {
       while (i * 2 + 1 < end) {
         let k = i * 2 + 1
@@ -102,6 +122,7 @@ export function sort(c: Trace, id: string, a: number[]) {
     }
     for (let i = (n >> 1) - 1; i >= 0; i--) sift(i, n)
     for (let i = n - 1; i > 0; i--) {
+      v.heapSize = i
       swap(0, i, 4)
       c.done.push(i)
       sift(0, i)
@@ -111,8 +132,10 @@ export function sort(c: Trace, id: string, a: number[]) {
       span = Math.max(...a) - min
     if (id === 'count') {
       const counts = Array(span + 1).fill(0)
+      const used = [...new Set(a)].sort((x, y) => x - y)
       for (let i = 0; i < n; i++) {
         const total = ++counts[a[i] - min]
+        c.auxiliary = [used.map((x) => x + ' × ' + counts[x - min])]
         s(1, 'Count ' + a[i], [i], { frequency: total })
       }
       let i = 0
@@ -125,10 +148,13 @@ export function sort(c: Trace, id: string, a: number[]) {
       })
     } else
       for (let p = 1; p <= Math.max(1, span); p *= 10) {
+        const ids = seq(10).map(() => [] as number[])
         const bins = seq(10).map(() => [] as number[])
         a.forEach((x, i) => {
           const digit = Math.floor((x - min) / p) % 10
           bins[digit].push(x)
+          ids[digit].push(c.keys[i])
+          c.auxiliary = [bins.flatMap((b, j) => (b.length ? [j + ' → ' + b.join(', ')] : []))]
           s(1, 'Place ' + x + ' in bin ' + digit, [i], {
             place: p,
             offset: min,
@@ -136,8 +162,11 @@ export function sort(c: Trace, id: string, a: number[]) {
           })
         })
         a.splice(0, n, ...bins.flat())
+        c.keys = ids.flat()
         s(2, 'Gather in digit order.')
       }
   }
+  for (const key of Object.keys(v)) if (!['comparisons', 'swaps'].includes(key)) delete v[key]
+  c.auxiliary = undefined
   c.finish(a, 'Sorted')
 }

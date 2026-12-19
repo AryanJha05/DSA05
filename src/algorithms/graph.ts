@@ -51,6 +51,17 @@ export function graph(c: Trace, id: string, g: Graph) {
   }
   const q: number[] = [],
     dest = 'Distance to ' + t
+  const parents = nodes.map(() => -1)
+  if (['bfs', 'dfs', 'dijkstra', 'bellman'].includes(id)) c.parents = parents
+  function destination(cost: number) {
+    const path: number[] = []
+    for (let i = t; i >= 0 && path.length < n; i = parents[i]) path.unshift(i)
+    if (path[0] === r) {
+      c.v.path = path.join(' → ')
+      c.selected = path.slice(1).map((v, i) => arcs.find(([a, b]) => a === path[i] && b === v)!)
+    }
+    end(cost, dest)
+  }
   const dist = nodes.map((v) => (v === r ? 0 : Infinity))
   if (id === 'bfs' || id === 'bipartite' || id === 'topo') {
     const color = nodes.map(() => -1),
@@ -78,13 +89,20 @@ export function graph(c: Trace, id: string, g: Graph) {
             if (degree[v] === 0) q.push(v)
           } else if (color[v] === -1) {
             color[v] = 1 - color[u]
+            parents[v] = u
             dist[v] = dist[u] + 1
             q.push(v)
           } else if (bip && color[v] === color[u]) {
             s(4, 'Adjacent vertices share a color.', [u, v])
             return end('Not bipartite')
           } else continue
-          s(3, 'Update neighbor ' + v, [u, v], { queue: q.slice(head).join(' ') || '∅' })
+          s(
+            3,
+            'Update neighbor ' + v,
+            [u, v],
+            { queue: q.slice(head).join(' ') || '∅' },
+            { edge: [u, v] },
+          )
         }
       }
       q.length = 0
@@ -92,19 +110,20 @@ export function graph(c: Trace, id: string, g: Graph) {
     if (top) return end(visited.length < n ? 'Directed cycle' : visited)
     if (bip) return end('Bipartite')
     c.v = { order: visited.join(' → ') }
-    return end(dist[t], dest)
+    return destination(dist[t])
   }
   if (id === 'dfs' || id === 'cycle') {
     const path = new Set<number>(),
       detect = id === 'cycle'
     function dfs(u: number, p = -1): boolean {
+      parents[u] = p
       visit(u)
       path.add(u)
       c.calls.push(String(u))
       s(1, 'Enter ' + u, [u])
       for (const [, v] of adj[u]) {
         if (!directed && p === v) continue
-        s(2, 'Inspect edge ' + u + ' → ' + v, [u, v])
+        s(2, 'Inspect edge ' + u + ' → ' + v, [u, v], {}, { edge: [u, v] })
         if (detect && path.has(v)) {
           s(3, 'Edge returns to an active ancestor.', [u, v])
           return true
@@ -131,7 +150,18 @@ export function graph(c: Trace, id: string, g: Graph) {
           const via = d[i][k] + d[k][j]
           if (d[i][j] > via) {
             d[i][j] = via
-            s(3, 'Improve ' + i + ' → ' + j, [i, k, j], { via: k, cost: via, row: i, col: j })
+            s(
+              3,
+              'Improve ' + i + ' → ' + j,
+              [i, k, j],
+              { via: k, cost: via, row: i, col: j },
+              {
+                dependencies: [
+                  [i, k],
+                  [k, j],
+                ],
+              },
+            )
           }
         }
       if (nodes.some((i) => d[i][i] < 0)) return end('Negative cycle')
@@ -143,8 +173,10 @@ export function graph(c: Trace, id: string, g: Graph) {
     s(1, 'Start from ' + r, [r])
     function relax([u, v, w]: Edge) {
       if (dist[u] + w >= dist[v]) return false
+      const prior = dist[v]
+      parents[v] = u
       dist[v] = dist[u] + w
-      s(3, 'Improve distance to ' + v, [u, v], { cost: dist[v] })
+      s(3, 'Improve distance to ' + v, [u, v], { cost: dist[v], prior, weight: w }, { edge: [u, v] })
       return true
     }
     if (id === 'dijkstra')
@@ -166,7 +198,7 @@ export function graph(c: Trace, id: string, g: Graph) {
       }
       if (arcs.some(([u, v, w]) => dist[u] + w < dist[v])) return end('Reachable negative cycle')
     }
-    return end(dist[t], dest)
+    return destination(dist[t])
   }
   let total = 0
   if (id === 'prim') {
@@ -177,11 +209,11 @@ export function graph(c: Trace, id: string, g: Graph) {
       for (const e of arcs) if (seen.has(e[0]) && !seen.has(e[1]) && (!best || best[2] > e[2])) best = e
       if (!best) return end('Disconnected')
       const [u, v, w] = best
-      s(2, 'Choose lightest crossing edge.', [u, v], { weight: w })
+      s(2, 'Choose lightest crossing edge.', [u, v], { weight: w }, { edge: [u, v] })
       visit(v)
       c.selected.push(best)
       total += w
-      s(3, 'Extend tree.', [u, v], { total })
+      s(3, 'Extend tree.', [u, v], { total }, { edge: [u, v] })
     }
     return end(total, 'Tree cost')
   }
@@ -197,7 +229,7 @@ export function graph(c: Trace, id: string, g: Graph) {
     const [u, v, w] = e
     let a = root(u),
       b = root(v)
-    s(2, 'Find representatives.', [u, v], { a, b })
+    s(2, 'Find representatives.', [u, v], { a, b }, { edge: [u, v] })
     if (a === b) {
       s(4, 'Already connected.', [u, v])
       continue

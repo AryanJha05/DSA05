@@ -37,7 +37,7 @@ export function arrays(c: Trace, id: string, a: number[], b: number[]) {
   }
   if (id === 'linear') {
     for (let i = 0; i < n; i++) {
-      s(1, 'Compare ' + a[i] + ' with ' + x, [i])
+      s(1, 'Compare ' + a[i] + ' with ' + x, [i], { target: x, i })
       if (a[i] === x) return end(i)
     }
     return end(-1)
@@ -48,11 +48,13 @@ export function arrays(c: Trace, id: string, a: number[], b: number[]) {
       x >= 0 && x < n + Number(add) && (!add || y !== undefined),
       'Index outside the array or missing new value.',
     )
+    c.keys = seq(n + Number(add))
     if (add) a.push(0)
     s(1, add ? 'Open a spare slot.' : 'Remove index ' + x, [x])
     if (add) {
       for (let j = n; j > x; j--) {
         a[j] = a[j - 1]
+        c.swapKeys(j - 1, j)
         s(2, 'Move right.', [j - 1, j])
       }
       a[x] = y
@@ -60,9 +62,12 @@ export function arrays(c: Trace, id: string, a: number[], b: number[]) {
     } else {
       for (let j = x; j < n - 1; j++) {
         a[j] = a[j + 1]
+        c.swapKeys(j, j + 1)
         s(2, 'Move left.', [j, j + 1])
       }
       a.pop()
+      c.keys.pop()
+      s(3, 'Release the last slot.')
     }
     return end(a)
   }
@@ -70,9 +75,11 @@ export function arrays(c: Trace, id: string, a: number[], b: number[]) {
     const seen = new Map<number, number>()
     for (let i = 0; i < n; i++) {
       const need = x - a[i]
+      c.auxiliary = Array.from(seen.entries())
       s(1, 'Look for ' + need, [i], { target: x, need, seen: [...seen.keys()].join(' ') || '∅' })
       if (seen.has(need)) return end([seen.get(need)!, i])
       seen.set(a[i], i)
+      c.auxiliary = Array.from(seen.entries())
       s(3, 'Store ' + a[i] + ' at ' + i, [i])
     }
     return end('No pair')
@@ -82,6 +89,7 @@ export function arrays(c: Trace, id: string, a: number[], b: number[]) {
     function rev(l: number, r: number, line: number) {
       while (l < r) {
         ;[a[l], a[r]] = [a[r], a[l]]
+        c.swapKeys(l, r)
         s(line, 'Reverse pair.', [l++, r--], { k })
       }
     }
@@ -115,6 +123,7 @@ export function arrays(c: Trace, id: string, a: number[], b: number[]) {
           return m
         }
         const right = a[m] < x
+        c.v = { target: x, lo: right ? m + 1 : l, hi: right ? h : m - 1 }
         s(
           rec ? 3 : right ? 4 : 5,
           right ? 'Discard the left half including mid.' : 'Discard the right half including mid.',
@@ -125,14 +134,16 @@ export function arrays(c: Trace, id: string, a: number[], b: number[]) {
         if (rec) {
           const value = search(l, h)
           c.calls.pop()
-          s(4, 'Return ' + value)
+          s(4, 'Return ' + value, [], { return: value })
           return value
         }
       }
       s(rec ? 2 : 6, 'Empty range.')
       return -1
     }
-    return end(search(0, n - 1))
+    const answer = search(0, n - 1)
+    c.calls = []
+    return end(answer)
   }
   if (id === 'pair') {
     let i = 0,
@@ -143,7 +154,7 @@ export function arrays(c: Trace, id: string, a: number[], b: number[]) {
       if (sum === x) return end([i, j])
       if (sum < x) i++
       else j--
-      s(2, 'Shrink range.', [i, j])
+      s(2, 'Shrink range.', [i, j], { left: i, right: j })
     }
     return end('No pair')
   }
@@ -164,7 +175,7 @@ export function arrays(c: Trace, id: string, a: number[], b: number[]) {
           3,
           'Score this window.',
           seq(x).map((j) => i - j),
-          { sum, best },
+          { sum, best, left: i - x + 1, right: i },
         )
       }
     })
@@ -183,10 +194,12 @@ export function arrays(c: Trace, id: string, a: number[], b: number[]) {
       s(1, 'Inspect ' + a[m], [m])
       if (a[m] === 0) {
         ;[a[l], a[m]] = [a[m], a[l]]
+        c.swapKeys(l, m)
         s(2, 'Send zero left.', [l++, m++])
       } else if (a[m] === 1) s(3, 'Keep one.', [m++])
       else {
         ;[a[h], a[m]] = [a[m], a[h]]
+        c.swapKeys(h, m)
         s(4, 'Send two right.', [m, h--])
       }
     }

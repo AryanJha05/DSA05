@@ -30,7 +30,7 @@ export const formats: Record<string, string> = {
 }
 export function run(id: string, input?: string, g?: Graph) {
   const def = find(id),
-    c = new Trace(),
+    c = new Trace(id),
     m = def.module
   if (m === 17) graph(c, id, g || example(id === 'topo'))
   else {

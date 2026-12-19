@@ -1,0 +1,7 @@
+# Lab trace contract
+
+The existing run dispatcher validates input and executes bounded TypeScript algorithms. Each producer supplies the teaching line, active indices, local variables, explanation and optional explicit edge or dependency coordinates. events.ts assigns a version 1 operation from the algorithm ID and teaching line, with explicit overrides for mixed lines. Line zero indicates completion. The ordinal starts at zero. Event totals are prefix counts of recorded operations. They do not estimate machine instructions, physical memory or elapsed CPU time.
+
+Trace.step clones the operation and complete logical state in one structuredClone. The cap remains 1,600 snapshots. Keys identify original elements through swaps, merges and radix gathers. Counting sort emits fresh bucket counts into output slots, so those keys identify slots. BST references use node object identity. Lists store numeric node IDs and nullable successors separately from values, making cycles safe to render. Parents and selected edges are captured during graph execution. The DP producer records the coordinates it read, including the old destination when minimizing in place.
+
+The controller owns one ordinal and projects it onto independent lanes. A seek restores a recorded snapshot. Editing input creates a new trace. Rendering never writes to history. Pseudocode maps to the TypeScript simulation. Java remains the first reference implementation. Actual custom execution stays inside the separate restricted JavaScript and TypeScript runner.

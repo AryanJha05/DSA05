@@ -1,3 +1,4 @@
+import type { Point } from './events'
 import { Trace, seq, check } from './core'
 export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u: string, v: string) {
   const s = c.step,
@@ -7,9 +8,9 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
     c.grid = grid
     return grid
   }
-  function cell(line: number, row: number, col: number, reason: string) {
+  function cell(line: number, row: number, col: number, reason: string, dependencies: Point[]) {
     const val = c.grid[row][col]
-    s(line, reason + ' → ' + val, [], { row, col, value: val })
+    s(line, reason + ' → ' + val, [], { row, col, value: val }, { kind: 'compute', dependencies })
   }
   if (id === 'edit' || id === 'lcs') {
     check(/^[a-z]{1,10}$/i.test(u) && /^[a-z]{1,10}$/i.test(v), 'Use two words up to 10 letters each.')
@@ -35,6 +36,18 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
           i,
           j,
           match ? 'Use matching diagonal' : edit ? 'Pay one edit' : 'Keep the longer prefix result',
+          match
+            ? [[i - 1, j - 1]]
+            : edit
+              ? [
+                  [i - 1, j - 1],
+                  [i - 1, j],
+                  [i, j - 1],
+                ]
+              : [
+                  [i - 1, j],
+                  [i, j - 1],
+                ],
         )
       }
     return end(d[m][n])
@@ -48,7 +61,18 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
     for (let i = 0; i < x; i++)
       for (let j = 0; j < y; j++) {
         d[i][j] = i && j ? d[i - 1][j] + d[i][j - 1] : 1
-        cell(i && j ? 2 : 1, i, j, i && j ? 'Add above and left' : 'One border route')
+        cell(
+          i && j ? 2 : 1,
+          i,
+          j,
+          i && j ? 'Add above and left' : 'One border route',
+          i && j
+            ? [
+                [i - 1, j],
+                [i, j - 1],
+              ]
+            : [],
+        )
       }
     return end(d[x - 1][y - 1])
   }
@@ -60,7 +84,10 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
     s(1, 'Seed base cases.')
     for (let i = 2; i <= x; i++) {
       d[i] = d[i - 1] + d[i - 2]
-      cell(2, 0, i, d[i - 1] + ' + ' + d[i - 2])
+      cell(2, 0, i, d[i - 1] + ' + ' + d[i - 2], [
+        [0, i - 1],
+        [0, i - 2],
+      ])
     }
     return end(d[x])
   }
@@ -71,7 +98,18 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
     a.forEach((v, i) => {
       const take = v + (d[i - 1] || 0)
       d[i + 1] = Math.max(take, d[i])
-      cell(2, 0, i + 1, `Take ${take} or skip ${d[i]}`)
+      cell(
+        2,
+        0,
+        i + 1,
+        `Take ${take} or skip ${d[i]}`,
+        i
+          ? [
+              [0, i - 1],
+              [0, i],
+            ]
+          : [[0, i]],
+      )
     })
     return end(d[n])
   }
@@ -82,7 +120,10 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
       for (let j = 0; j < i; j++)
         if (a[j] < a[i]) {
           d[i] = Math.max(d[i], 1 + d[j])
-          cell(2, 0, i, 'Consider earlier index ' + j)
+          cell(2, 0, i, 'Consider earlier index ' + j, [
+            [0, i],
+            [0, j],
+          ])
         }
     return end(Math.max(0, ...d))
   }
@@ -102,7 +143,11 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
         for (let h = i; h < j; h++) {
           const cost = d[i][h] + d[h + 1][j] + a[i] * a[h + 1] * a[j + 1]
           d[i][j] = Math.min(cost, d[i][j])
-          cell(3, i, j, `Split after ${h} costs ${cost}. Best`)
+          cell(3, i, j, `Split after ${h} costs ${cost}. Best`, [
+            [i, h],
+            [h + 1, j],
+            [i, j],
+          ])
         }
       }
     }
@@ -122,7 +167,10 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
       for (const value of a)
         if (i >= value) {
           d[i] = Math.min(d[i], 1 + d[i - value])
-          cell(2, 0, i, 'Try coin ' + value)
+          cell(2, 0, i, 'Try coin ' + value, [
+            [0, i],
+            [0, i - value],
+          ])
         }
     return end(isFinite(d[w]) ? d[w] : -1)
   }
@@ -135,7 +183,18 @@ export function dp(c: Trace, id: string, a: number[], b: number[], k: number, u:
         rem = j - a[i - 1],
         take = rem < 0 ? 0 : prev[rem] + (bag ? b[i - 1] : 0)
       d[i][j] = Math.max(prev[j], take)
-      cell(2, i, j, 'Compare skipping and taking ' + a[i - 1])
+      cell(
+        2,
+        i,
+        j,
+        'Compare skipping and taking ' + a[i - 1],
+        rem < 0
+          ? [[i - 1, j]]
+          : [
+              [i - 1, j],
+              [i - 1, rem],
+            ],
+      )
     }
   return end(bag ? d[n][w] : String(!!d[n][w]))
 }
