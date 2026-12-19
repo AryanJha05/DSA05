@@ -25,6 +25,12 @@ for (const file of files) {
     name,
   )
   if (!name.endsWith('.html')) continue
+  // Google ownership proof is a static text asset, not an application page.
+  if (name.replaceAll('//', '/') === 'dist/google55de79c1352b97ce.html') {
+    assert.equal(body, 'google-site-verification: google55de79c1352b97ce.html')
+    assert(!sitemap.includes(site + '/google55de79c1352b97ce.html'))
+    continue
+  }
   if (name.endsWith('/runner.html')) {
     const script = body.match(/<script>([\s\S]+)<\/script>/)[1]
     const digest = createHash('sha256').update(script).digest('base64')
