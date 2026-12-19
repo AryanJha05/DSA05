@@ -224,7 +224,7 @@ function Home({ count }: { count: number }) {
         <div className="intro">
           <div className="overline">
             <span />
-            Interactive DSA course
+            Free interactive DSA course
           </div>
           <h1>
             Master Data
@@ -234,8 +234,8 @@ function Home({ count }: { count: number }) {
             <em>Algorithms.</em>
           </h1>
           <p>
-            Learn the ideas behind the code. Watch each step, try your own inputs and practice with real
-            coding problems.
+            DSA05 is a free, Java-first DSA learning platform. Watch algorithms step by step, try your
+            own inputs and practice coding problems.
           </p>
           <div className="calls">
             <Start />
@@ -454,14 +454,37 @@ function Information({ privacy }: { privacy: boolean }) {
         <>
           <h1>About DSA05</h1>
           <p>
-            DSA05 is a Java-first workspace for learning data structures and algorithms, built by{' '}
-            <a href="https://github.com/AryanJha05">Aryan Jha</a>.
+            DSA05 is a free, Java-first platform for learning data structures and algorithms, built by{' '}
+            <a href="https://github.com/AryanJha05">Aryan Jha</a>. Explore the{' '}
+            <a href="https://aryanjha05.vercel.app/#projects">developer portfolio</a> for more projects.
           </p>
           <h2>How to use it</h2>
           <p>
             Start with a <Link to="/learn">worked lesson</Link>. Predict the next step, try a different
             input in the lab and explain the running time. Then solve a related exercise on its original
             platform.
+          </p>
+          <h2>A beginner's DSA study guide</h2>
+          <p>
+            Start with arrays and linear scans before learning binary search. In the{' '}
+            <Link to="/learn/binary">binary search lesson</Link>, predict the middle element before
+            every comparison. On a sorted array, each comparison removes roughly half the remaining
+            search space, giving logarithmic time. Try changing the target in the{' '}
+            <Link to="/lab/binary">interactive lab</Link> and explain why sorted input is required.
+          </p>
+          <p>
+            Next, compare a simple quadratic sorting method in the{' '}
+            <Link to="/lab/bubble">Bubble Sort visualizer</Link> with the divide-and-conquer approach in
+            the <Link to="/lab/merge">Merge Sort lab</Link>. Track comparisons and auxiliary space,
+            rather than assuming the faster-looking animation represents faster execution.
+          </p>
+          <p>
+            When you reach graphs, use <Link to="/lab/bfs">breadth-first search</Link> to explore
+            distance in unweighted graphs, then compare it with{' '}
+            <Link to="/lab/dijkstra">Dijkstra's algorithm</Link> for nonnegative edge weights. After
+            each topic, solve a related problem, record the invariant and revisit mistakes using the{' '}
+            <Link to="/patterns">problem-solving patterns</Link>. The{' '}
+            <Link to="/roadmap">DSA roadmap</Link> connects these topics to their prerequisites.
           </p>
           <h2>What the examples show</h2>
           <p>

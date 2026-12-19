@@ -7,6 +7,9 @@ const site = 'https://dsa05.vercel.app'
 const map = await readFile(root + 'sitemap.xml', 'utf8')
 const sitemap = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
 const publicPages = new Set()
+const socialImage = site + '/social-preview.png'
+assert((await readFile(root + 'social-preview.png')).subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
+let breadcrumbs = 0
 let count = 0
 const linkedPages = new Set()
 const urls = new Set(),
@@ -44,13 +47,37 @@ for (const file of files) {
     assert.equal(destination.origin, site)
     linkedPages.add(destination.pathname)
   }
-  for (const tag of ['og:title', 'og:description', 'og:url', 'twitter:title', 'twitter:description'])
+  for (const tag of ['og:title', 'og:description', 'og:url', 'og:image', 'og:image:alt', 'twitter:title', 'twitter:description', 'twitter:image'])
     assert(body.includes('"' + tag + '"'), name)
+  assert(body.includes('property="og:image" content="' + socialImage + '"'), name)
+  assert(body.includes('name="twitter:card" content="summary_large_image"'), name)
   assert(body.includes("script-src 'self';"))
   const canonical = body.match(/rel="canonical" href="([^"]+)"/)[1]
   assert(canonical.startsWith(site + '/'))
   for (const match of body.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) urls.add(match[1])
+  const schemaText = body.match(/<script id="schema" type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1]
+  if (canonical === site + '/') {
+    const schema = JSON.parse(schemaText)
+    assert.equal(schema['@type'], 'WebSite')
+    assert.equal(schema.name, 'DSA05')
+    assert.equal(schema.url, site + '/')
+    assert(body.includes('<title>DSA05'), name)
+  }
   if (body.includes('content="index,follow"')) {
+    assert(schemaText, name)
+    const schema = JSON.parse(schemaText)
+    const detail = new URL(canonical).pathname.match(/^\/(learn|lab|problems)\/[^/]+$/)
+    if (detail) {
+      const graph = schema['@graph']
+      assert(Array.isArray(graph), name)
+      const trail = graph.find((entry) => entry['@type'] === 'BreadcrumbList')?.itemListElement
+      assert.equal(trail?.length, 3, name)
+      assert.deepEqual(trail.map((entry) => entry.position), [1, 2, 3], name)
+      assert.equal(trail[0].item, site + '/')
+      assert.equal(trail[1].item, site + (detail[1] === 'lab' ? '/visualizers' : '/' + detail[1]))
+      assert.equal(trail[2].item, canonical)
+      breadcrumbs++
+    }
     assert(!/\/(settings|revision|bookmarks|dashboard|profiles|playground)/.test(canonical))
     assert(body.includes('<h1'))
     assert.equal(
@@ -62,7 +89,10 @@ for (const file of files) {
     publicPages.add(canonical)
     titles.add(body.match(/<title>(.*?)<\/title>/)[1])
     descriptions.add(body.match(/name="description" content="([^"]+)"/)[1])
-  } else assert(body.includes('content="noindex,follow"'))
+  } else {
+    assert(body.includes('content="noindex,follow"'))
+    if (canonical !== site + '/') assert(!schemaText, name)
+  }
 }
 assert.equal(sitemap.length, 333)
 assert.equal(titles.size, sitemap.length)
@@ -77,6 +107,8 @@ console.log({
   linkedAssets: urls.size,
   linkedPages: linkedPages.size,
   canonical: publicPages.size,
+  breadcrumbs,
+  socialImage: 'valid PNG',
   uniqueTitles: titles.size,
   uniqueDescriptions: descriptions.size,
   runnerHash: 'valid',

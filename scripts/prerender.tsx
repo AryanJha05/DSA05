@@ -4,7 +4,7 @@ import { StaticRouter } from 'react-router-dom'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { catalog } from '../src/data/catalog'
 import { problems } from '../src/data/problems'
-import { basicRoutes, metadata, headFields, structured, origin } from '../src/seo'
+import { basicRoutes, metadata, headFields, structured, hasStructuredData, origin } from '../src/seo'
 import { Shell } from '../src/Shell'
 import Public from '../src/features/Public'
 import Visualizers from '../src/features/Visualizers'
@@ -65,7 +65,7 @@ for (const path of routes) {
       )}
     </>,
   )
-  const json = m.index
+  const json = hasStructuredData(m)
     ? '<script id="schema" type="application/ld+json">' +
       JSON.stringify(structured(m)).replaceAll('<', '\\u003c') +
       '</script>'

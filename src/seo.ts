@@ -1,10 +1,13 @@
 import { resolveTopic } from './navigation'
 import type { Problem } from './data/problems'
 export const origin = 'https://dsa05.vercel.app'
+export const brand = 'DSA05'
+export const socialImage = origin + '/social-preview.png'
+const socialAlt = 'DSA05 homepage with an interactive algorithm demonstration'
 const pages: Record<string, [string, string, boolean?]> = {
   '/': [
-    'Learn Data Structures and Algorithms',
-    'Study Java-first lessons, explore interactive algorithm visualizers and practice coding problems with a personal roadmap and local progress.',
+    'DSA05 – Free DSA Learning & Algorithm Visualizer',
+    'Learn data structures and algorithms with DSA05: free Java-first lessons, interactive algorithm visualizers, a DSA roadmap and coding practice by Aryan Jha.',
   ],
   '/home': [
     'Study workspace',
@@ -19,24 +22,24 @@ const pages: Record<string, [string, string, boolean?]> = {
     'Understand browser storage, profile privacy, code execution, backup transfer between domains and deleting saved progress.',
   ],
   '/visualizers': [
-    'Algorithm visualizers',
-    'Find an interactive lab by topic, from sorting and searching to graphs, recursion and dynamic programming.',
+    'Interactive algorithm visualizers',
+    'Visualize sorting, binary search, trees, graphs, recursion and dynamic programming with step-by-step playback and custom inputs.',
   ],
   '/roadmap': [
-    'DSA learning roadmap',
-    'Choose from ten paths, review prerequisites and progress from programming foundations through graph algorithms and dynamic programming.',
+    'DSA roadmap for beginners and interview preparation',
+    'Follow a free DSA roadmap with Java-first examples, ten study paths and prerequisites from programming foundations to graphs and dynamic programming.',
   ],
   '/learn': [
-    'Data structures and algorithms lessons',
-    'Choose a worked lesson with pseudocode, a dry run, a knowledge check and four language examples.',
+    'Learn data structures and algorithms with Java',
+    'Study Java-first DSA lessons with pseudocode, complexity analysis, dry runs, knowledge checks and Python, C++ and JavaScript examples.',
   ],
   '/patterns': [
     'Problem-solving patterns',
     'Identify when to use two pointers, sliding windows, traversal, dynamic programming and other DSA patterns with worked examples.',
   ],
   '/problems': [
-    'Problem library',
-    'Find linked practice problems across seven programming platforms. Filter by topic, pattern and difficulty.',
+    'DSA coding practice problems',
+    'Find curated external DSA practice problems across seven coding platforms. Filter by topic, pattern and difficulty; track progress locally.',
   ],
   '/interview': [
     'Interview practice',
@@ -91,7 +94,7 @@ export function metadata(path: string, p?: Problem) {
     canonical = '/404'
   }
   return {
-    title: row[0] + ' | DSA05',
+    title: canonical === '/' ? row[0] : row[0] + ' | ' + brand,
     description: row[1],
     url: origin + canonical,
     index: !row[2] && canonical === path,
@@ -107,8 +110,12 @@ export function headFields(m: ReturnType<typeof metadata>) {
     'og:description': m.description,
     'og:type': 'website',
     'og:url': m.url,
-    'og:site_name': 'DSA05',
-    'twitter:card': 'summary',
+    'og:site_name': brand,
+    'og:image': socialImage,
+    'og:image:alt': socialAlt,
+    'twitter:card': 'summary_large_image',
+    'twitter:image': socialImage,
+    'twitter:image:alt': socialAlt,
     'twitter:title': m.title,
     'twitter:description': m.description,
   }
@@ -135,7 +142,7 @@ export async function refreshMeta(path: string, valid: () => boolean) {
   link.href = m.url
   if (!link.parentElement) document.head.append(link)
   document.getElementById('schema')?.remove()
-  if (m.index) {
+  if (hasStructuredData(m)) {
     const schema = document.createElement('script')
     schema.type = 'application/ld+json'
     schema.id = 'schema'
@@ -143,17 +150,73 @@ export async function refreshMeta(path: string, valid: () => boolean) {
     document.head.append(schema)
   }
 }
+// The homepage alias has the same site identity, while remaining out of the sitemap.
+export function hasStructuredData(m: ReturnType<typeof metadata>) {
+  return m.index || m.canonical === '/'
+}
+
 export function structured(m: ReturnType<typeof metadata>) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': m.canonical.startsWith('/learn/')
-      ? 'LearningResource'
-      : m.canonical === '/'
-        ? 'WebSite'
-        : 'WebPage',
+  const context = 'https://schema.org'
+  const website = origin + '/#website'
+  const creator = {
+    '@type': 'Person',
+    name: 'Aryan Jha',
+    url: 'https://github.com/AryanJha05',
+  }
+  if (m.canonical === '/')
+    return {
+      '@context': context,
+      '@type': 'WebSite',
+      '@id': website,
+      name: brand,
+      alternateName: 'dsa05.vercel.app',
+      url: origin + '/',
+      description: m.description,
+      inLanguage: 'en',
+      creator,
+      isAccessibleForFree: true,
+    }
+
+  const learning = m.canonical.startsWith('/learn/')
+  const page = {
+    '@type': learning ? 'LearningResource' : 'WebPage',
+    '@id': m.url + '#page',
     name: m.title,
     description: m.description,
     url: m.url,
     inLanguage: 'en',
+    isPartOf: { '@id': website },
+    ...(learning ? { learningResourceType: 'Lesson', isAccessibleForFree: true } : {}),
+  }
+  const [, section, id] = m.canonical.split('/')
+  const parent =
+    section === 'learn'
+      ? { name: 'Learn DSA', item: origin + '/learn' }
+      : section === 'lab'
+        ? { name: 'Visualizers', item: origin + '/visualizers' }
+        : section === 'problems'
+          ? { name: 'Problem Library', item: origin + '/problems' }
+          : null
+  if (!id || !parent) return { '@context': context, ...page }
+  const topic = section === 'learn' || section === 'lab' ? resolveTopic(id) : undefined
+  const trail = [
+    { name: 'Home', item: origin + '/' },
+    parent,
+    { name: topic?.title || m.title.replace(/ \| DSA05$/, ''), item: m.url },
+  ]
+  return {
+    '@context': context,
+    '@graph': [
+      page,
+      {
+        '@type': 'BreadcrumbList',
+        '@id': m.url + '#breadcrumbs',
+        itemListElement: trail.map((entry, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          ...entry,
+        })),
+      },
+    ],
   }
 }

@@ -99,3 +99,35 @@ test('slower hydration leaves content and links available and protects the first
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
 })
+
+test('brand identity, social preview and breadcrumbs survive static rendering and navigation', async ({
+  page,
+  request,
+}) => {
+  const host = 'https://dsa05.vercel.app'
+  const home = await request.get('/')
+  expect(home.status()).toBe(200)
+  const html = await home.text()
+  expect(html).toContain('<title>DSA05')
+  expect(html).toContain('"@type":"WebSite"')
+  expect(html).toContain('"name":"DSA05"')
+  expect(html).toContain(host + '/social-preview.png')
+  const image = await request.get('/social-preview.png')
+  expect(image.status()).toBe(200)
+  expect(image.headers()['content-type']).toContain('image/png')
+  const proof = await request.get('/google55de79c1352b97ce.html')
+  expect(proof.status()).toBe(200)
+  expect(await proof.text()).toBe('google-site-verification: google55de79c1352b97ce.html')
+  await page.goto('/')
+  await expect(page).toHaveTitle(/^DSA05/)
+  await page.locator('header nav').getByRole('link', { name: 'Learn DSA' }).click()
+  await expect(page).toHaveURL(/\/learn$/)
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute(
+    'content',
+    host + '/social-preview.png',
+  )
+  await page.goto('/lab/bubble')
+  expect(await page.locator('script#schema').textContent()).toContain('BreadcrumbList')
+  await page.goto('/profiles')
+  await expect(page.locator('script#schema')).toHaveCount(0)
+})
