@@ -1,13 +1,23 @@
 {
   "name": "dsa05",
   "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AryanJha05/DSA05.git"
+  },
+  "homepage": "https://dsa05.vercel.app/",
+  "bugs": {
+    "url": "https://github.com/AryanJha05/DSA05/issues"
+  },
   "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build && node --import tsx scripts/prerender.tsx",
-    "postbuild": "node scripts/inspect.mjs",
+    "postbuild": "node scripts/notices.mjs --emit && node scripts/inspect.mjs",
+    "licenses": "node scripts/notices.mjs",
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "eslint src scripts tests",
