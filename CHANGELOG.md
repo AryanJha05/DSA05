@@ -1,0 +1,20 @@
+# Changelog
+
+This history follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The repository had no release tags at the baseline. The historical entries below are engineering checkpoints. The npm manifest version does not establish a GitHub release.
+
+## Unreleased
+
+### Added
+
+- Maintainer and contributor documentation, review templates, repository maintenance checks and reporting guidance.
+- A maintainer-approved MIT grant for original work, documented exclusions and a distribution notice generator.
+
+### Changed
+
+- Strengthened repository verification while retaining existing routes, visualizations and browser-only storage.
+
+## Historical checkpoints
+
+- 2026-12-19 · [Phase 21](https://github.com/AryanJha05/DSA05/commit/a39217de8ae5744f2d6d0f6816eb94dbf34962d8) added event-based visualization controls and five additional exercises. [Verification record](docs/PHASE_21_FINAL_REPORT.md).
+- 2026-12-19 · [Phase 20](https://github.com/AryanJha05/DSA05/commit/1c6e23d5d729eeb3377f6b27682ed0651c8033a0) strengthened search and social metadata. [SEO record](docs/SEO_PHASE_20.md).
+- [Website release checkpoint](https://github.com/AryanJha05/DSA05/commit/83f387e9b4d6034c1268cd9db99e623ce64e9e8c) separated the public homepage from the learning workspace. [Release record](docs/FINAL_UPGRADE_REPORT.md).

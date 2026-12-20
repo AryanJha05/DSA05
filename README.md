@@ -1,20 +1,25 @@
 # DSA05
 
-[Visit DSA05](https://dsa05.vercel.app/) · [Studio release](docs/PHASE_21_FINAL_REPORT.md) · [Earlier release](docs/FINAL_UPGRADE_REPORT.md) · [Learn DSA](https://dsa05.vercel.app/learn) · [Explore visualizers](https://dsa05.vercel.app/visualizers) · [Open the playground](https://dsa05.vercel.app/playground) · [GitHub Actions](https://github.com/AryanJha05/DSA05/actions)
+[![Quality](https://github.com/AryanJha05/DSA05/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AryanJha05/DSA05/actions/workflows/ci.yml) · [Live website](https://dsa05.vercel.app/) · [MIT for original work](LICENSE) · [Contribute](CONTRIBUTING.md)
 
-DSA05 is a free, frontend-only learning platform for data structures and algorithms. Start with Java, follow an algorithm one operation at a time and try a related problem. The site has 22 modules, 87 published lessons, 87 deterministic visualizers, 10 study paths, 20 patterns and 1,671 external practice problems. A module’s wider syllabus can include topics without a published lesson.
+DSA05 is a Java-first learning site for data structures and algorithms. A correct answer alone can hide why a search discarded the wrong half or a pointer lost the rest of a list. DSA05 lets you pause on the decision, inspect the previous state, then try a different input.
 
-![DSA05 homepage with an insertion sort demonstration](docs/website/homepage.png)
+![DSA05 learning homepage](docs/website/homepage.png)
 
-## Visualization studio
+## Learn, demonstrate or contribute
 
-[Explore 87 labs and five new exercises](https://dsa05.vercel.app/visualizers). Try the [linked-list reversal](https://dsa05.vercel.app/lab/reverse) to inspect the saved successor, or use [Bubble Sort](https://dsa05.vercel.app/lab/bubble) to compare three algorithms. Predict pauses for a question. Inspect operation shows recorded changes. In classroom view, press Escape to exit.
+|Goal|Where to begin|
+|---|---|
+|Understand a concept|Choose a [learning path](https://dsa05.vercel.app/roadmap). Follow a worked example and dry run before attempting a problem.|
+|Teach a class|Open [linked list reversal](https://dsa05.vercel.app/lab/reverse). Use input `1 2 3` and ask which reference must be saved. Step forward and rewind to check.|
+|Prepare for interviews|Pick a [pattern](https://dsa05.vercel.app/patterns), practice on the original problem site and use [revision](https://dsa05.vercel.app/revision) to revisit gaps.|
+|Make a first contribution|Reproduce a small issue or add an independent edge case with [the contributor guide](CONTRIBUTING.md).|
 
-The [verified application](https://github.com/AryanJha05/DSA05/commit/a39217de8ae5744f2d6d0f6816eb94dbf34962d8) passed [298 unit/component and 65 browser tests](https://github.com/AryanJha05/DSA05/actions/runs/50444271516). [QA evidence](docs/PHASE_21_QA_REPORT.md) · [Recording](docs/studio/playback.webm) · [Architecture](docs/PHASE_21_ARCHITECTURE.md)
+The [visualizer catalog](https://dsa05.vercel.app/visualizers) offers **87 core labs and five additional exercises**. The exercises cover transpose, clockwise rotation, spiral traversal, separate chaining and linear probing. They share existing pages. The curriculum spans 22 modules, 87 published guides, 10 study paths, 20 patterns and 1,671 linked practice records. Some syllabus topics are outlines. See [coverage by module](docs/COVERAGE.md) and [data provenance](docs/SOURCES.md).
 
-## Earlier website release · 19 December 2026
+Topics include arrays, strings, complexity, search, sorting, hashing, linked structures, stacks, queues, recursion, backtracking, trees, heaps, tries, graphs, greedy methods, dynamic programming and bit operations. Compare compatible traces, turn on Predict for guided practice or use classroom mode to present. Measurements and screenshots are in the [studio report](docs/PHASE_21_FINAL_REPORT.md).
 
-[Application 83f387e](https://github.com/AryanJha05/DSA05/commit/83f387e9b4d6034c1268cd9db99e623ce64e9e8c) passed [GitHub Actions](https://github.com/AryanJha05/DSA05/actions/runs/50355893720) with 279 unit and component tests and 52 browser tests. All 348 language examples passed. The production checks covered the public homepage, deep links, practice, both themes, saved progress, profile isolation, code execution and mobile navigation. [Release evidence](docs/FINAL_UPGRADE_REPORT.md) · [HTTP response hashes](docs/production-checks.json) · [Deployment and rollback](docs/DEPLOYMENT.md)
+![Three independent sorting traces on a shared input](docs/studio/compare.webp)
 
 ## A first study session
 
@@ -39,31 +44,54 @@ Guest and named profiles live in browser storage. They have no passwords, server
 - For every learner, use **Profiles → Export all profiles** and **Import all profiles**. A confirmed full restore replaces the whole destination archive. Back it up first.
 - The same browser on a different hostname has separate storage. Old same-origin keys are retained. If storage is unavailable or full, export the current session before closing. [Privacy details](https://dsa05.vercel.app/privacy)
 
-## Development
+## Run locally
 
-Use Node 24 and npm. Run `npm ci` and `npm run dev`. All site assets are local. No API key or backend is required. For production preview use `npm run build` followed by `npm run preview`. The build generates the static route tree, SEO metadata and isolated runner, then checks the output.
+Use Node 24 with npm. From a checkout, run the following in the repository root. No API key, database or server account is needed.
 
 ```sh
 npm ci
+npm run dev
+```
+
+Open the local address printed by Vite. Use `npm run build` to produce `dist/` and `npm run preview` to inspect that build. The complete checks also require Python 3, Java with javac, g++ with C++17 support and Chromium. [Development setup](docs/DEVELOPMENT.md) covers compilers and browser installation.
+
+```sh
 npm run typecheck
 npm run lint
 npm test
 npm run validate
 python3 scripts/check_examples.py
+npm run licenses
 npm run build
-npx playwright install --with-deps chromium
+npx playwright install chromium
 npm run e2e
 npm audit
 ```
 
-The example checker uses Python 3, a JDK and g++ with C++17. Set `ECJ_JAR` to the absolute Eclipse compiler path as an alternative to javac. Only execute trusted sample files. `CHROME_BIN` can point to an existing Chromium installation. After a build, `node scripts/screenshots.mjs` refreshes [website captures](docs/website). `npm run links` is an optional rate-limited probe of external exercise links.
+See [testing](docs/TESTING.md) for focused checks, formatting, external link sampling and limits of running untrusted examples.
 
-## Documentation
+## Architecture and repository map
 
-- [Architecture](docs/ARCHITECTURE.md) · [Design](docs/DESIGN_SYSTEM.md) · [Vercel deployment](docs/DEPLOYMENT.md)
-- [Curriculum](docs/CURRICULUM_MAP.md) · [Coverage](docs/COVERAGE.md) · [Sources](docs/SOURCES.md)
-- [Phase 20: advanced SEO and organic growth](docs/SEO_PHASE_20.md)
-- [Upgrade requirements](docs/UPGRADE_PLAN.md) · [Upgrade ledger](docs/UPGRADE_PROGRESS.md) · [Website plan](docs/PROFESSIONAL_WEBSITE_PLAN.md) · [Website checkpoints](docs/PROFESSIONAL_WEBSITE_PROGRESS.md)
-- [Original implementation report](docs/FINAL_IMPLEMENTATION_REPORT.md) · [Original phase evidence](docs/PROGRESS.md)
+The production site is static. React Router selects a prerendered public route or a browser-only workspace. A TypeScript producer records bounded snapshots. React and SVG display the current snapshot and GSAP interpolates the transition. An isolated worker runs supported custom code. Personal data stays in local profiles.
 
-To add a lesson, preserve existing IDs, extend the catalog, trace producer and example set, and add independent expected results. Regenerate coverage and review the expected indexed URL count in `scripts/inspect.mjs`.
+|Location|Purpose|
+|---|---|
+|`src/main.tsx`, `src/Shell.tsx`, `src/navigation.tsx`|Bootstrap, public and workspace layouts, routes and aliases|
+|`src/data/`, `src/algorithms/`|Guides, examples, problem references, deterministic producers and events|
+|`src/features/`, `src/components/`|Labs, diagrams, lessons, Monaco, shared controls|
+|`src/store.ts`, `src/runner/`|Zustand, Zod validation, browser storage and QuickJS isolation|
+|`scripts/`, `tests/`, `public/`|Vite build helpers, static SEO, validation, Vitest, Playwright, axe and public assets|
+
+[Architecture](docs/ARCHITECTURE.md) · [Design system](docs/DESIGN_SYSTEM.md) · [Execution](docs/EXECUTION.md) · [Accessibility](docs/ACCESSIBILITY.md) · [Deployment](docs/DEPLOYMENT.md)
+
+## Community and releases
+
+[Aryan Jha](https://github.com/AryanJha05) is the primary maintainer. [Ask for help](SUPPORT.md), [report an issue](https://github.com/AryanJha05/DSA05/issues/new/choose), [review the roadmap](docs/ROADMAP.md) or [submit a contribution](CONTRIBUTING.md). Use the [security process](SECURITY.md) for suspected vulnerabilities. Keep sensitive details out of public issues.
+
+[Conduct](CODE_OF_CONDUCT.md) · [Governance](GOVERNANCE.md) · [Maintainers](MAINTAINERS.md) · [Changelog](CHANGELOG.md) · [Release process](docs/MAINTENANCE.md) · [GitHub releases](https://github.com/AryanJha05/DSA05/releases)
+
+Original project material is available under the [MIT License](LICENSE). GSAP, fonts, icons, the embedded runner, third-party references and the adapted community policy have separate terms. Review [licensing](docs/LICENSING.md) and [third-party notices](THIRD_PARTY_NOTICES.md) before redistribution.
+
+## Earlier engineering records
+
+[Phase 20 SEO](docs/SEO_PHASE_20.md) · [Phase 21 verification](docs/PHASE_21_QA_REPORT.md) · [Website release](docs/FINAL_UPGRADE_REPORT.md) · [Upgrade history](docs/UPGRADE_PROGRESS.md) · [Implementation history](docs/FINAL_IMPLEMENTATION_REPORT.md)
