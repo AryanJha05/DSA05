@@ -1,23 +1,74 @@
 name: Quality
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 5 * * 1'
+
 permissions:
   contents: read
+concurrency:
+  group: quality-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
 jobs:
   checks:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Validate Actions and scan tracked history
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$(mktemp -d)"
+          curl -fsSL --retry 3 --max-time 90 https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz -o "$tools/actionlint.tgz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  $tools/actionlint.tgz" | sha256sum -c
+          tar -xzf "$tools/actionlint.tgz" -C "$tools" actionlint
+          "$tools/actionlint"
+          curl -fsSL --retry 3 --max-time 90 https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz -o "$tools/gitleaks.tgz"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $tools/gitleaks.tgz" | sha256sum -c
+          tar -xzf "$tools/gitleaks.tgz" -C "$tools" gitleaks
+          "$tools/gitleaks" git --redact --no-banner --log-opts=HEAD .
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm run format:check
+      - run: npm run repo:check
+      - run: npm run licenses
+      - run: npm audit
+      - run: npm sbom --package-lock-only --sbom-format=cyclonedx > sbom.cdx.json
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
       - run: python3 scripts/check_examples.py
       - run: npm run validate
+      - name: Require current coverage table
+        run: git diff --exit-code -- docs/COVERAGE.md
       - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: npm run e2e
+      - run: npm run e2e -- --reporter=list,junit
+        env:
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE: browser.junit.xml
+      - name: Sample public problem links
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: npm run links
+      - name: Preserve check evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: quality-${{ github.run_attempt }}
+          path: |
+            sbom.cdx.json
+            browser.junit.xml
+            link-check.jsonl
+          if-no-files-found: warn
+          retention-days: 7

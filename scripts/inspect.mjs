@@ -8,7 +8,11 @@ const map = await readFile(root + 'sitemap.xml', 'utf8')
 const sitemap = [...map.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])
 const publicPages = new Set()
 const socialImage = site + '/social-preview.png'
-assert((await readFile(root + 'social-preview.png')).subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])))
+assert(
+  (await readFile(root + 'social-preview.png'))
+    .subarray(0, 8)
+    .equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])),
+)
 let breadcrumbs = 0
 let count = 0
 const linkedPages = new Set()
@@ -47,7 +51,16 @@ for (const file of files) {
     assert.equal(destination.origin, site)
     linkedPages.add(destination.pathname)
   }
-  for (const tag of ['og:title', 'og:description', 'og:url', 'og:image', 'og:image:alt', 'twitter:title', 'twitter:description', 'twitter:image'])
+  for (const tag of [
+    'og:title',
+    'og:description',
+    'og:url',
+    'og:image',
+    'og:image:alt',
+    'twitter:title',
+    'twitter:description',
+    'twitter:image',
+  ])
     assert(body.includes('"' + tag + '"'), name)
   assert(body.includes('property="og:image" content="' + socialImage + '"'), name)
   assert(body.includes('name="twitter:card" content="summary_large_image"'), name)
@@ -55,7 +68,9 @@ for (const file of files) {
   const canonical = body.match(/rel="canonical" href="([^"]+)"/)[1]
   assert(canonical.startsWith(site + '/'))
   for (const match of body.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) urls.add(match[1])
-  const schemaText = body.match(/<script id="schema" type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1]
+  const schemaText = body.match(
+    /<script id="schema" type="application\/ld\+json">([\s\S]*?)<\/script>/,
+  )?.[1]
   if (canonical === site + '/') {
     const schema = JSON.parse(schemaText)
     assert.equal(schema['@type'], 'WebSite')
@@ -72,7 +87,11 @@ for (const file of files) {
       assert(Array.isArray(graph), name)
       const trail = graph.find((entry) => entry['@type'] === 'BreadcrumbList')?.itemListElement
       assert.equal(trail?.length, 3, name)
-      assert.deepEqual(trail.map((entry) => entry.position), [1, 2, 3], name)
+      assert.deepEqual(
+        trail.map((entry) => entry.position),
+        [1, 2, 3],
+        name,
+      )
       assert.equal(trail[0].item, site + '/')
       assert.equal(trail[1].item, site + (detail[1] === 'lab' ? '/visualizers' : '/' + detail[1]))
       assert.equal(trail[2].item, canonical)

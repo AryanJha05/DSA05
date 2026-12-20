@@ -1,0 +1,43 @@
+name: Visualization issue
+description: Report state, timing or rendering problems in a lab.
+title: "[visualization] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "This report will be public. Never include learner exports, credentials or sensitive security details. For vulnerabilities use [private disclosure guidance](https://github.com/AryanJha05/DSA05/security/policy)."
+  - type: textarea
+    id: context
+    attributes:
+      label: "Lab and playback conditions"
+      description: "Include the route, input, step, playback rate and reduced-motion setting."
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: "Steps and state mismatch"
+      description: "Report which value, pointer, highlighted line or transition diverged. Describe behavior after rewind."
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: "Current behavior or limitation"
+      description: "Explain the impact. Use synthetic data and remove identifying details."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected result and acceptance criteria"
+      description: "How can a reviewer verify the improvement? Include specific observable results."
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: "Environment"
+      description: "For UI reports include OS, browser, viewport, theme and input method. For tooling include runtime versions."
+    validations:
+      required: true

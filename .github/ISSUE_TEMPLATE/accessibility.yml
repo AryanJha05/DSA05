@@ -1,0 +1,43 @@
+name: Accessibility barrier
+description: Describe a barrier to reading or operating the site.
+title: "[accessibility] "
+labels: ["accessibility"]
+body:
+  - type: markdown
+    attributes:
+      value: "This report will be public. Never include learner exports, credentials or sensitive security details. For vulnerabilities use [private disclosure guidance](https://github.com/AryanJha05/DSA05/security/policy)."
+  - type: textarea
+    id: context
+    attributes:
+      label: "Route and affected task"
+      description: "Note the control, keyboard sequence, screen reader or other assistive technology if relevant."
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: "Reproduction and impact"
+      description: "Describe focus movement, announcement, contrast, zoom or touch behavior. No medical details are needed."
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: "Current behavior or limitation"
+      description: "Explain the impact. Use synthetic data and remove identifying details."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected result and acceptance criteria"
+      description: "How can a reviewer verify the improvement? Include specific observable results."
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: "Environment"
+      description: "For UI reports include OS, browser, viewport, theme and input method. For tooling include runtime versions."
+    validations:
+      required: true

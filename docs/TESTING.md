@@ -20,3 +20,9 @@ For profile or persistence changes use disposable browser contexts. Test guest m
 Performance checks use `node scripts/performance.mjs` for Bubble and `node scripts/measure-studio.mjs` for representative structures after a build. Record browser version, viewport, warm-up, p95 intervals and GC conditions. Compare like with like. Local rAF and input samples are not field INP. Review [accessibility](ACCESSIBILITY.md) manually even when axe passes.
 
 Example checking compiles and runs repository code, including Python via exec. Inspect changes before running them. Use a disposable, unprivileged environment with no tokens, cloud credentials or personal files. Never fetch an untrusted PR into an authenticated deployment job.
+
+## Repository and supply-chain gates
+
+Run `npm run format:check` and `npm run repo:check` after installation. The former verifies TypeScript, scripts, JSX and CSS formatting. The latter checks contributor forms, dependency update configuration, workflow policy and local Markdown file targets. It does not verify remote anchors. `npm sbom --package-lock-only --sbom-format=cyclonedx` emits a machine-readable dependency inventory to standard output, including build tools and platform variants. Treat the lockfile inventory separately from what is bundled.
+
+CI uses a read-only token, pinned actions, checksum-verified actionlint and Gitleaks binaries, and a disposable runner. Failed checks must be reviewed at the exact source SHA. A weekly or manual external-link sample distinguishes inaccessible sites from missing destinations. A confirmed missing HTTP response or no successful samples makes that check fail. Artifacts expire after seven days. Do not upload browser profiles or a raw secret scan.
