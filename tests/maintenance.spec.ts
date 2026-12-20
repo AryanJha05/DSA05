@@ -1,0 +1,22 @@
+import { test, expect } from '@playwright/test'
+test('recursive search rewind restores the caller and highlighted return line', async ({ page }) => {
+  await page.goto('/lab/recBinary')
+  await page.getByLabel('Edit input').click()
+  await page.getByRole('dialog').getByRole('textbox').fill('1 2 3 4 5 6 7:7')
+  await page.getByText('Apply changes').click()
+  const slider = page.getByLabel('Timeline')
+  await slider.press('End')
+  await slider.press('ArrowLeft')
+  await expect(page.locator('.calls code').last()).toHaveText('search(0,6)')
+  await expect(page.locator('.lines .current span')).toHaveText('4')
+  const last = page
+    .locator('.vars > div')
+    .filter({ has: page.getByText('mid', { exact: true }) })
+    .locator('b')
+  await expect(last).toHaveText(/3$/)
+  await slider.press('ArrowLeft')
+  await expect(page.locator('.calls code').last()).toHaveText('search(4,6)')
+  await expect(last).toHaveText(/5$/)
+  await slider.press('ArrowRight')
+  await expect(last).toHaveText(/3$/)
+})

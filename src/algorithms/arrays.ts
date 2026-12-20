@@ -116,7 +116,8 @@ export function arrays(c: Trace, id: string, a: number[], b: number[]) {
       if (rec) c.calls.push(`search(${l},${h})`)
       while (l <= h) {
         const m = (l + h) >> 1
-        c.v = { lo: l, mid: m, hi: h, target: x }
+        const caller = { lo: l, mid: m, hi: h, target: x }
+        c.v = caller
         s(rec ? 1 : 2, 'Check the middle value ' + a[m], [l, m, h])
         if (a[m] === x) {
           s(rec ? 2 : 3, 'Found ' + x, [m])
@@ -134,10 +135,12 @@ export function arrays(c: Trace, id: string, a: number[], b: number[]) {
         if (rec) {
           const value = search(l, h)
           c.calls.pop()
+          c.v = caller
           s(4, 'Return ' + value, [], { return: value })
           return value
         }
       }
+      c.v = { lo: l, hi: h, target: x }
       s(rec ? 2 : 6, 'Empty range.')
       return -1
     }
