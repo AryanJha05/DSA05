@@ -92,6 +92,6 @@ The production site is static. React Router selects a prerendered public route o
 
 Original project material is available under the [MIT License](LICENSE). GSAP, fonts, icons, the embedded runner, third-party references and the adapted community policy have separate terms. Review [licensing](docs/LICENSING.md) and [third-party notices](THIRD_PARTY_NOTICES.md) before redistribution.
 
-## Earlier engineering records
+## Engineering records
 
-[Phase 20 SEO](docs/SEO_PHASE_20.md) · [Phase 21 verification](docs/PHASE_21_QA_REPORT.md) · [Website release](docs/FINAL_UPGRADE_REPORT.md) · [Upgrade history](docs/UPGRADE_PROGRESS.md) · [Implementation history](docs/FINAL_IMPLEMENTATION_REPORT.md)
+[Phase 22 assessment](docs/OSS_READINESS_REPORT.md) · [Phase 22 checks](docs/PHASE_22_PROGRESS.md) · [Phase 20 SEO](docs/SEO_PHASE_20.md) · [Phase 21 verification](docs/PHASE_21_QA_REPORT.md) · [Website release](docs/FINAL_UPGRADE_REPORT.md) · [Upgrade history](docs/UPGRADE_PROGRESS.md) · [Implementation history](docs/FINAL_IMPLEMENTATION_REPORT.md)
