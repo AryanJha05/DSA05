@@ -93,7 +93,27 @@ export function prediction(frames: Frame[], index: number, wins: number) {
     answer: string = kind
   let pool = frames.map((s) => String(s.event.kind))
   const precise = wins >= 2
-  if (f.event.kind === 'compare' && ['bubble', 'insertion'].includes(f.event.algorithm)) {
+  if (f.event.algorithm === 'hanoi') {
+    const n = Number(f.v.count)
+    const move = frames.slice(index + 1).find((step) => step.event.kind === 'move')
+    if (!index) {
+      prompt = 'How many moves does the optimal solution need?'
+      answer = String(2 ** n - 1)
+      pool = [String(2 ** n), String(2 ** n + 1), String(2 ** (n + 1) - 1)]
+    } else if (kind === 'call') {
+      prompt = 'Which recursive call opens next?'
+      answer = next.calls.at(-1)!
+      pool = frames.filter((x) => x.event.kind === 'call').map((x) => x.calls.at(-1)!)
+    } else if (move && (Number(f.v.moves) % 2 === 0 || n === 1)) {
+      prompt = 'Which rod will receive the next disk?'
+      answer = String(move.v.dst)
+      pool = ['A', 'B', 'C']
+    } else if (move) {
+      prompt = 'Which disk moves next?'
+      answer = String(move.v.disk)
+      pool = Array.from({ length: n }, (_, i) => String(i + 1))
+    }
+  } else if (f.event.kind === 'compare' && ['bubble', 'insertion'].includes(f.event.algorithm)) {
     prompt = 'Will this comparison cause a swap?'
     answer = kind === 'swap' ? 'Yes' : 'No'
     pool = ['Yes', 'No']
@@ -154,7 +174,12 @@ export function prediction(frames: Frame[], index: number, wins: number) {
   const options = [...new Set(pool)].filter((x) => x !== answer).slice(0, wins >= 5 ? 3 : 1)
   if (!options.length) return
   options.splice((index * 7 + answer.length) % (options.length + 1), 0, answer)
-  return { prompt, answer, options, explanation: next.text }
+  return {
+    prompt,
+    answer,
+    options,
+    explanation: next.text,
+  }
 }
 
 export function checkpoint(frames: Frame[], index: number) {
@@ -163,6 +188,7 @@ export function checkpoint(frames: Frame[], index: number) {
   return (
     !!next &&
     (index % 4 === 0 ||
+      (f.event.algorithm === 'hanoi' && next.event.kind === 'move') ||
       f.event.kind === 'compare' ||
       (f.event.kind === 'read' && !!f.event.dependencies?.length) ||
       next.event.kind === 'pointer' ||

@@ -1,3 +1,4 @@
+import { Hanoi, HanoiCode } from './Hanoi'
 import { exercises, exerciseById, exerciseUrl } from '../data/exercises'
 import { exerciseTrace } from '../algorithms/exercises'
 import { exerciseCode } from '../data/exerciseCode'
@@ -258,6 +259,8 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
     [error, ErrorText] = useState(''),
     [g, G] = useState(example(id === 'topo')),
     [draft, Draft] = useState(g)
+  const hanoi = id === 'hanoi'
+  const [flight, fly] = useState<{ target: number; step: boolean }>()
   const [animate, Animate] = useState(true),
     [skip, Skip] = useState(false)
   const [i, I] = useState(0),
@@ -318,22 +321,51 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   }, [id, exercise, learn])
   useEffect(() => {
     if (tab !== 'Visualization') {
+      fly(undefined)
       PlayNow(false)
       return
     }
-    if (!playing) return
+    if (!playing || flight) return
+    if (hanoi && frames[i + 1]?.event.kind === 'move') {
+      fly({ target: i + 1, step: false })
+      return
+    }
     if (i >= last) {
       PlayNow(false)
       return
     }
-    const timer = setTimeout(() => {
-      const next = i + 1
-      I(next)
-      if (guided && !other && checkpoint(frames, next) && prediction(frames, next, wins)) PlayNow(false)
-    }, 800 / speed)
+    const timer = setTimeout(
+      () => {
+        const next = i + 1
+        I(next)
+        if (guided && !other && checkpoint(frames, next) && prediction(frames, next, wins))
+          PlayNow(false)
+      },
+      (hanoi ? 470 : 800) / speed,
+    )
     return () => clearTimeout(timer)
-  }, [playing, i, last, speed, tab, guided, other, frames, wins])
+  }, [playing, i, last, speed, tab, guided, other, frames, wins, hanoi, flight])
+  function land() {
+    if (!flight) return
+    I(flight.target)
+    PlayNow(
+      !flight.step &&
+        !(guided && checkpoint(frames, flight.target) && prediction(frames, flight.target, wins)),
+    )
+    fly(undefined)
+  }
   function jump(j: number, instant = false) {
+    if (
+      hanoi &&
+      !instant &&
+      frames[j] &&
+      Math.abs(Number(frames[j].v.moves) - Number(f.v.moves)) === 1
+    ) {
+      fly({ target: j, step: true })
+      PlayNow(true)
+      return
+    }
+    fly(undefined)
     Skip(instant || Math.abs(i - j) > 1)
     if (animate && !instant) prepareMotion()
     PlayNow(false)
@@ -342,7 +374,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   function play() {
     Skip(false)
     if (animate) prepareMotion()
-    if (i >= last) I(0)
+    if (i >= last && !flight) I(0)
     PlayNow(!playing)
   }
   useEffect(() => {
@@ -535,13 +567,15 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
               <div className="cardhead">
                 <h2 className="paneltitle">
                   <ChartNoAxesColumn />
-                  {sort
-                    ? 'Array visualization'
-                    : graph
-                      ? 'Graph studio'
-                      : f.tree
-                        ? 'Tree studio'
-                        : 'Execution state'}
+                  {hanoi
+                    ? 'Hanoi studio'
+                    : sort
+                      ? 'Array visualization'
+                      : graph
+                        ? 'Graph studio'
+                        : f.tree
+                          ? 'Tree studio'
+                          : 'Execution state'}
                 </h2>
                 <div className="row tight">
                   <button
@@ -566,20 +600,22 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                     <Shuffle />
                     <span>Random input</span>
                   </button>
-                  <button
-                    className="mini"
-                    aria-label="Edit input"
-                    onClick={() => {
-                      PlayNow(false)
-                      Raw(input)
-                      Draft(g)
-                      ErrorText('')
-                      Edit(true)
-                    }}
-                  >
-                    <PencilLine />
-                    <span>Edit input</span>
-                  </button>
+                  {!hanoi && (
+                    <button
+                      className="mini"
+                      aria-label="Edit input"
+                      onClick={() => {
+                        PlayNow(false)
+                        Raw(input)
+                        Draft(g)
+                        ErrorText('')
+                        Edit(true)
+                      }}
+                    >
+                      <PencilLine />
+                      <span>Edit input</span>
+                    </button>
+                  )}{' '}
                   <button
                     className="plain"
                     aria-label={full ? 'Exit fullscreen' : 'Fullscreen'}
@@ -668,6 +704,19 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                         )
                       })}
                     </div>
+                  ) : hanoi ? (
+                    <Hanoi
+                      frames={frames}
+                      index={i}
+                      to={flight?.target}
+                      go={jump}
+                      stop={() => PlayNow(false)}
+                      speed={speed}
+                      paused={!playing}
+                      land={land}
+                      animate={animate}
+                      configure={(value) => apply(value, g)}
+                    />
                   ) : (
                     <Diagram
                       speed={speed}
@@ -682,7 +731,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                   )}
                 </div>
               </div>
-              {wantsPause && !playing && (
+              {wantsPause && !playing && !flight && (
                 <Challenge
                   key={id + input + JSON.stringify(g) + i}
                   frames={frames}
@@ -691,9 +740,15 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                 />
               )}
               <div className="legend">
-                <span>{sort ? 'Unsorted' : graph ? 'Frontier / parent' : 'Data'}</span>
-                <span>{sort && f.event.kind === 'compare' ? 'Comparing' : 'Active'}</span>
-                <span>{sort ? 'Sorted' : 'Visited'}</span>
+                {hanoi ? (
+                  <small>Steps include calls and returns</small>
+                ) : (
+                  <>
+                    <span>{sort ? 'Unsorted' : graph ? 'Frontier / parent' : 'Data'}</span>
+                    <span>{sort && f.event.kind === 'compare' ? 'Comparing' : 'Active'}</span>
+                    <span>{sort ? 'Sorted' : 'Visited'}</span>
+                  </>
+                )}
                 {!other && (
                   <label>
                     <input
@@ -806,7 +861,14 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                     }
                   }}
                 />
-                <CodePanel d={d} f={f} previous={frames[i - 1]} />
+                {hanoi ? (
+                  <HanoiCode
+                    f={flight ? (flight.target > i ? frames[flight.target] : f) : f}
+                    reverse={!!flight && flight.target < i}
+                  />
+                ) : (
+                  <CodePanel d={d} f={f} previous={frames[i - 1]} />
+                )}
               </>
             )}
           </div>
@@ -817,9 +879,13 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                   <Lightbulb />
                 </span>
                 <div>
-                  <h2 className="paneltitle">Step insight · {f.event.kind}</h2>
+                  <h2 className="paneltitle">Step insight · {flight ? 'move' : f.event.kind}</h2>
                   <p role="status" aria-live="polite" aria-atomic="true">
-                    {f.text}
+                    {flight
+                      ? flight.target > i
+                        ? 'Lift, cross above the rods and lower the disk onto its stack.'
+                        : 'Undo the transfer to restore the preceding stacks.'
+                      : f.text}
                   </p>
                 </div>
               </div>

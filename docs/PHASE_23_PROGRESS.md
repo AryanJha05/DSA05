@@ -25,3 +25,9 @@ Parent 039d5c8, verified via GitHub. Vercel preview dpl_HA8GQi8VyFMLthr9oKLkoWUv
 Recovered Problems, data index, Shell, Study, split PracticeWorkspace, styles, hydration, prerender, docs and facets tests. Verified OR within a facet, AND across facets, secondary patterns, combined ratings, activity, history, Recent, keyboard dismissal and mobile. The first Random test found related lesson titles leaking into text search. Restricted that lookup to the algorithm facet. Last run passed lint, 315 tests, 5,171-page build, 333 canonical URLs and all five focused browser tests. Repeated 315 tests on recovery. Sampled 16 official links with 15 successful responses and one blocked Codeforces request. LeetCode remains manual. Full release checks pending.
 
 Next complete supplemental 23.10A. Reviewed the maintainer’s DDS Recipe 4 source and observed Start in Chromium. Follow with mobile failure recovery and clean QA including another check of the recovered filters.
+
+## Supplemental 23.10A · Tower of Hanoi
+
+Parent d3370f5 contains the recovered library. Added Hanoi, scene CSS, Lab playback, session settings, recursion trace, catalog and event mapping with dedicated unit, responsive and studio tests. [Implementation and video](PHASE_23_HANOI_VISUALIZATION.md).
+
+Verified npm test (326 passed), lint including typecheck, build and five focused Chromium cases including a 320 px theme/rotation sweep and studio axe checks. Solved SSR stylesheet loading, ambiguous selector labels and a real SVG height defect. An earlier overlapping rebuild invalidated the test server's dist. The final run used one unchanged build. Next check entry, route and interrupted mobile loading before the clean full suite.

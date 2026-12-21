@@ -87,7 +87,7 @@ test('the same key moves between measured positions and snaps cleanly after seek
 })
 test('studio keyboard and contrast checks in light and dark modes', async ({ page }) => {
   const issues: string[] = []
-  for (const route of ['reverse', 'lcs', 'bubble', 'queue', 'bfs']) {
+  for (const route of ['reverse', 'lcs', 'bubble', 'queue', 'bfs', 'hanoi']) {
     await page.goto('/lab/' + route)
     await page.getByLabel('Next step').click()
     if (route === 'bubble') await page.getByLabel('Predict', { exact: true }).check()

@@ -1,0 +1,142 @@
+.hanoi {
+  padding: 14px var(--inset) 8px;
+  width: 100%;
+  display: grid;
+  gap: 9px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rod-setup {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.rod-setup label {
+  display: grid;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.hanoi .rod-setup select,
+.hanoi button {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.rod-setup > button {
+  margin-left: auto;
+}
+.towers {
+  height: auto;
+  width: 100%;
+  display: block;
+  max-height: 375px;
+  background: radial-gradient(circle, var(--dots) 0.8px, transparent 1px) center / 17px 17px;
+  overflow: visible;
+}
+.full .towers {
+  max-height: 52vh;
+}
+.towers [role='button'] {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.towers [role='button']:focus-visible,
+.towers [aria-pressed='true'] {
+  stroke: var(--gold);
+  stroke-width: 3;
+  outline: none;
+}
+.transfer {
+  text-align: center;
+  color: var(--gold);
+  font-size: 14px;
+  min-height: 1.6em;
+  overflow-wrap: anywhere;
+}
+.rod-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 13px;
+}
+.rod-count span {
+  color: var(--txt);
+}
+.hanoi progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--gold);
+}
+.rod-actions {
+  justify-content: center;
+}
+.hanoi-code pre {
+  margin: 14px 0;
+  white-space: pre-wrap;
+}
+.hanoi-code .card {
+  min-width: 0;
+}
+.hanoi-code code {
+  display: block;
+  background: transparent;
+  color: var(--txt);
+  font: 12px/1.6 var(--mono);
+  padding: 3px 6px;
+  overflow-wrap: anywhere;
+}
+.hanoi-code code[aria-current] {
+  box-shadow: inset 3px 0 var(--gold);
+  color: var(--gold);
+  background: var(--tint);
+}
+.hanoi-code small {
+  display: block;
+  margin: 7px 0;
+}
+.player:has(.hanoi) {
+  container-type: inline-size;
+}
+@container (max-width:435px) {
+  .hanoi {
+    padding: 10px;
+    gap: 8px;
+  }
+  .hanoi .rod-setup {
+    gap: 6px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.35fr;
+  }
+  .hanoi .rod-setup select {
+    min-width: 0;
+    width: 100%;
+    padding: 6px;
+  }
+  .hanoi .rod-setup button {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .hanoi .rod-actions {
+    gap: 4px;
+  }
+  .hanoi .rod-actions button {
+    font-size: 12px;
+    padding: 6px;
+    min-height: 40px;
+    flex-grow: 1;
+  }
+  .hanoi .transfer {
+    font-size: 13px;
+    min-height: 3.1em;
+  }
+  .hanoi .towers text {
+    font-weight: 650;
+  }
+  .hanoi .towers g[data-disk] text {
+    font-size: 22px;
+  }
+}
