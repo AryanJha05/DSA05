@@ -11,7 +11,6 @@ import {
   useNavigate,
 } from 'react-router-dom'
 import {
-  House,
   LayoutDashboard,
   Map,
   BookOpen,
@@ -45,8 +44,8 @@ const LazyLab = lazy(() => import('./features/Lab')),
   LazyStudy = lazy(() => import('./features/Study')),
   Profiles = lazy(() => import('./features/Profiles')),
   Editor = lazy(() => import('./features/Editor'))
+const Dashboard = lazy(() => import('./features/Dashboard'))
 const nav = [
-  ['home', 'Home', House],
   ['dashboard', 'Dashboard', LayoutDashboard],
   ['roadmap', 'Roadmap', Map],
   ['learn', 'Learn DSA', BookOpen],
@@ -73,13 +72,12 @@ function Palette({ close }: { close: () => void }) {
     )
   }, [])
   const all = [
-    ...nav.map(([p, n]) => [n, p === 'home' ? '/' : '/' + p, '']),
+    ...nav.map(([p, n]) => [n, '/' + p, '']),
     ...catalog.map((d) => [d.title + ' · Visualizer', '/lab/' + d.id, d.id]),
     ...catalog.map((d) => [d.title + ' · Lesson', '/learn/' + d.id, d.id]),
     ['About DSA05', '/about', ''],
     ['Privacy and local data', '/privacy', ''],
     ...paths.map(([n], j) => [n, '/roadmap?path=' + j, '']),
-    ['Cheat sheets and flashcards', '/revision', ''],
     ...more,
   ]
   const filtered = all
@@ -145,6 +143,26 @@ export type Ready = {
   Study?: typeof import('./features/Study').default
   Problems?: typeof import('./features/Problems').default
 }
+function RouteReady() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    if (window.history.state?.key == null) return
+    const id = requestAnimationFrame(() =>
+      document.getElementById('content')?.focus({ preventScroll: true }),
+    )
+    return () => cancelAnimationFrame(id)
+  }, [pathname])
+  return null
+}
+function warm(section: string) {
+  if (
+    typeof navigator === 'undefined' ||
+    (navigator as Navigator & { connection?: { saveData: boolean } }).connection?.saveData
+  )
+    return
+  if (section === 'visualizers') void import('./features/Visualizers').catch(() => {})
+  if (section === 'dashboard') void import('./features/Dashboard').catch(() => {})
+}
 const positions = new globalThis.Map<string, number>()
 export function Shell({ ready = {} }: { ready?: Ready }) {
   const {
@@ -157,6 +175,11 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
   const [mac, setMac] = useState(false)
   useEffect(() => {
     setMac(navigator.platform.includes('Mac'))
+    try {
+      Mini(localStorage.getItem('dsa05.sidebar') === 'compact')
+    } catch {
+      /* In-memory layout still works. */
+    }
     // Server-rendered controls are visible before their handlers are attached.
     // The native fieldset keeps them disabled while leaving real links usable.
     document.getElementById('startup')?.removeAttribute('disabled')
@@ -229,6 +252,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             </p>
           }
         >
+          <RouteReady />
           <Public
             path={path === '/home' ? '/' : path}
             search={() => SearchOpen(true)}
@@ -240,7 +264,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
     )
   const sidebar = (
     <>
-      <Link aria-label="DSA05 home" className="brand" to="/">
+      <Link aria-label="DSA05 workspace" className="brand" to="/dashboard">
         <img src="/logo.svg" alt="" />
         <span>
           DSA<b className="brand-suffix">05</b>
@@ -249,14 +273,16 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
       <nav aria-label="Workspace">
         {nav.slice(0, -1).map(([path, name, Icon], i) => (
           <div key={path}>
-            {[0, 3, 8].includes(i) && (
-              <div className="group">{i === 0 ? 'Workspace' : i === 3 ? 'Learn' : 'Personal'}</div>
+            {[0, 2, 7].includes(i) && (
+              <div className="group">{i === 0 ? 'Workspace' : i === 2 ? 'Learn' : 'Personal'}</div>
             )}
             <NavLink
               title={name}
+              onPointerEnter={() => warm(path)}
+              onFocus={() => warm(path)}
               aria-label={name}
               className={() => (category === path ? 'active' : '')}
-              to={path === 'home' ? '/' : '/' + path}
+              to={'/' + path}
               onClick={() => Mobile(false)}
             >
               <Icon />
@@ -266,7 +292,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
         ))}
       </nav>
       <div className="bottom">
-        <Link to="/dashboard" className="goal">
+        <div className="goal">
           <div className="row space">
             <strong>
               <Flame />
@@ -277,7 +303,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             </span>
           </div>
           <progress aria-label="Daily goal" value={goal} max={daily} />
-        </Link>
+        </div>
         <NavLink to="/settings" aria-label="Settings">
           <Settings />
           <span>Settings</span>
@@ -304,7 +330,14 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
               aria-label={mini ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-expanded={!mini}
               title={mini ? 'Expand sidebar' : 'Collapse sidebar'}
-              onClick={() => Mini(!mini)}
+              onClick={() => {
+                Mini(!mini)
+                try {
+                  localStorage.setItem('dsa05.sidebar', mini ? 'wide' : 'compact')
+                } catch {
+                  /* Storage may be blocked. */
+                }
+              }}
             >
               <PanelLeft />
             </button>
@@ -315,7 +348,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             >
               <Menu />
             </button>
-            <Link className="crumbhome" to="/">
+            <Link className="crumbhome" to="/dashboard">
               Workspace
             </Link>
             <ChevronRight />
@@ -364,11 +397,13 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             <Suspense
               fallback={
                 <div className="pending" role="status">
-                  Loading workspace…
+                  <span className="route-loader">Loading workspace…</span>
                 </div>
               }
             >
+              <RouteReady />
               <Routes>
+                <Route path="dashboard" element={<Dashboard />} />
                 <Route path="visualizers" element={<Visualizers />} />
                 <Route path="lab">
                   <Route index element={<Lab />} />
@@ -383,15 +418,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
                   <Route path=":id" element={<Problems />} />
                 </Route>
                 <Route path="playground/:id?" element={item && !topic ? <Missing /> : <Editor />} />
-                {[
-                  'dashboard',
-                  'roadmap',
-                  'patterns',
-                  'revision',
-                  'interview',
-                  'bookmarks',
-                  'settings',
-                ].map((key) => (
+                {['roadmap', 'patterns', 'revision', 'interview', 'bookmarks', 'settings'].map((key) => (
                   <Route path={key} key={key} element={<Study section={key} />} />
                 ))}
                 <Route path="profiles" element={<Profiles />} />
@@ -415,7 +442,8 @@ export class Boundary extends Component<{ children: ReactNode }> {
       <section role="alert">
         <h1>Workspace unavailable</h1>
         <p>Reload to retry. Your saved data is unchanged.</p>
-        <a href="/">Return home</a>
+        <button onClick={() => window.location.reload()}>Reload this page</button>{' '}
+        <a href="/dashboard">Open dashboard</a>
       </section>
     ) : (
       this.props.children

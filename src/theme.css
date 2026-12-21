@@ -503,8 +503,8 @@ header {
 .miniNav .side .brand {
   padding-left: 8px;
 }
-.miniNav nav > div:nth-child(4),
-.miniNav nav > div:nth-child(9) {
+.miniNav .side nav > div:nth-child(3),
+.miniNav .side nav > div:nth-child(8) {
   border-top: 1px solid var(--line);
   margin-top: 12px;
   padding-top: 12px;

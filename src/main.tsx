@@ -5,6 +5,7 @@ import '@fontsource-variable/jetbrains-mono/index.css'
 import './theme.css'
 import './features/public.css'
 import './features/studio.css'
+import './workspace.css'
 import { publicPage } from './navigation'
 import { Shell, Boundary, type Ready } from './Shell'
 

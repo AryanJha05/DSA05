@@ -62,7 +62,7 @@ function Links({ list, path }: { list: string[][]; path: string }) {
 }
 function Start() {
   return (
-    <Link className="btn primary" to="/learn">
+    <Link className="btn primary" to="/dashboard">
       Start Learning <ArrowRight />
     </Link>
   )

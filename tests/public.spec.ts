@@ -32,7 +32,7 @@ test('public homepage displays independent preview and loads no heavy workspace'
   await page.getByLabel('Pause preview').click()
   await expect(page).toHaveURL(/\/$/)
   await page.locator('.calls').getByText('Start Learning').click()
-  await expect(page.locator('h1')).toHaveText('Learn DSA')
+  await expect(page.locator('h1')).toHaveText('Dashboard')
   await page.goBack()
   await page.getByText('Explore Visualizers').click()
   await expect(page.locator('main h1')).toHaveText('Algorithm Visualizers')

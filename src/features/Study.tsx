@@ -1,7 +1,7 @@
 import { teaching } from '../data/teaching'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Check, ChevronRight, Play, BookOpen, ArrowRight, Download, Upload, Flame } from 'lucide-react'
+import { Check, ChevronRight, Play, BookOpen, ArrowRight, Download, Upload } from 'lucide-react'
 import { catalog, inUnit, modules, unit, find, type Algorithm } from '../data/catalog'
 import { ordered, paths, matches } from '../data/paths'
 import { patterns } from '../data/patterns'
@@ -36,7 +36,7 @@ function Road({ road }: { road: boolean }) {
     set(next, { replace: true })
   }
   const [title, order, days] = paths[Number(params.get('path'))] || paths[0]
-  const { done } = useStore((s) => s.data)
+  const { done, studyPath } = useStore((s) => s.data)
   const series = order.flatMap(inUnit),
     next = series.find((d) => !done.includes(d.id))
   const count = series.filter((d) => done.includes(d.id)).length
@@ -74,6 +74,17 @@ function Road({ road }: { road: boolean }) {
               <option key={name}>{name}</option>
             ))}
           </select>
+        )}
+        {road && (
+          <button
+            aria-pressed={studyPath === paths.findIndex((x) => x[0] === title)}
+            onClick={() => {
+              const id = paths.findIndex((x) => x[0] === title)
+              update({ studyPath: studyPath === id ? undefined : id })
+            }}
+          >
+            {studyPath === paths.findIndex((x) => x[0] === title) ? 'Path saved' : 'Save this path'}
+          </button>
         )}
         <input
           className="search"
@@ -275,6 +286,7 @@ function Settings() {
       <div className="grid2">
         <div className="card pad stack">
           <h2>Preferences</h2>
+          <Link to="/">Return to website</Link>
           <Link className="btn" to="/profiles">
             Manage local profiles
           </Link>
@@ -614,149 +626,12 @@ function Interview() {
     </Page>
   )
 }
-function Dashboard() {
-  const learner = useStore((s) => s.current.profiles.find((p) => p.id === s.current.active)!.name)
-  const data = useStore((x) => x.data),
-    activity = (i: number) => data.activity[day(i)] || 0
-  let streak = 0
-  while (activity(streak)) streak++
-  const next = ordered.find((d) => !data.done.includes(d.id)),
-    recent = data.recent.map(find).filter(Boolean),
-    current = recent[0] || next || ordered[0],
-    solved = lookup(data.solved)
-  const week = Array.from({ length: 7 }, (_, i) => activity(i)).reduce((a, b) => a + b)
-  const quiz = Object.values(data.quizzes),
-    due = Object.values(data.review).filter((x) => x.due <= epoch()).length
-  const weak = [...new Set(lookup(data.hard).map((p) => p.module))]
-  return (
-    <Page
-      title="Dashboard"
-      sub={learner + ' · Your progress on this browser, including practice you marked yourself.'}
-    >
-      <section className="resume card pad row space wrap">
-        <div>
-          <small>{recent.length ? 'RESUME YOUR LESSON' : 'START WITH THE BASICS'}</small>
-          <h2>{current.title}</h2>
-          <p>{current.concept}</p>
-        </div>
-        <div className="row wrap">
-          <Link className="btn primary" to={'/learn/' + current.id}>
-            <BookOpen />
-            {recent.length ? 'Continue lesson' : 'Study lesson'}
-          </Link>
-          <Link className="btn" to={'/lab/' + current.id}>
-            <Play />
-            Visualize
-          </Link>
-        </div>
-      </section>
-      <div className="stats">
-        {[
-          ['Lessons', data.done.length + ' / ' + catalog.length],
-          ['Attempted', data.attempts.length],
-          ['Solved', solved.length],
-          ['Day streak', streak],
-        ].map(([k, v]) => (
-          <div key={k} className="card pad">
-            <small>{k}</small>
-            <h2>{v}</h2>
-          </div>
-        ))}
-      </div>
-      <div className="row wrap">
-        {['Easy', 'Medium', 'Hard'].map((l) => (
-          <span key={l} className={'level ' + l}>
-            {l} · {solved.filter((x) => x.level === l).length}
-          </span>
-        ))}
-        <small>
-          Quiz answers · {quiz.reduce((s, [v]) => s + v, 0)} correct of{' '}
-          {quiz.reduce((s, [, n]) => s + n, 0)}
-        </small>
-      </div>
-      <div className="grid2">
-        <div className="card pad stack">
-          <div className="row space wrap">
-            <h2>Study activity</h2>
-            <Link to="/settings">Adjust goals →</Link>
-          </div>
-          <p>Last 12 weeks · each cell is one day</p>
-          <div
-            className="heat"
-            role="img"
-            aria-label={
-              Array.from({ length: 84 }, (_, i) => activity(i)).filter(Boolean).length +
-              ' active days in the past 12 weeks'
-            }
-          >
-            {Array.from({ length: 84 }, (_, j) => {
-              const i = 83 - j
-              return (
-                <span
-                  key={i}
-                  title={day(i) + ' · ' + activity(i) + ' actions'}
-                  style={{
-                    background: activity(i) ? 'var(--good)' : 'var(--raised)',
-                    opacity: activity(i) ? Math.min(1, 0.25 + activity(i) * 0.18) : 1,
-                  }}
-                />
-              )
-            })}
-          </div>
-          <small>
-            <Flame /> Today {activity(0)} / {data.daily} · Last seven days {week} / {data.weekly}
-          </small>
-        </div>
-        <div className="card pad stack">
-          <h2>Study queue</h2>
-          {next ? (
-            <Link to={'/learn/' + next.id}>Next unfinished · {next.title} →</Link>
-          ) : (
-            <p>All lessons complete</p>
-          )}
-          <Link to="/problems?status=Attempted">Revisit practice attempts →</Link>
-          <Link to="/revision">{due} due for review</Link>
-          <Link to="/bookmarks">{data.saved.length} bookmarks</Link>
-          <p>
-            Weak topics ·{' '}
-            {weak.map((n) => unit(n).title).join(', ') ||
-              'Mark a problem “Difficult for me” to flag a topic.'}
-          </p>
-        </div>
-      </div>
-      <h2>Topic progress</h2>
-      <div className="card pad stack">
-        {modules.map((m) => {
-          const items = inUnit(m.id),
-            count = items.filter((d) => data.done.includes(d.id)).length
-          return (
-            <div key={m.id}>
-              {m.title} · {count}/{items.length}
-              <progress aria-label={unit(m.id).title} max={items.length} value={count} />
-            </div>
-          )
-        })}
-      </div>
-      <h2>Recently studied</h2>
-      {!recent.length && (
-        <p>
-          Open a lesson or lab to add it to your history. <Link to="/learn">Explore the catalog →</Link>
-        </p>
-      )}
-      {recent.map((d) => (
-        <Topic key={d.id} d={d} />
-      ))}
-    </Page>
-  )
-}
 export default function Study({ section }: { section: string }) {
   const saved = useStore((x) => x.data.saved)
   switch (section) {
     case 'roadmap':
     case 'learn':
       return <Road road={section === 'roadmap'} />
-    case 'dashboard':
-      return <Dashboard />
     case 'patterns':
       return <Guide />
     case 'revision':

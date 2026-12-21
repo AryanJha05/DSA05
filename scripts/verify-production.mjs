@@ -63,7 +63,7 @@ try {
   await page.getByLabel('Next preview step').click()
   await expect(page.locator('.sample-note')).toContainText('Move 36')
   await page.locator('.calls').getByText('Start Learning').click()
-  await expect(page.locator('main h1')).toHaveText('Learn DSA', { timeout: 70000 })
+  await expect(page.locator('main h1')).toHaveText('Dashboard', { timeout: 70000 })
   await page.goBack()
   await page.getByText('Explore Visualizers').click()
   await expect(page.locator('.lab-link:not([data-exercise])')).toHaveCount(87, { timeout: 70000 })

@@ -306,7 +306,9 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   const resize = useRef(false)
   useEffect(() => {
     visit(exercise?.parent ?? id)
-  }, [id, exercise])
+    const key = learn ? 'lastLesson' : 'lastLab'
+    if (useStore.getState().data[key] !== id) update({ [key]: id })
+  }, [id, exercise, learn])
   useEffect(() => {
     if (tab !== 'Visualization') {
       PlayNow(false)
