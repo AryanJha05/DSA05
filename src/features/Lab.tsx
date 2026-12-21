@@ -38,6 +38,7 @@ import {
 import { catalog, inUnit, modules, type Algorithm } from '../data/catalog'
 import { run, formats, randomInput } from '../algorithms'
 import { memoSteps, compareFib } from '../algorithms/dp'
+import { operationJava } from './operationJava'
 import { example, type Frame, type Graph } from '../algorithms/core'
 import { Dialog, Level, Save, Notes } from '../components/ui'
 import { CallTree, Diagram, GraphEditor } from './Diagram'
@@ -124,6 +125,12 @@ function CodePanel({ d, f, previous }: { d: Algorithm; f: Frame; previous?: Fram
             </div>
           ))}
         </div>
+        {operationJava(f) && (
+          <div className="tip java-op">
+            <small>JAVA · OPERATION FRAGMENT</small>
+            <code>{operationJava(f)}</code>
+          </div>
+        )}
         {d.lines.length < 6 && (
           <div className="tip">
             <small>KEY IDEA</small>
@@ -528,7 +535,13 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
               <div className="cardhead">
                 <h2 className="paneltitle">
                   <ChartNoAxesColumn />
-                  {sort ? 'Array visualization' : graph ? 'Graph editor' : 'Execution state'}
+                  {sort
+                    ? 'Array visualization'
+                    : graph
+                      ? 'Graph studio'
+                      : f.tree
+                        ? 'Tree studio'
+                        : 'Execution state'}
                 </h2>
                 <div className="row tight">
                   <button
@@ -678,7 +691,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                 />
               )}
               <div className="legend">
-                <span>{sort ? 'Unsorted' : 'Data'}</span>
+                <span>{sort ? 'Unsorted' : graph ? 'Frontier / parent' : 'Data'}</span>
                 <span>{sort && f.event.kind === 'compare' ? 'Comparing' : 'Active'}</span>
                 <span>{sort ? 'Sorted' : 'Visited'}</span>
                 {!other && (
@@ -820,7 +833,12 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                   Space <b>{d.space}</b>
                 </span>
                 {!other && (
-                  <button className="plain" aria-label="Toggle code panel" onClick={() => Wide(!wide)}>
+                  <button
+                    className="plain"
+                    aria-expanded={!wide}
+                    aria-label="Toggle code panel"
+                    onClick={() => Wide(!wide)}
+                  >
                     {wide ? <PanelRightOpen /> : <PanelRightClose />}
                   </button>
                 )}
@@ -966,7 +984,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
       {edit && (
         <Dialog title={graph ? 'Edit graph' : 'Edit input'} close={() => Edit(false)}>
           {graph ? (
-            <GraphEditor g={draft} set={Draft} />
+            <GraphEditor id={id} g={draft} set={Draft} />
           ) : (
             <>
               <label className="stack">
@@ -978,6 +996,53 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                 <input maxLength={160} value={raw} onChange={(e) => Raw(e.target.value)} autoFocus />
               </label>
               <Builder d={d} raw={raw} set={Raw} />
+              {d.module >= 13 && d.module <= 16 && (
+                <div className="row wrap">
+                  <button onClick={() => Raw(d.input)}>Reset example</button>
+                  {d.module !== 16 && (
+                    <>
+                      <button
+                        onClick={() => Raw('8 4 12 2 6 10 14' + (d.input.includes(':') ? ':8' : ''))}
+                      >
+                        Balanced input
+                      </button>
+                      <button onClick={() => Raw('1 2 3 4 5 6' + (d.input.includes(':') ? ':3' : ''))}>
+                        Ascending input
+                      </button>
+                    </>
+                  )}
+                  {id === 'bstAdd' && (
+                    <label>
+                      Insert key{' '}
+                      <input
+                        type="number"
+                        min="-999"
+                        max="999"
+                        onKeyDown={(e) => {
+                          if (
+                            e.key === 'Enter' &&
+                            e.currentTarget.value &&
+                            e.currentTarget.validity.valid
+                          ) {
+                            Raw(raw.trim() + ' ' + e.currentTarget.value)
+                            e.currentTarget.value = ''
+                          }
+                        }}
+                      />
+                      <small>Press Enter to append before applying.</small>
+                    </label>
+                  )}
+                  <small>
+                    {d.module === 13
+                      ? 'Level order · complete binary tree'
+                      : d.module === 14
+                        ? 'Insertion order · duplicate keys are ignored'
+                        : d.module === 15
+                          ? 'Array order · min heap'
+                          : 'Lowercase words · ✓ ends a word'}
+                  </small>
+                </div>
+              )}
               <small>
                 Example · {d.input}
                 <br />

@@ -343,8 +343,12 @@ export function Landmarks({ f }: { f: Frame }) {
     <div className="studio-tray studio-landmarks">
       {text && <small>{text}</small>}
       {active && <code>{active.join(' → ')}</code>}
-      {v.queue !== undefined && <small>Frontier · {v.queue}</small>}
-      {v.path !== undefined && <small>Path · {v.path}</small>}
+      {v.queue !== undefined && !f.tree && !['bfs', 'bipartite', 'topo'].includes(id) && (
+        <small>Frontier · {v.queue}</small>
+      )}
+      {v.path !== undefined && !['bfs', 'dijkstra', 'bellman'].includes(id) && (
+        <small>Path · {v.path}</small>
+      )}
       {returns !== undefined && <code>Return {returns}</code>}
       {f.parents?.some((p) => p >= 0) && (
         <small>

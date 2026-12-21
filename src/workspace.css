@@ -198,3 +198,139 @@
     padding: 13px;
   }
 }
+
+.lab .stage:has(.atlas) {
+  padding: 12px;
+  gap: 10px;
+}
+.lab .stage .network-viewport {
+  max-height: none;
+  overflow: visible;
+  min-width: 0;
+}
+.atlas {
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+.atlas-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.atlas-tools button,
+.atlas-tools select {
+  font-size: 12px;
+  min-height: 34px;
+  min-width: 34px;
+  padding: 5px 9px;
+  background: var(--surface);
+}
+.atlas-tools button:hover {
+  background: var(--raised);
+}
+.lab .network-viewport .atlas-tools svg {
+  min-width: 0;
+  width: 16px;
+  height: 16px;
+}
+.lab .stage .network-viewport .atlas svg.network {
+  width: 100%;
+  min-width: 0 !important;
+  height: clamp(212px, 57cqw, 340px);
+  max-height: none !important;
+  touch-action: none;
+  cursor: grab;
+}
+.lab.full .stage .atlas svg.network {
+  height: 45vh;
+}
+.lab .atlas svg.network:active {
+  cursor: grabbing;
+}
+.atlas .network g:focus-visible circle {
+  stroke-width: 5;
+  stroke-dasharray: 6 3;
+}
+.atlas .network .cost text {
+  font-size: 15px;
+  font-weight: 600;
+}
+.atlas-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.atlas-info :is(small, summary, p) {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--txt);
+}
+.atlas-info strong {
+  color: var(--good);
+  font-size: 13px;
+}
+.atlas-info summary {
+  display: list-item;
+  cursor: pointer;
+  min-height: 24px;
+  padding: 3px;
+}
+.atlas-info code {
+  min-width: 24px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--stroke);
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+.atlas-info code.current {
+  border-color: var(--gold);
+}
+.atlas-info details[open] {
+  width: 100%;
+}
+@container (max-width:360px) {
+  .atlas-tools button span {
+    display: none;
+  }
+  .atlas-tools select {
+    max-width: 102px;
+  }
+  .atlas-tools button {
+    min-width: 32px;
+    padding: 5px;
+  }
+}
+@media (max-width: 700px) {
+  .lab .stage:has(.atlas) {
+    padding: 8px;
+  }
+  .atlas-tools button,
+  .atlas-tools select {
+    min-height: 38px;
+  }
+  .atlas-info {
+    gap: 3px 10px;
+  }
+}
+
+.lab .java-op code {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--ink);
+  margin-top: 5px;
+}
+.lab .java-op {
+  padding-block: 10px;
+  border-top: 1px solid var(--stroke);
+}
+.lab .pseudo:has(.java-op) .lines {
+  min-height: 0;
+}

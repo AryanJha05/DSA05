@@ -1,15 +1,30 @@
 import { useMotion } from './motion'
 import { Chain, Auxiliary, Landmarks, Grid } from './Structures'
-import { useId, useRef, useState } from 'react'
+import Network from './Network'
+import { useState } from 'react'
 import { Minus, Plus, Trash2 } from 'lucide-react'
-import { type Frame, type Graph, type Edge, seq } from '../algorithms/core'
-export function GraphEditor({ g, set }: { g: Graph; set: (g: Graph) => void }) {
+import { type Frame, type Graph, example, seq } from '../algorithms/core'
+export function GraphEditor({ g, set, id }: { id: string; g: Graph; set: (g: Graph) => void }) {
   const [u, U] = useState(0),
     [v, V] = useState(Math.min(1, g.n - 1)),
     [w, W] = useState(1)
+  const weighted = ['prim', 'kruskal', 'dijkstra', 'bellman', 'floyd'].includes(id)
+  const source = ['prim', 'bfs', 'dfs', 'dijkstra', 'bellman', 'floyd'].includes(id)
+  const pair = ['bfs', 'dijkstra', 'bellman', 'floyd'].includes(id)
+  const [anchor, pick] = useState<number>()
+  const match = (a: number, b: number) =>
+    g.edges.findIndex(([x, y]) => (x === a && y === b) || (!g.directed && x === b && y === a))
+  function toggle(i: number) {
+    if (anchor === undefined) return pick(i)
+    pick(undefined)
+    if (i === anchor) return
+    const j = match(anchor, i)
+    set({ ...g, edges: j === -1 ? [...g.edges, [anchor, i, w]] : g.edges.filter((_, k) => k !== j) })
+  }
   const opts = seq(g.n).map((i) => <option key={i}>{i}</option>)
   function resize(n: number) {
     if (n < 1 || n > 9) return
+    pick(undefined)
     U(0)
     V(Math.min(n - 1, 1))
     set({
@@ -23,6 +38,31 @@ export function GraphEditor({ g, set }: { g: Graph; set: (g: Graph) => void }) {
   return (
     <div className="stack">
       <div className="row wrap">
+        <button
+          onClick={() => {
+            set(example(id === 'topo'))
+            pick(undefined)
+            U(0)
+            V(1)
+          }}
+        >
+          Load example
+        </button>
+        <button
+          onClick={() => {
+            set({ ...g, edges: [] })
+            pick(undefined)
+            U(0)
+            V(Math.min(1, g.n - 1))
+          }}
+        >
+          Clear edges
+        </button>
+        <small>
+          Nodes 0–{g.n - 1} · {g.edges.length} edges
+        </small>
+      </div>
+      <div className="row wrap">
         <button aria-label="Delete last node" onClick={() => resize(g.n - 1)} disabled={g.n === 1}>
           <Minus />
         </button>
@@ -33,42 +73,67 @@ export function GraphEditor({ g, set }: { g: Graph; set: (g: Graph) => void }) {
         <label>
           <input
             type="checkbox"
+            disabled={['prim', 'kruskal', 'dsu', 'bipartite', 'topo'].includes(id)}
             checked={g.directed}
             onChange={() => set({ ...g, directed: !g.directed })}
           />{' '}
           Directed
         </label>
       </div>
-      <div className="row">
-        <label>
-          Source{' '}
-          <select value={g.source} onChange={(e) => set({ ...g, source: +e.target.value })}>
-            {opts}
-          </select>
-        </label>
-        <label>
-          Destination{' '}
-          <select value={g.target} onChange={(e) => set({ ...g, target: +e.target.value })}>
-            {opts}
-          </select>
-        </label>
+      {source && (
+        <div className="row wrap">
+          <label>
+            Source{' '}
+            <select value={g.source} onChange={(e) => set({ ...g, source: +e.target.value })}>
+              {opts}
+            </select>
+          </label>
+          {pair && (
+            <label>
+              Destination{' '}
+              <select value={g.target} onChange={(e) => set({ ...g, target: +e.target.value })}>
+                {opts}
+              </select>
+            </label>
+          )}
+        </div>
+      )}
+      <div className="row wrap tight">
+        {seq(g.n).map((i) => (
+          <button
+            key={i}
+            aria-pressed={anchor === i}
+            aria-label={'Vertex ' + i}
+            onClick={() => toggle(i)}
+          >
+            {i}
+          </button>
+        ))}
       </div>
+      <small role="status">
+        {anchor === undefined
+          ? 'Choose two vertices to add or remove an edge.'
+          : 'From ' + anchor + ' · choose another vertex, or select it again to cancel.'}{' '}
+        {weighted ? 'New edges use the weight below.' : ''}
+      </small>
       <div className="edgelist">
         {g.edges.map(([a, b, x], i) => (
           <div className="row" key={i}>
             {a} {g.directed ? '→' : '—'} {b}
-            <input
-              type="number"
-              aria-label={'Weight ' + a + ' to ' + b}
-              value={x}
-              min={-99}
-              max={99}
-              onChange={(e) =>
-                set({ ...g, edges: g.edges.map((r, j) => (j === i ? [a, b, +e.target.value] : r)) })
-              }
-            />
+            {weighted && (
+              <input
+                type="number"
+                aria-label={'Weight ' + a + ' to ' + b}
+                value={x}
+                min={-99}
+                max={99}
+                onChange={(e) =>
+                  set({ ...g, edges: g.edges.map((r, j) => (j === i ? [a, b, +e.target.value] : r)) })
+                }
+              />
+            )}
             <button
-              aria-label="Remove edge"
+              aria-label={'Remove edge ' + a + ' to ' + b}
               onClick={() => set({ ...g, edges: g.edges.filter((_, j) => j !== i) })}
             >
               <Trash2 />
@@ -84,8 +149,13 @@ export function GraphEditor({ g, set }: { g: Graph; set: (g: Graph) => void }) {
         <select aria-label="To" value={v} onChange={(e) => V(+e.target.value)}>
           {opts}
         </select>
-        <input type="number" aria-label="New weight" value={w} onChange={(e) => W(+e.target.value)} />
-        <button disabled={u === v} onClick={() => set({ ...g, edges: [...g.edges, [u, v, w]] })}>
+        {weighted && (
+          <input type="number" aria-label="New weight" value={w} onChange={(e) => W(+e.target.value)} />
+        )}
+        <button
+          disabled={u === v || match(u, v) !== -1}
+          onClick={() => set({ ...g, edges: [...g.edges, [u, v, w]] })}
+        >
           Add edge
         </button>
       </div>
@@ -94,162 +164,6 @@ export function GraphEditor({ g, set }: { g: Graph; set: (g: Graph) => void }) {
         edges.
       </small>
     </div>
-  )
-}
-type XY = [number, number]
-function Network({ f, g }: { f: Frame; g?: Graph }) {
-  const marker = useId()
-  const svg = useRef<SVGSVGElement>(null),
-    drag = useRef(-1)
-  const [pos, set] = useState<Record<number, XY>>({})
-  const depth = f.values.map(() => 0)
-  for (const [u, v] of f.edges) depth[v] = depth[u] + 1
-  const height = f.tree ? Math.max(310, 56 + Math.max(...depth) * 60) : 310
-  const width = f.tree
-    ? Math.max(560, ...depth.map((d) => 68 * (1 + depth.filter((x) => x === d).length)))
-    : 560
-  const coords = f.values.map((_, i): XY => {
-    if (!f.tree) {
-      const theta = (Math.PI * 2 * i) / f.values.length - Math.PI / 2
-      return pos[i] || [280 + 192 * Math.cos(theta), 155 + 123 * Math.sin(theta)]
-    }
-    const level = depth[i],
-      row = seq(depth.length).filter((j) => depth[j] === level)
-    return [
-      (width * (row.indexOf(i) + 1)) / (row.length + 1),
-      28 + (level * (height - 56)) / Math.max(1, ...depth),
-    ]
-  })
-  function move(i: number, x: number, y: number) {
-    set((p) => ({ ...p, [i]: [Math.min(536, Math.max(24, x)), Math.min(286, Math.max(24, y))] }))
-  }
-  return (
-    <svg
-      ref={svg}
-      viewBox={`0 0 ${width} ${height}`}
-      style={f.tree ? { minWidth: width * 0.78, maxHeight: height * 1.15 } : undefined}
-      className="network"
-      aria-label={f.tree ? 'Tree structure' : 'Graph. Move nodes with arrow keys.'}
-      onPointerMove={(e) => {
-        if (drag.current >= 0) {
-          const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(
-            svg.current!.getScreenCTM()!.inverse(),
-          )
-          move(drag.current, p.x, p.y)
-        }
-      }}
-      onPointerUp={() => (drag.current = -1)}
-      onPointerCancel={() => (drag.current = -1)}
-    >
-      <defs>
-        <marker
-          id={marker}
-          viewBox="0 0 10 10"
-          refX="9"
-          refY="5"
-          markerWidth="6"
-          markerHeight="6"
-          orient="auto"
-        >
-          <path d="M0 0L10 5L0 10Z" fill="var(--muted)" />
-        </marker>
-      </defs>
-      {f.edges.map(([a, b, w], i) => {
-        const [x, y] = coords[a],
-          [u, v] = coords[b],
-          l = Math.hypot(u - x, v - y) || 1,
-          dx = (u - x) / l,
-          dy = (v - y) / l,
-          chosen = f.selected.some(
-            ([j, k]: Edge) => (j === a && k === b) || (!g?.directed && j === b && k === a),
-          )
-        const edge = f.event.edge
-        const forward = edge?.[0] === a && edge[1] === b
-        const backward = !g?.directed && edge?.[0] === b && edge[1] === a
-        const branch =
-          f.tree &&
-          f.active.includes(b) &&
-          ['visit', 'call', 'traverse', 'insert'].includes(f.event.kind)
-        const offset = g?.directed && f.edges.some(([p, q]) => p === b && q === a) ? 9 : 0
-        return (
-          <g key={i} transform={`translate(${-dy * offset} ${dx * offset})`}>
-            <line
-              x1={x}
-              y1={y}
-              x2={u - dx * 21}
-              y2={v - dy * 21}
-              stroke={chosen ? 'var(--good)' : 'var(--muted)'}
-              data-selected={chosen}
-              strokeWidth={chosen ? 4 : 1.6}
-              markerEnd={g?.directed ? `url(#${marker})` : undefined}
-            />
-            {(forward || backward || branch) && (
-              <path
-                data-draw="true"
-                pathLength="1"
-                stroke="var(--gold)"
-                strokeWidth="3"
-                markerEnd={`url(#${marker})`}
-                d={
-                  backward
-                    ? `M${u - dx * 20} ${v - dy * 20} L${x + dx * 22} ${y + dy * 22}`
-                    : `M${x + dx * 20} ${y + dy * 20} L${u - dx * 22} ${v - dy * 22}`
-                }
-              />
-            )}
-            {!f.tree && (
-              <text
-                x={(x + u) / 2}
-                y={(y + v) / 2 + 5}
-                paintOrder="stroke"
-                stroke="var(--surface)"
-                strokeWidth={6}
-              >
-                {w}
-              </text>
-            )}
-          </g>
-        )
-      })}
-      {coords.map(([x, y], i) => (
-        <g
-          key={i}
-          transform={`translate(${x} ${y})`}
-          tabIndex={g ? 0 : undefined}
-          aria-label={'Node ' + f.values[i]}
-          onKeyDown={(e) => {
-            if (g && e.key.startsWith('Arrow')) {
-              e.stopPropagation()
-              e.preventDefault()
-              move(
-                i,
-                x + (e.key === 'ArrowLeft' ? -8 : e.key === 'ArrowRight' ? 8 : 0),
-                y + (e.key === 'ArrowUp' ? -8 : e.key === 'ArrowDown' ? 8 : 0),
-              )
-            }
-          }}
-          onPointerDown={(e) => {
-            if (g) {
-              drag.current = i
-              e.currentTarget.setPointerCapture(e.pointerId)
-            }
-          }}
-        >
-          <g data-node={f.tree ? f.keys[i] : undefined}>
-            <circle
-              data-active={f.active.includes(i)}
-              r={19}
-              fill="var(--panel)"
-              stroke={
-                f.active.includes(i) ? 'var(--gold)' : f.done.includes(i) ? 'var(--good)' : 'var(--bar)'
-              }
-              strokeWidth={f.active.includes(i) ? 5 : 2}
-            />
-            <text y={5}>{f.values[i]}</text>
-          </g>
-        </g>
-      ))}
-    </svg>
   )
 }
 export function Diagram({
@@ -338,7 +252,7 @@ export function Diagram({
         <>
           {f.tree || g ? (
             <div className="network-viewport" role="region" aria-label="Structure diagram">
-              <Network f={f} g={g} />
+              <Network key={g ? JSON.stringify(g) : id} f={f} g={g} />
             </div>
           ) : (
             !!f.values.length && (
