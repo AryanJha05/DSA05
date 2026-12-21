@@ -12,7 +12,7 @@ import {
   RotateCcw,
 } from 'lucide-react'
 import { Page, Level, Notes, Save } from '../components/ui'
-import { problems, type Problem, filterProblems } from '../data/problems'
+import { byId, problems, type Problem, filterProblems } from '../data/problems'
 import { platforms } from '../data/paths'
 import { modules, unit, inUnit, find } from '../data/catalog'
 import { useStore, visit, update, toggle, schedule } from '../store'
@@ -151,9 +151,14 @@ function Detail({ p }: { p: Problem }) {
   )
 }
 export default function Problems() {
+  const { id } = useParams()
+  if (!id) return <Library />
+  const p = byId.get(id)
+  return p ? <Detail key={id} p={p} /> : <Missing />
+}
+function Library() {
   const go = useNavigate()
-  const { id } = useParams(),
-    [params, set] = useSearchParams(),
+  const [params, set] = useSearchParams(),
     data = useStore((s) => s.data)
   const [q, platform, level, m, pattern, status, sort] = [
     'q',
@@ -185,9 +190,6 @@ export default function Problems() {
   }, [q, platform, level, m, pattern, status, sort, data])
   const pages = Math.ceil(list.length / 20) || 1,
     page = Math.min(pages, Math.max(1, parseInt(params.get('page') || '1') || 1))
-  const p = problems.find((p) => p.id === id)
-  if (p) return <Detail key={id} p={p} />
-  if (id) return <Missing />
   const filter = (k: string, label: string, items: string[]) => (
     <select
       className={params.get(k) ? 'applied' : ''}

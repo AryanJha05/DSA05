@@ -10,6 +10,11 @@ let checked = 0,
 for (const p of problems) {
   if (checked >= cap) break
   const site = p.platform
+  // Keep the full URL and host checks in validate. Do not crawl the study plan.
+  if (site === 'LeetCode') {
+    blocked.add(site)
+    continue
+  }
   if (blocked.has(site)) continue
   if (!process.env.LIMIT && (last.get(site) || 0) >= 3) continue
   await setTimeout(1400)
@@ -44,5 +49,6 @@ for (const p of problems) {
     JSON.stringify({ url: p.url, result, time: new Date().toISOString() }) + '\n',
   )
 }
+console.log('Manual checks only: LeetCode')
 console.log({ checked, verified, missing, inconclusive: checked - verified - missing })
 if (missing || !verified) process.exitCode = 1

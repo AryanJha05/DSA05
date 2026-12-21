@@ -1,3 +1,8 @@
+import { readFileSync } from 'node:fs'
+const expectedProblems = ['practice', 'contests', 'supplement', 'beginner', 'rated'].reduce(
+  (n, key) => n + JSON.parse(readFileSync('src/data/' + key + '.json', 'utf8')).length,
+  0,
+)
 import { test, expect } from '@playwright/test'
 test('public homepage displays independent preview and loads no heavy workspace', async ({ page }) => {
   const faults: string[] = []
@@ -23,7 +28,7 @@ test('public homepage displays independent preview and loads no heavy workspace'
         .map((e) => e.name),
     ),
   ).toEqual([])
-  await expect(page.locator('.numbers')).toContainText('1,671')
+  await expect(page.locator('.numbers')).toContainText(expectedProblems.toLocaleString('en-US'))
   await page.getByLabel('Next preview step').click()
   await expect(page.locator('.sample-note')).toContainText('Move 36')
   await page.getByLabel('Restart preview').click()

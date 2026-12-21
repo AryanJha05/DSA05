@@ -13,3 +13,7 @@ Parent c612c59. Updated Shell, main, Public, Study, Lab, store, workspace styles
 ## 23.8–10 · graph and tree studios
 
 Parent 2591423. Changed graph and tree traces, Diagram, Lab, Structures, motion and workspace styles. Added Network, geometry, Java fragments and spatial tests. See [visualization notes](PHASE_23_VISUALIZATION_REPORT.md). Reviewed 390 and 1440 screenshots, ran lint, typecheck, build, 309 unit/component checks and seven focused browser cases. Initial axe run caught a missing zoom percentage in the accessible Fit label on both themes. Corrected it and reran all seven successfully. Removed duplicate frontier and path labels, then repeated typecheck and 309 tests. Next expand only verifiable link metadata, implement query facets and check deep links.
+
+## 23.11 · practice sources
+
+Parent b0d31b7. Added a reproducible offline importer, three supplemental indexes, manual selections, provenance and stable-ID tests. Updated lookup, SEO lookup, coverage, README, sampling and the public count check. See [data report](PHASE_23_PROBLEM_DATA_REPORT.md). Two imports, checksum comparison, npm run validate, lint, repo:check, 311 tests and the 5,171-route build passed with 333 canonical URLs. The initial public spec imported JSON through Playwright without a Node import attribute. Replaced it with a separate filesystem count oracle and reran successfully. Sampling is recorded separately from structural validation. Next implement multi-facet filtering and restore detail navigation.
