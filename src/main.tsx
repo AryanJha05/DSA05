@@ -37,6 +37,8 @@ async function start() {
   else createRoot(root).render(app)
 }
 start().catch(() => {
+  window.dispatchEvent(new Event('dsa05:load-failure'))
+  if (document.getElementById('recovery')) return
   const alert = document.createElement('p')
   alert.setAttribute('role', 'alert')
   alert.textContent = 'Interactive controls failed to load. Refresh to retry.'

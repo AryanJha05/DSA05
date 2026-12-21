@@ -437,3 +437,21 @@
     background: var(--panel);
   }
 }
+
+#recovery {
+  position: fixed;
+  z-index: 10000;
+  top: max(12px, env(safe-area-inset-top));
+  inset-inline: 12px;
+  margin-inline: auto;
+  max-width: 32rem;
+  padding: 16px;
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--gold);
+  box-shadow: var(--shadow);
+}
+#recovery p {
+  margin: 0 0 12px;
+}

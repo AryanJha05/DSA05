@@ -22,3 +22,26 @@ test('all entry actions lead to a persistent workspace with a profile study path
   await page.goForward()
   await expect(page.locator('main h1')).toHaveText('Dashboard')
 })
+
+test('a guest can go from the landing page to a saved revision without replacing the workspace', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await page.locator('.calls').getByText('Start Learning').click()
+  await expect(page.locator('main h1')).toHaveText('Dashboard')
+  const side = await page.locator('.side').first().elementHandle()
+  await page.locator('.side').getByRole('link', { name: 'Learn DSA', exact: true }).click()
+  await page.getByLabel('Filter modules').fill('binary search')
+  await page.locator('main a[href="/lab/binary"]').click()
+  await page.getByLabel('Next step').click()
+  await expect(page.locator('.timeline b')).toHaveText('2')
+  await page.locator('.side').getByRole('link', { name: 'Problem Library', exact: true }).click()
+  await page.getByLabel('Find problems').fill('two sum')
+  await page.locator('.prow a[href^="/problems/LeetCode-1?"]').click()
+  await page.getByRole('button', { name: 'Review later' }).click()
+  await page.locator('.side').getByRole('link', { name: 'Revision', exact: true }).click()
+  await expect(page.locator('main a[href="/problems/LeetCode-1"]').first()).toBeVisible()
+  expect(await side!.evaluate((e) => e.isConnected)).toBe(true)
+  await page.reload()
+  await expect(page.locator('main a[href="/problems/LeetCode-1"]').first()).toBeVisible()
+})

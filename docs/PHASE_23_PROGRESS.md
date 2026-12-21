@@ -31,3 +31,11 @@ Next complete supplemental 23.10A. Reviewed the maintainer’s DDS Recipe 4 sour
 Parent d3370f5 contains the recovered library. Added Hanoi, scene CSS, Lab playback, session settings, recursion trace, catalog and event mapping with dedicated unit, responsive and studio tests. [Implementation and video](PHASE_23_HANOI_VISUALIZATION.md).
 
 Verified npm test (326 passed), lint including typecheck, build and five focused Chromium cases including a 320 px theme/rotation sweep and studio axe checks. Solved SSR stylesheet loading, ambiguous selector labels and a real SVG height defect. An earlier overlapping rebuild invalidated the test server's dist. The final run used one unchanged build. Next check entry, route and interrupted mobile loading before the clean full suite.
+
+## 23.14 · mobile loading and measurement
+
+Parent 125a248 includes the Hanoi implementation. Added startup.js, error handoff in main and Shell, alert styling, interrupted-load tests, a complete guest journey and extensions to the browser, studio and production probes. See [architecture](PHASE_23_ARCHITECTURE.md).
+
+Lint including typecheck, 326 unit/component tests, build (5,171 routes, 333 indexable), format:check, repo:check and 13 focused browser tests passed. Missing JS, a dropped workspace import, delayed hydration, an offline/online change, browser restart, static lesson and saved progress were exercised. No automatic refresh or data deletion. The original physical-device incident has no captured network log.
+
+Five fresh local 390 × 844 Chromium contexts per route, median ms from navigation to ready, cb5320d → candidate. Dashboard 390 → 392, problems 134 → 173, Dijkstra 142 → 151, BST deletion 124 → 155, Hanoi 128 → 137. Search through two frames 25 → 30 ms. The expanded catalog adds measurable work on its own route. This is a lab probe. Next verify in a clean checkout, attach recordings, review the PR checks and preview, then verify the authorized Vercel release.

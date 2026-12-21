@@ -63,14 +63,17 @@ const nav = [
 function Palette({ close }: { close: () => void }) {
   const [q, Q] = useState(''),
     [i, I] = useState(0),
+    [unavailable, unavailableNow] = useState(false),
     [more, More] = useState<string[][]>([]),
     go = useNavigate(),
     ref = useRef<HTMLDivElement>(null),
     saved = useStore((x) => x.data.saved)
   useEffect(() => {
-    import('./data/problems').then(({ problems }) =>
-      More(problems.map((x) => [x.name + ' · ' + x.platform, '/problems/' + x.id, x.id])),
-    )
+    import('./data/problems')
+      .then(({ problems }) =>
+        More(problems.map((x) => [x.name + ' · ' + x.platform, '/problems/' + x.id, x.id])),
+      )
+      .catch(() => unavailableNow(true))
   }, [])
   const all = [
     ...nav.map(([p, n]) => [n, '/' + p, '']),
@@ -123,6 +126,7 @@ function Palette({ close }: { close: () => void }) {
         </small>
         <small>↑ ↓ Select · Enter Open · Esc Close</small>
       </div>
+      {unavailable && <p role="status">Problems are offline. Reload to search them again.</p>}
       <div className="pick" ref={ref}>
         {filtered.map(([n, path, id], j) => (
           <Link key={path + n} className={i === j ? 'chosen' : ''} to={path} onClick={close}>
@@ -219,7 +223,10 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
   const goal = useStore((s) => s.data.activity[day()] || 0)
   useEffect(() => {
     let active = true
-    void refreshMeta(location.pathname.replace(/\/$/, '') || '/', () => active)
+    void refreshMeta(location.pathname.replace(/\/$/, '') || '/', () => active).catch(() => {
+      // A failed detail import is handled by Boundary. Keep the previous canonical off that route.
+      if (active) document.querySelector('link[rel="canonical"]')?.remove()
+    })
 
     Mobile(false)
     return () => {
