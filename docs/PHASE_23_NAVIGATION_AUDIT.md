@@ -122,3 +122,11 @@ The following index records the pre-change destinations. An action without a URL
 ### /missing
 
 `Skip to content` · `Return home → /` · `Explore lessons → /learn` · `Open roadmap → /roadmap`
+
+## Release changes to the baseline inventory
+
+- The public brand and Home remain on the website. Each Start Learning action opens Dashboard. Learn DSA opens the curriculum and Explore Visualizers opens the catalog.
+- Workspace brand, breadcrumb root and Dashboard share the learner overview intentionally. Settings contains Return to website. Collapse, expand and the mobile drawer are responsive alternatives. The daily goal shows status.
+- A lesson and lab share the same stable ID and open their respective study and playback views. Search distinguishes the two. The problem detail link preserves the entire query and the Library link restores it. Review later adds a revision record for the current profile.
+- Earlier and later steps move through execution events. Hanoi's Previous move and Next move cross transfers. Try puzzle starts a separate challenge. Reset and a direct timeline seek cancel motion.
+- See [guest workflows](../tests/workflow.spec.ts), [practice history](../tests/facets.spec.ts), [lab interactions](../tests/hanoi.spec.ts) and [load failures](../tests/recovery.spec.ts). The inventory above records the old labels for comparison.

@@ -6,10 +6,16 @@ This history follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). T
 
 ### Added
 
+- A learner dashboard with study paths and local activity summaries, editable spatial labs and a reversible [Hanoi studio](docs/PHASE_23_HANOI_VISUALIZATION.md) with a separate manual challenge.
+- 2,969 additional attributed practice links, bringing the offline catalog to 4,640 records across seven platforms.
+
 - Maintainer and contributor documentation, review templates, repository maintenance checks and reporting guidance.
 - A maintainer-approved MIT grant for original work, documented exclusions and a distribution notice generator.
 
 ### Changed
+
+- Start Learning enters the dashboard. Workspace navigation preserves the shell, recent study and filter queries.
+- Practice facets match multiple tags. Recent keeps unvisited matches. Failed application loads offer a user-controlled reload with no storage reset.
 
 - Strengthened repository verification while retaining existing routes, visualizations and browser-only storage.
 

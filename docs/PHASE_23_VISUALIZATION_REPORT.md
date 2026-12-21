@@ -12,3 +12,7 @@ Edit input supports a pair of vertex buttons to connect or disconnect and an equ
 The playback cursor remains the sole source of truth. Spatial motion uses SVG units for matching nodes and interpolates shared edge paths, with transient exit labels removed on cleanup. Adjacent steps can animate, seeks jump directly. Reduced motion skips the timeline. The operation inspector uses Java teaching fragments alongside pseudocode, separate from the full reference programs and the JS/TS sandbox.
 
 See tests/spatial.test.ts, spatial.spec.ts, structures.spec.ts and access.spec.ts. The [QA report](PHASE_23_QA_REPORT.md) tracks presentation checks.
+
+## Browser captures
+
+[Graph playback](phase23/dijkstra.mp4) and [tree playback](phase23/bstDel.mp4) are cropped recordings of the Chromium workspace. At 375 px, Chromium, Firefox and WebKit also completed a step and rewind in both scenes. The [Hanoi report](PHASE_23_HANOI_VISUALIZATION.md) includes the separate disk-transfer recording.

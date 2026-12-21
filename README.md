@@ -11,17 +11,20 @@ DSA05 is a Java-first learning site for data structures and algorithms. A correc
 |Goal|Where to begin|
 |---|---|
 |Understand a concept|Choose a [learning path](https://dsa05.vercel.app/roadmap). Follow a worked example and dry run before attempting a problem.|
+|Explore recursion|Open [Tower of Hanoi](https://dsa05.vercel.app/lab/hanoi). Compare a recursive step with a disk transfer, rewind and try the puzzle yourself. [Watch a run](docs/phase23/hanoi.mp4).|
 |Teach a class|Open [linked list reversal](https://dsa05.vercel.app/lab/reverse). Use input `1 2 3` and ask which reference must be saved. Step forward and rewind to check.|
 |Prepare for interviews|Pick a [pattern](https://dsa05.vercel.app/patterns), practice on the original problem site and use [revision](https://dsa05.vercel.app/revision) to revisit gaps.|
 |Make a first contribution|Reproduce a small issue or add an independent edge case with [the contributor guide](CONTRIBUTING.md).|
 
 The [visualizer catalog](https://dsa05.vercel.app/visualizers) offers **87 core labs and five additional exercises**. The exercises cover transpose, clockwise rotation, spiral traversal, separate chaining and linear probing. They share existing pages. The curriculum spans 22 modules, 87 published guides, 10 study paths, 20 patterns and 4,640 linked practice records. Some syllabus topics are outlines. See [coverage by module](docs/COVERAGE.md) and [data provenance](docs/SOURCES.md).
 
-Topics include arrays, strings, complexity, search, sorting, hashing, linked structures, stacks, queues, recursion, backtracking, trees, heaps, tries, graphs, greedy methods, dynamic programming and bit operations. Compare compatible traces, turn on Predict for guided practice or use classroom mode to present. Measurements and screenshots are in the [studio report](docs/PHASE_21_FINAL_REPORT.md).
+Topics include arrays, strings, complexity, search, sorting, hashing, linked structures, stacks, queues, recursion, backtracking, trees, heaps, tries, graphs, greedy methods, dynamic programming and bit operations. Compare compatible traces, turn on Predict for guided practice or use classroom mode to present. See [graph and tree recordings](docs/PHASE_23_VISUALIZATION_REPORT.md), [practice filters and provenance](docs/PHASE_23_PROBLEM_DATA_REPORT.md) and the [original studio report](docs/PHASE_21_FINAL_REPORT.md).
 
 ![Three independent sorting traces on a shared input](docs/studio/compare.webp)
 
 ## A first study session
+
+**Start Learning** opens your [dashboard](https://dsa05.vercel.app/dashboard) as a guest. A new profile can choose a path immediately. Returning learners see recorded activity, due reviews and next actions. Solves on external platforms are recorded manually.
 
 1. Choose a [roadmap](https://dsa05.vercel.app/roadmap) or start with [binary search](https://dsa05.vercel.app/learn/binary). Check the running time, then predict the next comparison.
 2. Try the [binary search lab](https://dsa05.vercel.app/lab/binary) with `1 3 7 9:7`. Space plays or pauses and the arrow keys step outside form controls. The [Bubble Sort lab](https://dsa05.vercel.app/lab/bubble) also supports side-by-side comparison.
