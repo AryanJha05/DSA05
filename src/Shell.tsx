@@ -44,6 +44,7 @@ const LazyLab = lazy(() => import('./features/Lab')),
   LazyStudy = lazy(() => import('./features/Study')),
   Profiles = lazy(() => import('./features/Profiles')),
   Editor = lazy(() => import('./features/Editor'))
+const LazyPractice = lazy(() => import('./features/PracticeWorkspace'))
 const Dashboard = lazy(() => import('./features/Dashboard'))
 const nav = [
   ['dashboard', 'Dashboard', LayoutDashboard],
@@ -140,6 +141,7 @@ export type Ready = {
   Public?: typeof import('./features/Public').default
   Visualizers?: typeof import('./features/Visualizers').default
   Lab?: typeof import('./features/Lab').default
+  Practice?: typeof import('./features/PracticeWorkspace').default
   Study?: typeof import('./features/Study').default
   Problems?: typeof import('./features/Problems').default
 }
@@ -171,6 +173,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
     Lab = LazyLab,
     Problems = LazyProblems,
     Study = LazyStudy,
+    Practice = LazyPractice,
   } = ready
   const [mac, setMac] = useState(false)
   useEffect(() => {
@@ -199,6 +202,15 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
     light = theme === 'light'
   const path = location.pathname.replace(/\/$/, '') || '/'
   const section = location.pathname.split('/')[1] || 'home'
+  const [lastList, remember] = useState({ profile: activeId, query: '' })
+  useEffect(() => {
+    if (location.pathname === '/problems') remember({ profile: activeId, query: location.search })
+  }, [location.pathname, location.search, activeId])
+  const librarySearch = location.pathname.startsWith('/problems')
+    ? location.search
+    : lastList.profile === activeId
+      ? lastList.query
+      : ''
   const category = section === 'lab' ? 'visualizers' : section
   const action = useNavigationType()
   const item = location.pathname.split('/')[2] || (path === '/lab' ? 'bubble' : undefined)
@@ -282,7 +294,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
               onFocus={() => warm(path)}
               aria-label={name}
               className={() => (category === path ? 'active' : '')}
-              to={'/' + path}
+              to={'/' + path + (path === 'problems' ? librarySearch : '')}
               onClick={() => Mobile(false)}
             >
               <Icon />
@@ -354,7 +366,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             <ChevronRight />
             {item ? (
               <>
-                <Link to={'/' + category}>{title}</Link>
+                <Link to={'/' + category + (category === 'problems' ? librarySearch : '')}>{title}</Link>
                 <ChevronRight />
                 <strong aria-current="page">{topic?.title || item}</strong>
               </>
@@ -418,8 +430,11 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
                   <Route path=":id" element={<Problems />} />
                 </Route>
                 <Route path="playground/:id?" element={item && !topic ? <Missing /> : <Editor />} />
-                {['roadmap', 'patterns', 'revision', 'interview', 'bookmarks', 'settings'].map((key) => (
+                {['roadmap', 'patterns', 'settings'].map((key) => (
                   <Route path={key} key={key} element={<Study section={key} />} />
+                ))}
+                {['revision', 'interview', 'bookmarks'].map((key) => (
+                  <Route key={key} path={key} element={<Practice section={key} />} />
                 ))}
                 <Route path="profiles" element={<Profiles />} />
                 <Route path="*" element={<Missing />} />

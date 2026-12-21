@@ -17,3 +17,11 @@ Parent 2591423. Changed graph and tree traces, Diagram, Lab, Structures, motion 
 ## 23.11 · practice sources
 
 Parent b0d31b7. Added a reproducible offline importer, three supplemental indexes, manual selections, provenance and stable-ID tests. Updated lookup, SEO lookup, coverage, README, sampling and the public count check. See [data report](PHASE_23_PROBLEM_DATA_REPORT.md). Two imports, checksum comparison, npm run validate, lint, repo:check, 311 tests and the 5,171-route build passed with 333 canonical URLs. The initial public spec imported JSON through Playwright without a Node import attribute. Replaced it with a separate filesystem count oracle and reran successfully. Sampling is recorded separately from structural validation. Next implement multi-facet filtering and restore detail navigation.
+
+## Recovered checkpoint · 23.12–13
+
+Parent 039d5c8, verified via GitHub. Vercel preview dpl_HA8GQi8VyFMLthr9oKLkoWUvirTT reported READY at the same SHA. Main cb5320d passed workflow 50702501168. Branch pushes run preview builds, with quality CI on PR. The interrupted workspace contained the completed filter and library changes. Preserved all existing JSON, IDs and URLs.
+
+Recovered Problems, data index, Shell, Study, split PracticeWorkspace, styles, hydration, prerender, docs and facets tests. Verified OR within a facet, AND across facets, secondary patterns, combined ratings, activity, history, Recent, keyboard dismissal and mobile. The first Random test found related lesson titles leaking into text search. Restricted that lookup to the algorithm facet. Last run passed lint, 315 tests, 5,171-page build, 333 canonical URLs and all five focused browser tests. Repeated 315 tests on recovery. Sampled 16 official links with 15 successful responses and one blocked Codeforces request. LeetCode remains manual. Full release checks pending.
+
+Next complete supplemental 23.10A. Reviewed the maintainer’s DDS Recipe 4 source and observed Start in Chromium. Follow with mobile failure recovery and clean QA including another check of the recovered filters.

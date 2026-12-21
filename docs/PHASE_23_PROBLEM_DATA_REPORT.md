@@ -28,4 +28,8 @@ The importer retains existing rows and dates. It rejects invalid IDs, sites and 
 
 Added Codeforces tasks use the existing study thresholds through ratings 1100, 1600 and 2300. Selection uses solved counts only for ordering. Interactive and special entries are excluded. Beginner Contest A/B, C/D and E/F are approximate learning bands. CSES and curated additions have editorial bands. These are preparation suggestions. Contest position alone never establishes a technique. Exercises without an identified technique stay in competitive programming. No current record is assigned a verified free or premium flag. Unavailable ratings are excluded from numeric ranges.
 
-Every problem detail is excluded from indexing. The public count is injected at build time. Individual titles are read from an ID map. New titles are not added to the canonical sitemap.
+All added problem details are excluded from indexing. The original 150 curated problem guides remain indexable. The public count is injected at build time. Individual titles are read from an ID map. New titles are not added to the canonical sitemap.
+
+## Using the filters
+
+Repeated query keys combine choices within a facet. Different facets intersect. Search ignores case and extra spaces and matches title, ID, topic and source tags. Algorithm includes the preparation mapping. Rating bounds are inclusive. Recently viewed first retains unvisited matches. Attempted includes solved work, Attempted, unsolved excludes it. Revision due uses the stored due day, All scheduled includes future dates. Changes start at page one. Detail links, breadcrumbs and the workspace sidebar preserve the library search. Clear filters resets sorting and paging. No access tier is offered without verified data.

@@ -334,3 +334,106 @@
 .lab .pseudo:has(.java-op) .lines {
   min-height: 0;
 }
+
+.practice-tools {
+  gap: 12px;
+}
+.searchrow {
+  display: flex;
+  gap: 8px;
+}
+.searchrow input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.searchrow .mobile-facets {
+  display: none;
+}
+.facet-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 10px;
+}
+.facet-options select,
+.rate input {
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+}
+.rate {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  min-width: 0;
+}
+.rate input {
+  padding-inline: 6px;
+  appearance: textfield;
+}
+.desktop-facets > small {
+  display: block;
+  margin-top: 12px;
+}
+.choices button {
+  background: var(--tint);
+  color: var(--gold);
+  font-size: 12px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.choices button svg {
+  width: 14px;
+  flex-shrink: 0;
+}
+.facet-sheet {
+  padding-top: 15px;
+}
+.prow > small,
+.prow a small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .desktop-facets,
+  .reset-choices span {
+    display: none;
+  }
+  .practice-tools {
+    padding: 12px;
+  }
+  .searchrow {
+    flex-wrap: wrap;
+  }
+  .searchrow input {
+    flex-basis: 100%;
+  }
+  .searchrow .mobile-facets {
+    display: inline-flex;
+    flex: 1;
+  }
+  .facet-sheet :is(select, input, button),
+  .practice-tools :is(input, button) {
+    min-height: 42px;
+  }
+  .facet-sheet input,
+  .practice-tools input {
+    font-size: 16px;
+  }
+  .dialog:has(.facet-sheet) {
+    border-radius: var(--radius);
+  }
+  dialog:has(.facet-sheet) {
+    margin: auto auto 0;
+    max-height: 92dvh;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 18px 18px 0 0;
+  }
+  .facet-sheet > .row:last-child {
+    position: sticky;
+    bottom: 0;
+    padding-block: 12px;
+    background: var(--panel);
+  }
+}

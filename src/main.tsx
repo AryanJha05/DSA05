@@ -21,6 +21,8 @@ async function start() {
     else if (path === '/lab' || path.startsWith('/lab/') || path.startsWith('/learn/'))
       ready.Lab = (await import('./features/Lab')).default
     else if (path.startsWith('/problems')) ready.Problems = (await import('./features/Problems')).default
+    else if (path === '/interview')
+      ready.Practice = (await import('./features/PracticeWorkspace')).default
     else ready.Study = (await import('./features/Study')).default
   }
   const app = (
