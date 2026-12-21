@@ -1,0 +1,43 @@
+name: Bug report
+description: Report a reproducible problem in the website or local setup.
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "This report will be public. Never include learner exports, credentials or sensitive security details. For vulnerabilities use [private disclosure guidance](https://github.com/AryanJha05/DSA05/security/policy)."
+  - type: textarea
+    id: context
+    attributes:
+      label: "Where does it happen?"
+      description: "Route or command, browser and OS, revision or Node version"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: "Steps to reproduce"
+      description: "Give the shortest sequence starting from a fresh page or install."
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: "Current behavior or limitation"
+      description: "Explain the impact. Use synthetic data and remove identifying details."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Expected result and acceptance criteria"
+      description: "How can a reviewer verify the improvement? Include specific observable results."
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: "Environment"
+      description: "For UI reports include OS, browser, viewport, theme and input method. For tooling include runtime versions."
+    validations:
+      required: true

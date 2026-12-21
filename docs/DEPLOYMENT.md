@@ -1,13 +1,13 @@
 # DSA05 on Vercel
 
-Use the existing Vite project [dsaverse](https://vercel.com/aryan-jha-s-projects/dsaverse) and [AryanJha05/DSA05](https://github.com/AryanJha05/DSA05), repository ID 1501704595. The project’s internal name is retained. Push verified commits to main without rewriting history. Vercel builds from the repository root with `npm run build` and serves `dist`. No server functions, analytics, paid services or environment secrets are required.
+Use the existing Vite project [dsaverse](https://vercel.com/aryan-jha-s-projects/dsaverse) and [AryanJha05/DSA05](https://github.com/AryanJha05/DSA05), repository ID 1501704595. The project’s internal name is retained. Use a [reviewed pull request](MAINTENANCE.md) to land verified commits on main. Merging can publish immediately. Record the previous working deployment and verify production approval before merging. Vercel builds from the repository root with `npm run build` and serves `dist`. No server functions, analytics, paid services or environment secrets are required.
 
 The canonical public address is https://dsa05.vercel.app/. Keep old aliases available for exporting existing learners. The generated canonical and sitemap use the primary origin. Equivalent paths are excluded from indexing. Avoid blanket redirects that would prevent recovery from an old origin. Preserve the CSP, referrer, frame and permissions headers in vercel.json. Apply the app script policy separately from the isolated runner’s script hash and WebAssembly policy.
 
 ## Verification
 
 1. Confirm the GitHub main SHA and successful [quality check](https://github.com/AryanJha05/DSA05/actions/workflows/ci.yml). Verify production target, main branch, commit SHA and READY state for the existing project and domain.
-2. Fetch /, /home, /learn/binary, /lab/bubble, /visualizers, /playground/bubble, /runner.html, /sitemap.xml and /robots.txt. Check HTML, headers, scripts, canonical URLs and actual HTTP 404s for missing pages and assets.
+2. Fetch /, /home, /learn/binary, /lab/bubble, /visualizers, /playground/bubble, /runner.html, /LICENSE.txt, /third-party-notices.txt, /sitemap.xml and /robots.txt. Check HTML, headers, scripts, canonical URLs and actual HTTP 404s for missing pages and assets.
 3. In a clean browser profile, exercise homepage links, mobile navigation, lesson completion and persistence, the lab and a real runner invocation. Check console errors. Do not import a test archive into a learner’s browser.
 
 ## Rollback

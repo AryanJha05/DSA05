@@ -1,0 +1,14 @@
+# What you can reuse
+
+Aryan Jha confirmed control of the original project material and authorized the [MIT grant](../LICENSE) on 21 December 2026 IST. It covers original application code, algorithm implementations, educational explanations, authored example code, original graphics and documentation. Keep the notice and permission text in copies or substantial portions. The npm package remains private to prevent accidental publication. Repository visibility is independent of npm publication.
+
+## Boundaries
+
+- The grant does not relicense dependencies, font files, third-party portions of icons, embedded notices or trademarks. Screenshots and the silent recording document DSA05’s own UI. Any visible third-party material retains its own terms. The social preview is a DSA05 screenshot. The Google proof is a deployment-specific verification artifact. Do not reuse it to claim a different property.
+- The practice index contains metadata and outbound links, not a licensed mirror of third-party statement banks. [SOURCES](SOURCES.md) identifies seven platforms and how the records were selected. Samples and schema inspection found titles, IDs, ratings, tags, module mappings and URLs. The index and platform marks are excluded from the project grant to the extent rights belong to others. No blanket permission for bulk republication, scraping, endorsements, problem text, tests, editorials or illustrations is claimed. Check current terms and database rights before redistributing metadata separately. Report a disputed entry privately through the maintainer contact route in [SUPPORT](../SUPPORT.md).
+- The motion engine uses GSAP under Webflow's [standard license](https://gsap.com/standard-license/). DSA05 plays algorithm steps. It does not provide a general no-code animation authoring product. Retain notices and reassess permitted uses for any changed use case. GSAP is a separately restricted dependency. The combined application is not uniformly MIT.
+- The adapted community conduct policy carries its own attribution and license. [Third-party notices](../THIRD_PARTY_NOTICES.md) describes other bundled material. The technical license check is a review aid, not a legal determination.
+
+## Review procedure
+
+Record the author, origin, permission or license and required notices for new material in the PR. For original contributions confirm you have the rights to submit them under MIT. Do not import interview questions or solutions from other platforms. For a dependency change review the actual package license, integrity, license files, bundled subcomponents and conditional exports. Update the notice generator only after review. Run `npm run licenses` and `npm run build`. Inspect `dist/third-party-notices.txt` and retain it with a distributed build. Stop redistribution of disputed material while provenance is resolved.

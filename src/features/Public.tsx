@@ -467,9 +467,9 @@ function Information({ privacy }: { privacy: boolean }) {
           <h2>A beginner's DSA study guide</h2>
           <p>
             Start with arrays and linear scans before learning binary search. In the{' '}
-            <Link to="/learn/binary">binary search lesson</Link>, predict the middle element before
-            every comparison. On a sorted array, each comparison removes roughly half the remaining
-            search space, giving logarithmic time. Try changing the target in the{' '}
+            <Link to="/learn/binary">binary search lesson</Link>, predict the middle element before every
+            comparison. On a sorted array, each comparison removes roughly half the remaining search
+            space, giving logarithmic time. Try changing the target in the{' '}
             <Link to="/lab/binary">interactive lab</Link> and explain why sorted input is required.
           </p>
           <p>
@@ -481,8 +481,8 @@ function Information({ privacy }: { privacy: boolean }) {
           <p>
             When you reach graphs, use <Link to="/lab/bfs">breadth-first search</Link> to explore
             distance in unweighted graphs, then compare it with{' '}
-            <Link to="/lab/dijkstra">Dijkstra's algorithm</Link> for nonnegative edge weights. After
-            each topic, solve a related problem, record the invariant and revisit mistakes using the{' '}
+            <Link to="/lab/dijkstra">Dijkstra's algorithm</Link> for nonnegative edge weights. After each
+            topic, solve a related problem, record the invariant and revisit mistakes using the{' '}
             <Link to="/patterns">problem-solving patterns</Link>. The{' '}
             <Link to="/roadmap">DSA roadmap</Link> connects these topics to their prerequisites.
           </p>

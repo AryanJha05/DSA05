@@ -35,3 +35,23 @@ The [playground](EXECUTION.md) uses a sandboxed iframe, disposable worker and Qu
 ## Phase 21 lab implementation
 
 The [trace contract](PHASE_21_ARCHITECTURE.md) explains event snapshots, GSAP cleanup, prediction statistics and shared-input comparisons. Additional exercises are allowlisted view states under existing lab IDs. They keep their parent canonical, use the same bounded playback controller and leave the original curriculum denominator unchanged. The visualizer index imports descriptive data separately from the simulation engine.
+
+## Contributor data flow
+
+```mermaid
+flowchart TD
+  Browser --> Entry["main.tsx and Shell.tsx"]
+  Entry --> Public["Public pages"]
+  Entry --> Lab["Lab workspace"]
+  Lab --> Run["Validated built-in algorithm"]
+  Run --> Frame["Cloned frame plus operation"]
+  Frame --> Cursor["One playback cursor"]
+  Cursor --> UI["Diagram, teaching line and state inspector"]
+  Lab --> Profiles["Zustand and Zod profile store"]
+  Profiles --> Storage["Origin-local storage"]
+  Entry --> Editor["Lazy Monaco editor"]
+  Editor --> Bridge["Sandboxed iframe"]
+  Bridge --> Worker["Disposable QuickJS worker"]
+```
+
+The active profile supplies the theme to the shell. CSS variables in src/theme.css define the shared palette. Public and studio styles are scoped. A profile change remounts workspace state. Route metadata is independent of personal state. The static build runs code generation, prerendering, distribution notices and output inspection. See [development](DEVELOPMENT.md), [teaching content](CONTENT_GUIDELINES.md) and [verification](TESTING.md).

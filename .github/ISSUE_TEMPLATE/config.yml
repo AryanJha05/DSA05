@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/AryanJha05/DSA05/security/policy
+    about: Read the disclosure policy before sharing any vulnerability information.
+  - name: Support and progress recovery
+    url: https://github.com/AryanJha05/DSA05/blob/main/SUPPORT.md
+    about: Get help without sharing private data.
