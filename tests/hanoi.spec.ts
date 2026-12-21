@@ -93,3 +93,22 @@ test('three rods on a phone, reduced motion, predictions and a separate manual c
   await page.getByText('Exit classroom').tap()
   await page.close()
 })
+
+test('the recursive Java view and shared pseudocode both follow the recorded state', async ({
+  page,
+}) => {
+  await page.goto('/lab/hanoi')
+  const height = () => page.locator('.player').evaluate((player) => player.clientHeight)
+  await page.evaluate(() => document.fonts.ready)
+  const closed = await height()
+  await page.getByText('Pseudocode and variables', { exact: true }).click()
+  expect(await height()).toBe(closed)
+  await expect(page.getByLabel('Copy pseudocode')).toBeVisible()
+  await page.getByRole('button', { name: 'Next move' }).click()
+  await expect(page.locator('.lines .current span')).toHaveText('2')
+  await expect(page.locator('.hanoi-code pre code[aria-current]')).toContainText('transfer(n,src,dst)')
+  await page.getByLabel('Timeline').press('End')
+  await expect(page.locator('.vars')).toBeVisible()
+  await expect(page.locator('.vars')).toContainText('result7')
+  await expect(page.locator('.rod-count')).toContainText('7 / 7')
+})

@@ -39,3 +39,9 @@ Parent 125a248 includes the Hanoi implementation. Added startup.js, error handof
 Lint including typecheck, 326 unit/component tests, build (5,171 routes, 333 indexable), format:check, repo:check and 13 focused browser tests passed. Missing JS, a dropped workspace import, delayed hydration, an offline/online change, browser restart, static lesson and saved progress were exercised. No automatic refresh or data deletion. The original physical-device incident has no captured network log.
 
 Five fresh local 390 × 844 Chromium contexts per route, median ms from navigation to ready, cb5320d → candidate. Dashboard 390 → 392, problems 134 → 173, Dijkstra 142 → 151, BST deletion 124 → 155, Hanoi 128 → 137. Search through two frames 25 → 30 ms. The expanded catalog adds measurable work on its own route. This is a lab probe. Next verify in a clean checkout, attach recordings, review the PR checks and preview, then verify the authorized Vercel release.
+
+## 23.15 · inspector regression
+
+Clean candidate 7609137 passed install, repository policy, dependency and secret scans, static checks, 326 unit tests, example checks and the production build. First full browser result was 78 passed, 1 failed. The core-lab sweep found that the Hanoi replacement removed the shared active pseudocode line and variables. Restored the entire original inspector with copy support in expandable details alongside Java. Kept the original sweep unchanged.
+
+Changed Lab, hanoi.css and the Hanoi browser tests. The lab sweep, Hanoi cases and theme/axe scan passed 6/6 after restoration. A subsequent alignment change prevented the expanded inspector from stretching the player but collapsed it in a phone flex container. The size test caught this and explicit width restored the mobile board. The rebuilt Hanoi suite passed 4/4 including the new height assertion. Next run the full 80 cases against the fixed checkout and verify the final preview and main.

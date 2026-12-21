@@ -862,10 +862,16 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                   }}
                 />
                 {hanoi ? (
-                  <HanoiCode
-                    f={flight ? (flight.target > i ? frames[flight.target] : f) : f}
-                    reverse={!!flight && flight.target < i}
-                  />
+                  <div className="stack">
+                    <HanoiCode
+                      f={flight ? (flight.target > i ? frames[flight.target] : f) : f}
+                      reverse={!!flight && flight.target < i}
+                    />
+                    <details className="hanoi-inspector">
+                      <summary>Pseudocode and variables</summary>
+                      <CodePanel d={d} f={f} previous={frames[i - 1]} />
+                    </details>
+                  </div>
                 ) : (
                   <CodePanel d={d} f={f} previous={frames[i - 1]} />
                 )}

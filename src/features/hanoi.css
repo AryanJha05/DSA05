@@ -99,6 +99,8 @@
   margin: 7px 0;
 }
 .player:has(.hanoi) {
+  width: 100%;
+  align-self: start;
   container-type: inline-size;
 }
 @container (max-width:435px) {
@@ -139,4 +141,17 @@
   .hanoi .towers g[data-disk] text {
     font-size: 22px;
   }
+}
+
+.hanoi-inspector summary {
+  padding: 12px var(--inset);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--txt);
+  background: var(--surface);
+  font-size: 14px;
+  cursor: pointer;
+}
+.hanoi-inspector[open] summary {
+  margin-bottom: 12px;
 }
