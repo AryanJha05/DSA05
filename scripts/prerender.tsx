@@ -1,3 +1,4 @@
+import Practice from '../src/features/PracticeWorkspace'
 import { slug, publicPage, Missing } from '../src/navigation'
 import { renderToString, renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom'
@@ -83,7 +84,9 @@ for (const path of routes) {
         ? ''
         : renderToString(
             <StaticRouter location={path}>
-              <Shell ready={{ Lab, Problems, Study, Public, Visualizers, count: problems.length }} />
+              <Shell
+                ready={{ Lab, Problems, Study, Practice, Public, Visualizers, count: problems.length }}
+              />
             </StaticRouter>,
           )
   if (!m.private) assert(html.includes('<h1') && !html.includes('Loading workspace'), path)

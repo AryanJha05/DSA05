@@ -1,0 +1,457 @@
+:root {
+  --quick: 140ms;
+  --change: 220ms;
+  --ease: cubic-bezier(0.2, 0.75, 0.2, 1);
+  --gap: clamp(14px, 1.7vw, 24px);
+  --focus: 2px solid var(--gold);
+}
+@keyframes workspace-in {
+  from {
+    opacity: 0.65;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes extend {
+  from {
+    transform: scaleX(0.15);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .shell main > .page,
+  .shell main > .lab,
+  .shell .tabs + [class],
+  dialog[open] .dialog {
+    animation: workspace-in var(--change) var(--ease);
+  }
+  .side {
+    transition: width var(--change) var(--ease);
+    overflow-x: hidden;
+  }
+  .body {
+    transition: margin-left var(--change) var(--ease);
+  }
+  .shell nav a.active:before {
+    content: '';
+    width: 3px;
+    background: var(--gold);
+    position: absolute;
+    inset: 20% auto 20% 0;
+    border-radius: 2px;
+    animation: workspace-in var(--quick) var(--ease);
+  }
+  .shell nav a.active {
+    position: relative;
+  }
+  .shell :is(button, .btn, .dash-links a) {
+    transition:
+      background-color var(--quick),
+      border-color var(--quick),
+      transform var(--quick) var(--ease);
+  }
+  .shell :is(button, .btn):active:not(:disabled) {
+    transform: scale(0.98);
+  }
+  .public-site .calls {
+    animation: workspace-in 0.28s var(--ease);
+  }
+  .dash-links a:hover {
+    transform: translateY(-2px);
+    border-color: var(--bar);
+  }
+}
+.route-loader {
+  display: grid;
+  gap: 1rem;
+  color: var(--muted);
+  width: min(600px, 85%);
+  padding: 1rem;
+}
+.route-loader:after {
+  content: '';
+  height: 120px;
+  border-radius: var(--radius);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: 0 140px 0 var(--panel);
+}
+.dash {
+  gap: var(--gap);
+  max-width: 1360px;
+}
+.dash-top,
+.dash-links,
+.dash-kpi {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--gap);
+}
+.dash-top > *,
+.dash-links > *,
+.dash-kpi > * {
+  min-width: 0;
+}
+.dash .resume,
+.dash .daily {
+  justify-content: space-between;
+  padding: clamp(18px, 2.3vw, 32px);
+}
+.dash .resume {
+  gap: 13px;
+  background: linear-gradient(108deg, var(--surface) 62%, var(--tint));
+}
+.dash .resume h2 {
+  margin: 0;
+}
+.dash .daily svg,
+.dash-links svg:first-child {
+  color: var(--bar);
+  width: 22px;
+  height: 22px;
+}
+.dash-meter {
+  height: 7px;
+  background: var(--raised);
+  border-radius: 8px;
+  margin: 14px 0;
+  overflow: hidden;
+}
+.dash-meter i {
+  display: block;
+  background: var(--gold);
+  height: 100%;
+}
+.dash-kpi {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  overflow: hidden;
+}
+.dash-kpi > div {
+  padding: var(--inset);
+  display: grid;
+  gap: 6px;
+  border-inline-end: 1px solid var(--line);
+}
+.dash-kpi strong {
+  font: 600 clamp(19px, 1.65vw, 25px) var(--mono);
+}
+.dash .heat {
+  max-width: 480px;
+  gap: 4px;
+}
+.dash .heat span {
+  aspect-ratio: auto;
+  height: 16px;
+  background: var(--raised);
+}
+.dash-links {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.dash-links .card {
+  color: var(--ink);
+  gap: 10px;
+}
+.dash-links strong {
+  font-size: 17px;
+}
+.dash .row > .btn {
+  white-space: normal;
+}
+.dash .card a:not(.btn),
+.dash .stack > a:not(.btn) {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--stroke);
+}
+.dash .card a:not(.btn):hover {
+  color: var(--gold);
+}
+@media (max-width: 850px) {
+  .dash-top {
+    grid-template-columns: 1fr;
+  }
+  .dash-kpi {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dash-links {
+    grid-template-columns: 1fr;
+  }
+  .dash-kpi > div {
+    border-bottom: 1px solid var(--line);
+  }
+}
+@media (max-width: 520px) {
+  .dash .resume .btn {
+    width: 100%;
+  }
+  .dash .card {
+    gap: 14px;
+  }
+  .dash-kpi > div {
+    padding: 13px;
+  }
+}
+
+.lab .stage:has(.atlas) {
+  padding: 12px;
+  gap: 10px;
+}
+.lab .stage .network-viewport {
+  max-height: none;
+  overflow: visible;
+  min-width: 0;
+}
+.atlas {
+  width: 100%;
+  min-width: 0;
+  container-type: inline-size;
+}
+.atlas-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.atlas-tools button,
+.atlas-tools select {
+  font-size: 12px;
+  min-height: 34px;
+  min-width: 34px;
+  padding: 5px 9px;
+  background: var(--surface);
+}
+.atlas-tools button:hover {
+  background: var(--raised);
+}
+.lab .network-viewport .atlas-tools svg {
+  min-width: 0;
+  width: 16px;
+  height: 16px;
+}
+.lab .stage .network-viewport .atlas svg.network {
+  width: 100%;
+  min-width: 0 !important;
+  height: clamp(212px, 57cqw, 340px);
+  max-height: none !important;
+  touch-action: none;
+  cursor: grab;
+}
+.lab.full .stage .atlas svg.network {
+  height: 45vh;
+}
+.lab .atlas svg.network:active {
+  cursor: grabbing;
+}
+.atlas .network g:focus-visible circle {
+  stroke-width: 5;
+  stroke-dasharray: 6 3;
+}
+.atlas .network .cost text {
+  font-size: 15px;
+  font-weight: 600;
+}
+.atlas-info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.atlas-info :is(small, summary, p) {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--txt);
+}
+.atlas-info strong {
+  color: var(--good);
+  font-size: 13px;
+}
+.atlas-info summary {
+  display: list-item;
+  cursor: pointer;
+  min-height: 24px;
+  padding: 3px;
+}
+.atlas-info code {
+  min-width: 24px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--stroke);
+  padding: 4px 6px;
+  border-radius: 6px;
+}
+.atlas-info code.current {
+  border-color: var(--gold);
+}
+.atlas-info details[open] {
+  width: 100%;
+}
+@container (max-width:360px) {
+  .atlas-tools button span {
+    display: none;
+  }
+  .atlas-tools select {
+    max-width: 102px;
+  }
+  .atlas-tools button {
+    min-width: 32px;
+    padding: 5px;
+  }
+}
+@media (max-width: 700px) {
+  .lab .stage:has(.atlas) {
+    padding: 8px;
+  }
+  .atlas-tools button,
+  .atlas-tools select {
+    min-height: 38px;
+  }
+  .atlas-info {
+    gap: 3px 10px;
+  }
+}
+
+.lab .java-op code {
+  display: block;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--ink);
+  margin-top: 5px;
+}
+.lab .java-op {
+  padding-block: 10px;
+  border-top: 1px solid var(--stroke);
+}
+.lab .pseudo:has(.java-op) .lines {
+  min-height: 0;
+}
+
+.practice-tools {
+  gap: 12px;
+}
+.searchrow {
+  display: flex;
+  gap: 8px;
+}
+.searchrow input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+}
+.searchrow .mobile-facets {
+  display: none;
+}
+.facet-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 10px;
+}
+.facet-options select,
+.rate input {
+  width: 100%;
+  min-width: 0;
+  font-size: 13px;
+}
+.rate {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  min-width: 0;
+}
+.rate input {
+  padding-inline: 6px;
+  appearance: textfield;
+}
+.desktop-facets > small {
+  display: block;
+  margin-top: 12px;
+}
+.choices button {
+  background: var(--tint);
+  color: var(--gold);
+  font-size: 12px;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.choices button svg {
+  width: 14px;
+  flex-shrink: 0;
+}
+.facet-sheet {
+  padding-top: 15px;
+}
+.prow > small,
+.prow a small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  .desktop-facets,
+  .reset-choices span {
+    display: none;
+  }
+  .practice-tools {
+    padding: 12px;
+  }
+  .searchrow {
+    flex-wrap: wrap;
+  }
+  .searchrow input {
+    flex-basis: 100%;
+  }
+  .searchrow .mobile-facets {
+    display: inline-flex;
+    flex: 1;
+  }
+  .facet-sheet :is(select, input, button),
+  .practice-tools :is(input, button) {
+    min-height: 42px;
+  }
+  .facet-sheet input,
+  .practice-tools input {
+    font-size: 16px;
+  }
+  .dialog:has(.facet-sheet) {
+    border-radius: var(--radius);
+  }
+  dialog:has(.facet-sheet) {
+    margin: auto auto 0;
+    max-height: 92dvh;
+    width: 100%;
+    max-width: 100%;
+    border-radius: 18px 18px 0 0;
+  }
+  .facet-sheet > .row:last-child {
+    position: sticky;
+    bottom: 0;
+    padding-block: 12px;
+    background: var(--panel);
+  }
+}
+
+#recovery {
+  position: fixed;
+  z-index: 10000;
+  top: max(12px, env(safe-area-inset-top));
+  inset-inline: 12px;
+  margin-inline: auto;
+  max-width: 32rem;
+  padding: 16px;
+  border-radius: var(--radius);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--gold);
+  box-shadow: var(--shadow);
+}
+#recovery p {
+  margin: 0 0 12px;
+}

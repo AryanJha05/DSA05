@@ -15,3 +15,7 @@ Collected on 18 December 2026. No statements or editorials are mirrored. Count u
 LeetCode and HackerRank levels are from the sites. Other levels are study recommendations. Codeforces carries its numerical rating separately. Modules are learning suggestions and can cover several approaches. Problem-specific hints are identified in the interface. General coaching does not assert a particular solution works. Full official requirements remain at the linked source.
 
 Run `npm run links` to check up to three representative URLs per source. Set LIMIT to increase the total for a longer sequential check. The script waits between requests and backs off blocked hosts. HTTP status cannot confirm metadata. Index verification cannot guarantee ongoing URL availability. Follow up manually before removing redirects or suspected missing pages.
+
+## Phase 23 additions
+
+See the [inventory and importer](PHASE_23_PROBLEM_DATA_REPORT.md) for added records, editorial difficulty rules and provenance. The sampling script leaves LeetCode for manual review. All entries remain subject to structural validation.

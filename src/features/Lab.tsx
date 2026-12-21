@@ -1,3 +1,4 @@
+import { Hanoi, HanoiCode } from './Hanoi'
 import { exercises, exerciseById, exerciseUrl } from '../data/exercises'
 import { exerciseTrace } from '../algorithms/exercises'
 import { exerciseCode } from '../data/exerciseCode'
@@ -38,6 +39,7 @@ import {
 import { catalog, inUnit, modules, type Algorithm } from '../data/catalog'
 import { run, formats, randomInput } from '../algorithms'
 import { memoSteps, compareFib } from '../algorithms/dp'
+import { operationJava } from './operationJava'
 import { example, type Frame, type Graph } from '../algorithms/core'
 import { Dialog, Level, Save, Notes } from '../components/ui'
 import { CallTree, Diagram, GraphEditor } from './Diagram'
@@ -124,6 +126,12 @@ function CodePanel({ d, f, previous }: { d: Algorithm; f: Frame; previous?: Fram
             </div>
           ))}
         </div>
+        {operationJava(f) && (
+          <div className="tip java-op">
+            <small>JAVA · OPERATION FRAGMENT</small>
+            <code>{operationJava(f)}</code>
+          </div>
+        )}
         {d.lines.length < 6 && (
           <div className="tip">
             <small>KEY IDEA</small>
@@ -251,6 +259,8 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
     [error, ErrorText] = useState(''),
     [g, G] = useState(example(id === 'topo')),
     [draft, Draft] = useState(g)
+  const hanoi = id === 'hanoi'
+  const [flight, fly] = useState<{ target: number; step: boolean }>()
   const [animate, Animate] = useState(true),
     [skip, Skip] = useState(false)
   const [i, I] = useState(0),
@@ -306,25 +316,56 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   const resize = useRef(false)
   useEffect(() => {
     visit(exercise?.parent ?? id)
-  }, [id, exercise])
+    const key = learn ? 'lastLesson' : 'lastLab'
+    if (useStore.getState().data[key] !== id) update({ [key]: id })
+  }, [id, exercise, learn])
   useEffect(() => {
     if (tab !== 'Visualization') {
+      fly(undefined)
       PlayNow(false)
       return
     }
-    if (!playing) return
+    if (!playing || flight) return
+    if (hanoi && frames[i + 1]?.event.kind === 'move') {
+      fly({ target: i + 1, step: false })
+      return
+    }
     if (i >= last) {
       PlayNow(false)
       return
     }
-    const timer = setTimeout(() => {
-      const next = i + 1
-      I(next)
-      if (guided && !other && checkpoint(frames, next) && prediction(frames, next, wins)) PlayNow(false)
-    }, 800 / speed)
+    const timer = setTimeout(
+      () => {
+        const next = i + 1
+        I(next)
+        if (guided && !other && checkpoint(frames, next) && prediction(frames, next, wins))
+          PlayNow(false)
+      },
+      (hanoi ? 470 : 800) / speed,
+    )
     return () => clearTimeout(timer)
-  }, [playing, i, last, speed, tab, guided, other, frames, wins])
+  }, [playing, i, last, speed, tab, guided, other, frames, wins, hanoi, flight])
+  function land() {
+    if (!flight) return
+    I(flight.target)
+    PlayNow(
+      !flight.step &&
+        !(guided && checkpoint(frames, flight.target) && prediction(frames, flight.target, wins)),
+    )
+    fly(undefined)
+  }
   function jump(j: number, instant = false) {
+    if (
+      hanoi &&
+      !instant &&
+      frames[j] &&
+      Math.abs(Number(frames[j].v.moves) - Number(f.v.moves)) === 1
+    ) {
+      fly({ target: j, step: true })
+      PlayNow(true)
+      return
+    }
+    fly(undefined)
     Skip(instant || Math.abs(i - j) > 1)
     if (animate && !instant) prepareMotion()
     PlayNow(false)
@@ -333,7 +374,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   function play() {
     Skip(false)
     if (animate) prepareMotion()
-    if (i >= last) I(0)
+    if (i >= last && !flight) I(0)
     PlayNow(!playing)
   }
   useEffect(() => {
@@ -526,7 +567,15 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
               <div className="cardhead">
                 <h2 className="paneltitle">
                   <ChartNoAxesColumn />
-                  {sort ? 'Array visualization' : graph ? 'Graph editor' : 'Execution state'}
+                  {hanoi
+                    ? 'Hanoi studio'
+                    : sort
+                      ? 'Array visualization'
+                      : graph
+                        ? 'Graph studio'
+                        : f.tree
+                          ? 'Tree studio'
+                          : 'Execution state'}
                 </h2>
                 <div className="row tight">
                   <button
@@ -551,20 +600,22 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                     <Shuffle />
                     <span>Random input</span>
                   </button>
-                  <button
-                    className="mini"
-                    aria-label="Edit input"
-                    onClick={() => {
-                      PlayNow(false)
-                      Raw(input)
-                      Draft(g)
-                      ErrorText('')
-                      Edit(true)
-                    }}
-                  >
-                    <PencilLine />
-                    <span>Edit input</span>
-                  </button>
+                  {!hanoi && (
+                    <button
+                      className="mini"
+                      aria-label="Edit input"
+                      onClick={() => {
+                        PlayNow(false)
+                        Raw(input)
+                        Draft(g)
+                        ErrorText('')
+                        Edit(true)
+                      }}
+                    >
+                      <PencilLine />
+                      <span>Edit input</span>
+                    </button>
+                  )}{' '}
                   <button
                     className="plain"
                     aria-label={full ? 'Exit fullscreen' : 'Fullscreen'}
@@ -653,6 +704,19 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                         )
                       })}
                     </div>
+                  ) : hanoi ? (
+                    <Hanoi
+                      frames={frames}
+                      index={i}
+                      to={flight?.target}
+                      go={jump}
+                      stop={() => PlayNow(false)}
+                      speed={speed}
+                      paused={!playing}
+                      land={land}
+                      animate={animate}
+                      configure={(value) => apply(value, g)}
+                    />
                   ) : (
                     <Diagram
                       speed={speed}
@@ -667,7 +731,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                   )}
                 </div>
               </div>
-              {wantsPause && !playing && (
+              {wantsPause && !playing && !flight && (
                 <Challenge
                   key={id + input + JSON.stringify(g) + i}
                   frames={frames}
@@ -676,9 +740,15 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                 />
               )}
               <div className="legend">
-                <span>{sort ? 'Unsorted' : 'Data'}</span>
-                <span>{sort && f.event.kind === 'compare' ? 'Comparing' : 'Active'}</span>
-                <span>{sort ? 'Sorted' : 'Visited'}</span>
+                {hanoi ? (
+                  <small>Steps include calls and returns</small>
+                ) : (
+                  <>
+                    <span>{sort ? 'Unsorted' : graph ? 'Frontier / parent' : 'Data'}</span>
+                    <span>{sort && f.event.kind === 'compare' ? 'Comparing' : 'Active'}</span>
+                    <span>{sort ? 'Sorted' : 'Visited'}</span>
+                  </>
+                )}
                 {!other && (
                   <label>
                     <input
@@ -791,7 +861,20 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                     }
                   }}
                 />
-                <CodePanel d={d} f={f} previous={frames[i - 1]} />
+                {hanoi ? (
+                  <div className="stack">
+                    <HanoiCode
+                      f={flight ? (flight.target > i ? frames[flight.target] : f) : f}
+                      reverse={!!flight && flight.target < i}
+                    />
+                    <details className="hanoi-inspector">
+                      <summary>Pseudocode and variables</summary>
+                      <CodePanel d={d} f={f} previous={frames[i - 1]} />
+                    </details>
+                  </div>
+                ) : (
+                  <CodePanel d={d} f={f} previous={frames[i - 1]} />
+                )}
               </>
             )}
           </div>
@@ -802,9 +885,13 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                   <Lightbulb />
                 </span>
                 <div>
-                  <h2 className="paneltitle">Step insight · {f.event.kind}</h2>
+                  <h2 className="paneltitle">Step insight · {flight ? 'move' : f.event.kind}</h2>
                   <p role="status" aria-live="polite" aria-atomic="true">
-                    {f.text}
+                    {flight
+                      ? flight.target > i
+                        ? 'Lift, cross above the rods and lower the disk onto its stack.'
+                        : 'Undo the transfer to restore the preceding stacks.'
+                      : f.text}
                   </p>
                 </div>
               </div>
@@ -818,7 +905,12 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                   Space <b>{d.space}</b>
                 </span>
                 {!other && (
-                  <button className="plain" aria-label="Toggle code panel" onClick={() => Wide(!wide)}>
+                  <button
+                    className="plain"
+                    aria-expanded={!wide}
+                    aria-label="Toggle code panel"
+                    onClick={() => Wide(!wide)}
+                  >
                     {wide ? <PanelRightOpen /> : <PanelRightClose />}
                   </button>
                 )}
@@ -964,7 +1056,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
       {edit && (
         <Dialog title={graph ? 'Edit graph' : 'Edit input'} close={() => Edit(false)}>
           {graph ? (
-            <GraphEditor g={draft} set={Draft} />
+            <GraphEditor id={id} g={draft} set={Draft} />
           ) : (
             <>
               <label className="stack">
@@ -976,6 +1068,53 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                 <input maxLength={160} value={raw} onChange={(e) => Raw(e.target.value)} autoFocus />
               </label>
               <Builder d={d} raw={raw} set={Raw} />
+              {d.module >= 13 && d.module <= 16 && (
+                <div className="row wrap">
+                  <button onClick={() => Raw(d.input)}>Reset example</button>
+                  {d.module !== 16 && (
+                    <>
+                      <button
+                        onClick={() => Raw('8 4 12 2 6 10 14' + (d.input.includes(':') ? ':8' : ''))}
+                      >
+                        Balanced input
+                      </button>
+                      <button onClick={() => Raw('1 2 3 4 5 6' + (d.input.includes(':') ? ':3' : ''))}>
+                        Ascending input
+                      </button>
+                    </>
+                  )}
+                  {id === 'bstAdd' && (
+                    <label>
+                      Insert key{' '}
+                      <input
+                        type="number"
+                        min="-999"
+                        max="999"
+                        onKeyDown={(e) => {
+                          if (
+                            e.key === 'Enter' &&
+                            e.currentTarget.value &&
+                            e.currentTarget.validity.valid
+                          ) {
+                            Raw(raw.trim() + ' ' + e.currentTarget.value)
+                            e.currentTarget.value = ''
+                          }
+                        }}
+                      />
+                      <small>Press Enter to append before applying.</small>
+                    </label>
+                  )}
+                  <small>
+                    {d.module === 13
+                      ? 'Level order · complete binary tree'
+                      : d.module === 14
+                        ? 'Insertion order · duplicate keys are ignored'
+                        : d.module === 15
+                          ? 'Array order · min heap'
+                          : 'Lowercase words · ✓ ends a word'}
+                  </small>
+                </div>
+              )}
               <small>
                 Example · {d.input}
                 <br />

@@ -11,6 +11,9 @@ try {
   for (const [id, width, height] of [
     ['bubble', 1440, 900],
     ['bfs', 1440, 900],
+    ['dijkstra', 390, 844],
+    ['bstDel', 1440, 900],
+    ['hanoi', 390, 844],
     ['lcs', 390, 844],
     ['reverse', 390, 844],
   ]) {

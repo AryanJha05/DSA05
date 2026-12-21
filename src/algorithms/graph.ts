@@ -107,7 +107,17 @@ export function graph(c: Trace, id: string, g: Graph) {
       }
       q.length = 0
     }
-    if (top) return end(visited.length < n ? 'Directed cycle' : visited)
+    if (top) {
+      s(
+        4,
+        visited.length < n
+          ? 'Vertices remain with positive indegree. The graph contains a directed cycle.'
+          : 'Every vertex was processed.',
+        [],
+        { order: visited.join(' → ') },
+      )
+      return end(visited.length < n ? 'Directed cycle' : visited)
+    }
     if (bip) return end('Bipartite')
     c.v = { order: visited.join(' → ') }
     return destination(dist[t])
@@ -144,11 +154,24 @@ export function graph(c: Trace, id: string, g: Graph) {
     c.grid = d
     s(1, 'Set direct costs.')
     for (const k of nodes) {
-      s(2, 'Allow routes via ' + k, [k])
+      s(2, 'Allow routes via ' + k, [k], { via: k })
       for (const i of nodes)
         for (const j of nodes) {
           const via = d[i][k] + d[k][j]
           if (d[i][j] > via) {
+            s(
+              3,
+              'Read the two costs through ' + k,
+              [i, k, j],
+              { via: k, prior: d[i][j], candidate: via },
+              {
+                kind: 'read',
+                dependencies: [
+                  [i, k],
+                  [k, j],
+                ],
+              },
+            )
             d[i][j] = via
             s(
               3,
@@ -192,11 +215,23 @@ export function graph(c: Trace, id: string, g: Graph) {
     else {
       for (let pass = 1; pass < n; pass++) {
         let changed = false
+        c.v.pass = pass
         s(2, 'Relax all edges.', [], { pass })
         for (const e of arcs) if (relax(e)) changed = true
         if (!changed) break
       }
-      if (arcs.some(([u, v, w]) => dist[u] + w < dist[v])) return end('Reachable negative cycle')
+      const conflict = arcs.find(([u, v, w]) => dist[u] + w < dist[v])
+      if (conflict) {
+        const [u, v] = conflict
+        s(
+          4,
+          'A reachable edge still improves after n − 1 passes. Repeating the cycle can reduce cost without limit.',
+          [u, v],
+          {},
+          { edge: [u, v] },
+        )
+        return end('Reachable negative cycle')
+      }
     }
     return destination(dist[t])
   }
@@ -231,7 +266,13 @@ export function graph(c: Trace, id: string, g: Graph) {
       b = root(v)
     s(2, 'Find representatives.', [u, v], { a, b }, { edge: [u, v] })
     if (a === b) {
-      s(4, 'Already connected.', [u, v])
+      s(
+        4,
+        'Already connected.',
+        [u, v],
+        { total, components: n - c.selected.length },
+        { kind: 'reject', edge: [u, v] },
+      )
       continue
     }
     if (size[a] < size[b]) [a, b] = [b, a]
@@ -239,7 +280,13 @@ export function graph(c: Trace, id: string, g: Graph) {
     size[a] += size[b]
     total += w
     c.selected.push(e)
-    s(3, 'Attach ' + b + ' under ' + a, [a, b], { total, components: n - c.selected.length })
+    s(
+      3,
+      'Attach ' + b + ' under ' + a,
+      [a, b],
+      { total, components: n - c.selected.length },
+      { edge: [u, v] },
+    )
   }
   if (mst) return end(total, c.selected.length === n - 1 ? 'Tree cost' : 'Forest cost')
   return end(n - c.selected.length, 'Components')

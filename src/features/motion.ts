@@ -26,7 +26,9 @@ export function identities(values: Frame['values']) {
 }
 export function useMotion(frame: Frame, speed: number, animate: boolean, playing: boolean) {
   const ref = useRef<HTMLDivElement>(null),
-    previous = useRef<{ f: Frame; marks: Map<string, Stamp> } | undefined>(undefined)
+    previous = useRef<{ f: Frame; marks: Map<string, Stamp>; wires: Map<string, string> } | undefined>(
+      undefined,
+    )
   useLayoutEffect(() => {
     const root = ref.current
     if (!root) return
@@ -45,13 +47,18 @@ export function useMotion(frame: Frame, speed: number, animate: boolean, playing
       marks = new Map<string, Stamp>()
     nodes.forEach((el, i) => {
       const box = el.getBoundingClientRect()
+      const pos = el.dataset.coordinates?.split(',').map(Number)
       marks.set(ids[i], {
-        x: box.left - bounds.left,
-        y: box.top - bounds.top,
+        x: pos?.[0] ?? box.left - bounds.left,
+        y: pos?.[1] ?? box.top - bounds.top,
         value: el.textContent || '',
       })
     })
-    previous.current = { f: frame, marks }
+    const wires = new Map<string, string>()
+    root
+      .querySelectorAll<SVGPathElement>('[data-wire]')
+      .forEach((el) => wires.set(el.dataset.wire!, el.getAttribute('d')!))
+    previous.current = { f: frame, marks, wires }
     if (
       !animate ||
       media.matches ||
@@ -67,7 +74,13 @@ export function useMotion(frame: Frame, speed: number, animate: boolean, playing
     }
     const duration = Math.min(0.52, 0.54 / speed)
     const tl: Timeline = tween.timeline({ defaults: { duration, ease: 'power2.out' } })
-    const fade: HTMLElement[] = []
+    root.querySelectorAll<SVGPathElement>('[data-wire]').forEach((el) => {
+      const old =
+        last.wires.get(el.dataset.wire!) ?? last.wires.get(el.dataset.wire!.replace(/-pulse$/, ''))
+      if (old) tl.fromTo(el, { attr: { d: old } }, { attr: { d: el.getAttribute('d')! } }, 0)
+      else tl.fromTo(el, { opacity: 0 }, { opacity: 1, clearProps: 'opacity' }, 0)
+    })
+    const fade: Element[] = []
     nodes.forEach((el, i) => {
       const old = last.marks.get(ids[i]),
         now = marks.get(ids[i])!
@@ -81,7 +94,7 @@ export function useMotion(frame: Frame, speed: number, animate: boolean, playing
         ) {
           tl.fromTo(
             el,
-            { x: (old.x - now.x) / matrix.a, y: (old.y - now.y) / matrix.d },
+            { x: old.x - now.x, y: old.y - now.y },
             { x: 0, y: 0, clearProps: 'transform' },
             0,
           )
@@ -110,7 +123,26 @@ export function useMotion(frame: Frame, speed: number, animate: boolean, playing
     })
     if (marks.size < last.marks.size)
       for (const [key, old] of last.marks) {
-        if (marks.has(key) || key.startsWith('tree-')) continue
+        if (marks.has(key)) continue
+        if (key.startsWith('tree-')) {
+          const svg = root.querySelector('svg.network')
+          if (svg) {
+            const ghost = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+            ghost.setAttribute('aria-hidden', 'true')
+            ghost.setAttribute('x', String(old.x))
+            ghost.setAttribute('y', String(old.y + 6))
+            ghost.textContent = old.value
+            svg.prepend(ghost)
+            fade.push(ghost)
+            tl.fromTo(
+              ghost,
+              { opacity: 0.65 },
+              { opacity: 0, y: -15, duration: duration * 0.65, onComplete: () => ghost.remove() },
+              0,
+            )
+          }
+          continue
+        }
         const ghost = document.createElement('span')
         ghost.className = 'depart'
         ghost.setAttribute('aria-hidden', 'true')

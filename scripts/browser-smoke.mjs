@@ -11,6 +11,8 @@ const paths = [
   '/lab/bubble',
   '/lab/reverse',
   '/lab/dijkstra',
+  '/lab/bstDel',
+  '/lab/hanoi',
   '/lab/lcs',
   '/problems',
   '/problems/LeetCode-1',

@@ -68,7 +68,7 @@ const mapping: Record<string, Kind[]> = {
   palindrome: ['pointer', 'compare'],
   factorial: ['call', 'return', 'return'],
   fib: ['call', 'return', 'return'],
-  hanoi: ['call', 'call', 'move', 'return'],
+  hanoi: ['call', 'move', 'inspect', 'return'],
   subseq: ['call', 'range', 'insert', 'emit'],
   perms: ['call', 'insert', 'emit', 'backtrack'],
   subsets: ['call', 'emit', 'insert', 'backtrack'],

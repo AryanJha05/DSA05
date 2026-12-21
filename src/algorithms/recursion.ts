@@ -24,22 +24,54 @@ export function recurse(c: Trace, id: string, a: number[], k: number, raw: strin
     return end(f(n))
   }
   if (id === 'hanoi') {
-    check(a.length === 1 && n >= 1 && n <= 7, 'Use 1–7 discs.')
-    const pegs = [seq(n).map((i) => n - i), [] as number[], [] as number[]]
+    const [, source = 0, target = 2] = a
+    check(
+      (a.length === 1 || a.length === 3) && Number.isInteger(n) && n >= 1 && n <= 8,
+      'Choose 1–8 disks.',
+    )
+    check(
+      [source, target].every((r) => [0, 1, 2].includes(r)) && source !== target,
+      'Choose two different rods A, B or C.',
+    )
+    const pegs: number[][] = [[], [], []]
+    pegs[source] = seq(n).map((i) => n - i)
     c.grid = pegs
+    const rods = 'ABC'
     let moves = 0
+    c.v = { count: n, source, target, moves }
     function move(i: number, u: number, v: number) {
-      if (!i) return
-      enter(`move(${i},${u},${v})`)
       const w = 3 - u - v
-      move(i - 1, u, w)
+      const call = `move(${i},${rods[u]},${rods[v]},${rods[w]})`
+      c.calls.push(call)
+      const args = { n: i, src: rods[u], dst: rods[v], spare: rods[w], depth: c.calls.length }
+      s(
+        1,
+        i === 1
+          ? `Base case · move disk 1 directly from ${rods[u]} to ${rods[v]}.`
+          : `${call} · move the top ${i - 1} to ${rods[w]} first.`,
+        [],
+        args,
+      )
+      if (i > 1) move(i - 1, u, w)
+      check(pegs[u].at(-1) === i && (pegs[v].at(-1) ?? Infinity) > i, 'Illegal disk transfer')
       pegs[v].push(pegs[u].pop()!)
-      s(3, `Disc ${i} moves from peg ${u} to ${v}.`, [], { moves: ++moves })
-      move(i - 1, w, v)
-      s(4, 'Tower restored on ' + v)
+      c.v.moves = ++moves
+      s(2, `Disk ${i} · ${rods[u]} → ${rods[v]}.`, [], { ...args, disk: i })
+      if (i > 1) {
+        s(3, `Restore the ${i - 1} smaller disks from ${rods[w]} to ${rods[v]}.`, [], args, {
+          kind: 'inspect',
+        })
+        move(i - 1, w, v)
+      }
+      s(
+        4,
+        `Return from ${call}. The top ${i} ${i === 1 ? 'disk is' : 'disks are'} on ${rods[v]}.`,
+        [],
+        args,
+      )
       leave()
     }
-    move(n, 0, 2)
+    move(n, source, target)
     return end(moves)
   }
   if (id === 'subseq' || id === 'perms') {

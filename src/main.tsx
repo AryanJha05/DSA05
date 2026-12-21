@@ -5,6 +5,8 @@ import '@fontsource-variable/jetbrains-mono/index.css'
 import './theme.css'
 import './features/public.css'
 import './features/studio.css'
+import './workspace.css'
+import './features/hanoi.css'
 import { publicPage } from './navigation'
 import { Shell, Boundary, type Ready } from './Shell'
 
@@ -20,6 +22,8 @@ async function start() {
     else if (path === '/lab' || path.startsWith('/lab/') || path.startsWith('/learn/'))
       ready.Lab = (await import('./features/Lab')).default
     else if (path.startsWith('/problems')) ready.Problems = (await import('./features/Problems')).default
+    else if (path === '/interview')
+      ready.Practice = (await import('./features/PracticeWorkspace')).default
     else ready.Study = (await import('./features/Study')).default
   }
   const app = (
@@ -33,6 +37,8 @@ async function start() {
   else createRoot(root).render(app)
 }
 start().catch(() => {
+  window.dispatchEvent(new Event('dsa05:load-failure'))
+  if (document.getElementById('recovery')) return
   const alert = document.createElement('p')
   alert.setAttribute('role', 'alert')
   alert.textContent = 'Interactive controls failed to load. Refresh to retry.'

@@ -122,7 +122,7 @@ export function headFields(m: ReturnType<typeof metadata>) {
 }
 export async function refreshMeta(path: string, valid: () => boolean) {
   const p = path.startsWith('/problems/')
-    ? (await import('./data/problems')).problems.find((x) => x.id === path.split('/')[2])
+    ? (await import('./data/problems')).byId.get(path.split('/')[2])
     : undefined
   if (!valid()) return
   const m = metadata(path, p)

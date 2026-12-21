@@ -1,15 +1,12 @@
 import { teaching } from '../data/teaching'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Check, ChevronRight, Play, BookOpen, ArrowRight, Download, Upload, Flame } from 'lucide-react'
+import { Check, ChevronRight, Play, BookOpen, ArrowRight, Download, Upload } from 'lucide-react'
 import { catalog, inUnit, modules, unit, find, type Algorithm } from '../data/catalog'
-import { ordered, paths, matches } from '../data/paths'
+import { paths, matches } from '../data/paths'
 import { patterns } from '../data/patterns'
-import { problems, type Problem } from '../data/problems'
-import { ProblemList } from './Problems'
-import { Page, Save, Level, Language, Notes } from '../components/ui'
-import { day, epoch, blank, parseRecord, download, schedule, useStore, update } from '../store'
-import { Assessment } from './Lessons'
+import { Page, Save, Level, Language } from '../components/ui'
+import { day, blank, parseRecord, download, useStore, update } from '../store'
 export function Topic({ d }: { d: Algorithm }) {
   const done = useStore((x) => x.data.done.includes(d.id))
   return (
@@ -36,7 +33,7 @@ function Road({ road }: { road: boolean }) {
     set(next, { replace: true })
   }
   const [title, order, days] = paths[Number(params.get('path'))] || paths[0]
-  const { done } = useStore((s) => s.data)
+  const { done, studyPath } = useStore((s) => s.data)
   const series = order.flatMap(inUnit),
     next = series.find((d) => !done.includes(d.id))
   const count = series.filter((d) => done.includes(d.id)).length
@@ -74,6 +71,17 @@ function Road({ road }: { road: boolean }) {
               <option key={name}>{name}</option>
             ))}
           </select>
+        )}
+        {road && (
+          <button
+            aria-pressed={studyPath === paths.findIndex((x) => x[0] === title)}
+            onClick={() => {
+              const id = paths.findIndex((x) => x[0] === title)
+              update({ studyPath: studyPath === id ? undefined : id })
+            }}
+          >
+            {studyPath === paths.findIndex((x) => x[0] === title) ? 'Path saved' : 'Save this path'}
+          </button>
         )}
         <input
           className="search"
@@ -275,6 +283,7 @@ function Settings() {
       <div className="grid2">
         <div className="card pad stack">
           <h2>Preferences</h2>
+          <Link to="/">Return to website</Link>
           <Link className="btn" to="/profiles">
             Manage local profiles
           </Link>
@@ -363,426 +372,14 @@ function Settings() {
     </Page>
   )
 }
-const lookup = (ids: string[]) =>
-  ids.map((id) => problems.find((p) => p.id === id)).filter((x): x is Problem => !!x)
-function Review() {
-  const data = useStore((s) => s.data),
-    [i, I] = useState(0),
-    [flip, F] = useState(false),
-    [unitId, U] = useState(0)
-  const pool = unitId ? inUnit(unitId) : ordered,
-    d = pool[i % pool.length],
-    review = lookup(
-      Object.keys(data.review).sort(
-        (a, b) => data.review[a].due - data.review[b].due || data.review[b].times - data.review[a].times,
-      ),
-    )
-  return (
-    <Page
-      title="Revision"
-      sub="Recall the invariant first. Flip the card to check your answer, then try the quiz."
-    >
-      <div className="grid2">
-        <div className="card pad stack">
-          <select
-            aria-label="Review topic"
-            value={unitId}
-            onChange={(e) => {
-              U(+e.target.value)
-              F(false)
-              I(0)
-            }}
-          >
-            <option value="0">All modules</option>
-            {modules.map((m) => (
-              <option value={m.id} key={m.id}>
-                {m.title}
-              </option>
-            ))}
-          </select>
-          <h2>{d.title}</h2>
-          <p>
-            {flip
-              ? d.concept + ' ' + d.tip
-              : 'Explain the main idea and one edge case. What must remain true at each step?'}
-          </p>
-          <div className="row">
-            <button onClick={() => F(!flip)}>Flip</button>
-            <button
-              onClick={() => {
-                I(i + 1)
-                F(false)
-              }}
-            >
-              Next card
-            </button>
-            <Link to={'/learn/' + d.id}>Review lesson</Link>
-          </div>
-        </div>
-        <Assessment key={d.id} d={d} />
-      </div>
-      <h2>Spaced review</h2>
-      {!review.length && (
-        <p>
-          Use “Review later” on a problem to add it here. Successful recalls double the interval up to 60
-          days.
-        </p>
-      )}
-      {review.map((p) => (
-        <div className="row wrap space card pad" key={p.id}>
-          <Link to={'/problems/' + p.id}>{p.name}</Link>
-          <small>
-            {data.review[p.id].times} recalls ·{' '}
-            {data.review[p.id].due <= epoch()
-              ? 'Due now'
-              : 'Due in ' + (data.review[p.id].due - epoch()) + ' days'}
-          </small>
-          <div className="row wrap">
-            <button onClick={() => schedule(p.id, 'again')}>Again</button>
-            <button onClick={() => schedule(p.id, 'pass')}>Recalled</button>
-            <button onClick={() => schedule(p.id, 'remove')}>Remove</button>
-          </div>
-        </div>
-      ))}
-      <h2>Cheat sheets</h2>
-      <details className="card">
-        <summary>
-          Time and space · all algorithms
-          <ChevronRight />
-        </summary>
-        <div className="tablewrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Algorithm</th>
-                <th>Time</th>
-                <th>Space</th>
-              </tr>
-            </thead>
-            <tbody>
-              {catalog.map((x) => (
-                <tr key={x.id}>
-                  <td>
-                    <Link to={'/lab/' + x.id}>{x.title}</Link>
-                  </td>
-                  <td>{x.time}</td>
-                  <td>{x.space}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-      <details className="card">
-        <summary>
-          Java collections and Python equivalents
-          <ChevronRight />
-        </summary>
-        <div className="tablewrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Structure</th>
-                <th>Java</th>
-                <th>Python</th>
-                <th>Key cost</th>
-              </tr>
-            </thead>
-            <tbody>
-              {[
-                ['Dynamic array', 'ArrayList', 'list', 'Index O(1), append amortized O(1)'],
-                ['Queue', 'ArrayDeque', 'collections.deque', 'Ends O(1) amortized'],
-                ['Dictionary', 'HashMap', 'dict', 'Expected O(1) lookup'],
-                ['Membership', 'HashSet', 'set', 'Expected O(1) lookup'],
-                ['Min heap', 'PriorityQueue', 'heapq', 'Push/pop O(log n)'],
-                [
-                  'Ordered map',
-                  'TreeMap',
-                  'Sorted keys with bisect',
-                  'Tree O(log n), array insertion O(n)',
-                ],
-              ].map((row) => (
-                <tr key={row[0]}>
-                  {row.map((v) => (
-                    <td key={v}>{v}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </details>
-      <Link to="/patterns">Algorithm templates →</Link>
-      <h2>Mistake notebook</h2>
-      {!Object.values(data.notes).some(Boolean) && (
-        <p>Write a note on any problem or lesson to see it here.</p>
-      )}
-      {Object.keys(data.notes)
-        .filter((k) => data.notes[k])
-        .map((k) => (
-          <details className="card" key={k}>
-            <summary>{find(k)?.title || lookup([k])[0]?.name || k}</summary>
-            <div className="pad">
-              <Notes id={k} />
-            </div>
-          </details>
-        ))}
-    </Page>
-  )
-}
-function Interview() {
-  const [counts, C] = useState([1, 2, 1]),
-    [items, SetItems] = useState<Problem[] | null>(null),
-    [topic, T] = useState(0)
-  const levels = ['Easy', 'Medium', 'Hard']
-  return (
-    <Page
-      title="Interview Prep"
-      sub="Build a mock set. State your assumptions, explain a baseline, then justify each optimization."
-    >
-      <div className="card pad stack">
-        <h2>Mock interview</h2>
-        <div className="row wrap">
-          {levels.map((name, i) => (
-            <label key={name}>
-              {name}{' '}
-              <input
-                type="number"
-                min={0}
-                max={10}
-                value={counts[i]}
-                onChange={(e) => {
-                  if (e.target.validity.valid) C(counts.map((n, j) => (i === j ? +e.target.value : n)))
-                }}
-              />
-            </label>
-          ))}
-          <select aria-label="Mock topic" value={topic} onChange={(e) => T(+e.target.value)}>
-            <option value="0">Any topic</option>
-            {modules.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.title}
-              </option>
-            ))}
-          </select>
-          <button
-            className="primary"
-            onClick={() =>
-              SetItems(
-                levels.flatMap((l, i) => {
-                  const pool = problems.filter((p) => p.level === l && (!topic || p.module === topic))
-                  return Array.from(
-                    { length: Math.min(counts[i], pool.length) },
-                    () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0],
-                  )
-                }),
-              )
-            }
-          >
-            Generate set
-          </button>
-        </div>
-        <small>Up to ten per level, limited to the problems available in the chosen topic.</small>
-      </div>
-      {items &&
-        (items.length ? (
-          <ProblemList items={items} />
-        ) : (
-          <p role="status">No problems selected. Choose another topic or raise a difficulty count.</p>
-        ))}
-      <h2>Explain it out loud</h2>
-      {teaching.map((info) => (
-        <details key={info.question} className="card">
-          <summary>
-            {info.question}
-            <ChevronRight />
-          </summary>
-          <p className="pad">{info.answer}</p>
-        </details>
-      ))}
-      {patterns.map((p) => (
-        <details className="card" key={p.id}>
-          <summary>
-            What pattern fits this clue? {p.when}
-            <ChevronRight />
-          </summary>
-          <p className="pad">
-            {p.title}. {p.example} {find(p.id).tip}
-          </p>
-        </details>
-      ))}
-    </Page>
-  )
-}
-function Dashboard() {
-  const learner = useStore((s) => s.current.profiles.find((p) => p.id === s.current.active)!.name)
-  const data = useStore((x) => x.data),
-    activity = (i: number) => data.activity[day(i)] || 0
-  let streak = 0
-  while (activity(streak)) streak++
-  const next = ordered.find((d) => !data.done.includes(d.id)),
-    recent = data.recent.map(find).filter(Boolean),
-    current = recent[0] || next || ordered[0],
-    solved = lookup(data.solved)
-  const week = Array.from({ length: 7 }, (_, i) => activity(i)).reduce((a, b) => a + b)
-  const quiz = Object.values(data.quizzes),
-    due = Object.values(data.review).filter((x) => x.due <= epoch()).length
-  const weak = [...new Set(lookup(data.hard).map((p) => p.module))]
-  return (
-    <Page
-      title="Dashboard"
-      sub={learner + ' · Your progress on this browser, including practice you marked yourself.'}
-    >
-      <section className="resume card pad row space wrap">
-        <div>
-          <small>{recent.length ? 'RESUME YOUR LESSON' : 'START WITH THE BASICS'}</small>
-          <h2>{current.title}</h2>
-          <p>{current.concept}</p>
-        </div>
-        <div className="row wrap">
-          <Link className="btn primary" to={'/learn/' + current.id}>
-            <BookOpen />
-            {recent.length ? 'Continue lesson' : 'Study lesson'}
-          </Link>
-          <Link className="btn" to={'/lab/' + current.id}>
-            <Play />
-            Visualize
-          </Link>
-        </div>
-      </section>
-      <div className="stats">
-        {[
-          ['Lessons', data.done.length + ' / ' + catalog.length],
-          ['Attempted', data.attempts.length],
-          ['Solved', solved.length],
-          ['Day streak', streak],
-        ].map(([k, v]) => (
-          <div key={k} className="card pad">
-            <small>{k}</small>
-            <h2>{v}</h2>
-          </div>
-        ))}
-      </div>
-      <div className="row wrap">
-        {['Easy', 'Medium', 'Hard'].map((l) => (
-          <span key={l} className={'level ' + l}>
-            {l} · {solved.filter((x) => x.level === l).length}
-          </span>
-        ))}
-        <small>
-          Quiz answers · {quiz.reduce((s, [v]) => s + v, 0)} correct of{' '}
-          {quiz.reduce((s, [, n]) => s + n, 0)}
-        </small>
-      </div>
-      <div className="grid2">
-        <div className="card pad stack">
-          <div className="row space wrap">
-            <h2>Study activity</h2>
-            <Link to="/settings">Adjust goals →</Link>
-          </div>
-          <p>Last 12 weeks · each cell is one day</p>
-          <div
-            className="heat"
-            role="img"
-            aria-label={
-              Array.from({ length: 84 }, (_, i) => activity(i)).filter(Boolean).length +
-              ' active days in the past 12 weeks'
-            }
-          >
-            {Array.from({ length: 84 }, (_, j) => {
-              const i = 83 - j
-              return (
-                <span
-                  key={i}
-                  title={day(i) + ' · ' + activity(i) + ' actions'}
-                  style={{
-                    background: activity(i) ? 'var(--good)' : 'var(--raised)',
-                    opacity: activity(i) ? Math.min(1, 0.25 + activity(i) * 0.18) : 1,
-                  }}
-                />
-              )
-            })}
-          </div>
-          <small>
-            <Flame /> Today {activity(0)} / {data.daily} · Last seven days {week} / {data.weekly}
-          </small>
-        </div>
-        <div className="card pad stack">
-          <h2>Study queue</h2>
-          {next ? (
-            <Link to={'/learn/' + next.id}>Next unfinished · {next.title} →</Link>
-          ) : (
-            <p>All lessons complete</p>
-          )}
-          <Link to="/problems?status=Attempted">Revisit practice attempts →</Link>
-          <Link to="/revision">{due} due for review</Link>
-          <Link to="/bookmarks">{data.saved.length} bookmarks</Link>
-          <p>
-            Weak topics ·{' '}
-            {weak.map((n) => unit(n).title).join(', ') ||
-              'Mark a problem “Difficult for me” to flag a topic.'}
-          </p>
-        </div>
-      </div>
-      <h2>Topic progress</h2>
-      <div className="card pad stack">
-        {modules.map((m) => {
-          const items = inUnit(m.id),
-            count = items.filter((d) => data.done.includes(d.id)).length
-          return (
-            <div key={m.id}>
-              {m.title} · {count}/{items.length}
-              <progress aria-label={unit(m.id).title} max={items.length} value={count} />
-            </div>
-          )
-        })}
-      </div>
-      <h2>Recently studied</h2>
-      {!recent.length && (
-        <p>
-          Open a lesson or lab to add it to your history. <Link to="/learn">Explore the catalog →</Link>
-        </p>
-      )}
-      {recent.map((d) => (
-        <Topic key={d.id} d={d} />
-      ))}
-    </Page>
-  )
-}
 export default function Study({ section }: { section: string }) {
-  const saved = useStore((x) => x.data.saved)
   switch (section) {
     case 'roadmap':
     case 'learn':
       return <Road road={section === 'roadmap'} />
-    case 'dashboard':
-      return <Dashboard />
     case 'patterns':
       return <Guide />
-    case 'revision':
-      return <Review />
-    case 'interview':
-      return <Interview />
-    case 'settings':
-      return <Settings />
-    case 'bookmarks':
-      return (
-        <Page title="Bookmarks" sub="Your saved lessons and practice problems.">
-          {!saved.length ? (
-            <Link to="/learn">Select the bookmark icon on a lesson or problem. Explore lessons →</Link>
-          ) : (
-            <>
-              {catalog
-                .filter((d) => saved.includes(d.id))
-                .map((d) => (
-                  <Topic key={d.id} d={d} />
-                ))}
-              {lookup(saved).length > 0 && <ProblemList items={lookup(saved)} />}
-            </>
-          )}
-        </Page>
-      )
     default:
-      return <Link to="/home">Page unavailable. Return home →</Link>
+      return <Settings />
   }
 }

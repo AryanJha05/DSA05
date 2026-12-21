@@ -1,36 +1,41 @@
 import { Missing } from '../navigation'
 import { teaching } from '../data/teaching'
 import { useMemo, useState, useEffect } from 'react'
-import { Link, useNavigate, useSearchParams, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams, useParams } from 'react-router-dom'
 import {
   Check,
   ExternalLink,
   Shuffle,
   ChevronLeft,
   ChevronRight,
-  Bookmark,
+  SlidersHorizontal,
+  X,
   RotateCcw,
 } from 'lucide-react'
-import { Page, Level, Notes, Save } from '../components/ui'
-import { problems, type Problem, filterProblems } from '../data/problems'
-import { platforms } from '../data/paths'
-import { modules, unit, inUnit, find } from '../data/catalog'
-import { useStore, visit, update, toggle, schedule } from '../store'
+import { Dialog, Page, Level, Notes, Save } from '../components/ui'
+import { byId, problems, type Problem, queryProblems, facets, sites } from '../data/problems'
+import { unit, find } from '../data/catalog'
+import { epoch, useStore, visit, update, toggle, schedule } from '../store'
 import { coaching as specific } from '../data/coaching'
-const tags = [...new Set(problems.map((p) => p.pattern))].sort()
-export function ProblemList({ items }: { items: Problem[] }) {
+export function ProblemList({ items, search = '' }: { items: Problem[]; search?: string }) {
   const data = useStore((s) => s.data)
   return (
     <div className="card problems">
       {items.map((p) => (
         <div key={p.id} className="prow">
-          <Link to={'/problems/' + p.id}>
+          <Link to={'/problems/' + p.id + search}>
             <span>
               {data.solved.includes(p.id) && <Check />}
               {p.name}
             </span>
             <small>
               {p.platform} · {p.num}
+              {p.rating ? ' · ' + p.rating : ''}
+              {data.solved.includes(p.id)
+                ? ' · Solved'
+                : data.attempts.includes(p.id)
+                  ? ' · Attempted'
+                  : ''}
             </small>
           </Link>
           <small>{p.pattern}</small>
@@ -38,11 +43,16 @@ export function ProblemList({ items }: { items: Problem[] }) {
           <Save id={p.id} />
         </div>
       ))}
-      {!items.length && <p className="pad">No problems match. Try a broader filter.</p>}
+      {!items.length && (
+        <p className="pad">
+          No problems match this combination. Remove a filter or widen the rating range.
+        </p>
+      )}
     </div>
   )
 }
 function Detail({ p }: { p: Problem }) {
+  const { search } = useLocation()
   const { id } = p,
     data = useStore((s) => s.data),
     solved = data.solved.includes(id),
@@ -51,15 +61,15 @@ function Detail({ p }: { p: Problem }) {
     hard = data.hard.includes(id)
   useEffect(() => visit(id, 'viewed'), [id])
   const custom = specific[id],
-    exact = inUnit(p.module).find((d) => d.title.toLowerCase() === p.name.toLowerCase()),
-    d = custom ? find(custom[0]) : exact || inUnit(p.module)[0]
-  const related = custom || exact
+    exact = p.labs.length ? find(p.labs[0]) : undefined,
+    d = custom ? find(custom[0]) : exact
+  const related = !!custom
   const [open, Open] = useState(0)
   const hints = custom
     ? custom.slice(2)
     : [
-        related ? d.concept : teaching[p.module - 1].question,
-        related
+        d ? d.concept : teaching[p.module - 1].question,
+        d
           ? d.tip
           : teaching[p.module - 1].answer + ' Check whether these assumptions hold for this exercise.',
       ]
@@ -69,7 +79,7 @@ function Detail({ p }: { p: Problem }) {
       sub={p.platform + ' · ' + p.num + ' · ' + p.tags + (p.rating ? ' · rating ' + p.rating : '')}
     >
       <div className="row wrap">
-        <Link className="btn" to="/problems">
+        <Link className="btn" to={'/problems' + search}>
           <ChevronLeft />
           Library
         </Link>
@@ -86,7 +96,6 @@ function Detail({ p }: { p: Problem }) {
             <h2>{related ? 'Problem guide' : 'Study guide'}</h2>
             <p>
               {custom?.[1] ||
-                exact?.concept ||
                 'Practice ' +
                   p.pattern +
                   ' with ' +
@@ -105,13 +114,32 @@ function Detail({ p }: { p: Problem }) {
                 Reveal {related ? 'hint' : 'prompt'} {open + 1}
               </button>
             )}
-            <Link to={'/learn/' + d.id}>Study {d.title} →</Link>
-            <Link to={'/lab/' + d.id}>Open related visualization →</Link>
+            {d ? (
+              <>
+                <Link to={'/learn/' + d.id}>Study {d.title} →</Link>
+                <Link to={'/lab/' + d.id}>Open {d.title} visualization →</Link>
+              </>
+            ) : (
+              <Link to={'/learn?q=' + encodeURIComponent(unit(p.module).title)}>
+                Explore {unit(p.module).title} →
+              </Link>
+            )}
+            <small>{p.topics.map((n) => unit(n).title).join(' · ')}</small>
             <small>
-              Suggested preparation · {unit(p.module).title} ·{' '}
-              {p.platform === 'LeetCode' ? 'Interview study plan' : 'Independent practice'}
+              DSA05 band · {p.level}
+              {p.original ? ' · Official difficulty ' + p.original : ''} · Access unverified
+            </small>
+            <small>
+              Metadata · {p.source} · {p.checked}
             </small>
           </div>
+          <small>
+            Record external practice manually.{' '}
+            {review &&
+              (data.review[id].due <= epoch()
+                ? 'Review due now.'
+                : 'Review in ' + (data.review[id].due - epoch()) + ' days.')}
+          </small>
           <div className="row wrap">
             <button
               aria-pressed={attempt}
@@ -151,86 +179,181 @@ function Detail({ p }: { p: Problem }) {
   )
 }
 export default function Problems() {
+  const { id } = useParams()
+  if (!id) return <Library />
+  const p = byId.get(id)
+  return p ? <Detail key={id} p={p} /> : <Missing />
+}
+type Facet = keyof typeof facets
+const labels: Record<Facet, string> = {
+  platform: 'All platforms',
+  module: 'All topics',
+  level: 'Difficulty',
+  status: 'Status',
+  pattern: 'All patterns',
+  tag: 'Subtopic',
+  algorithm: 'Algorithm',
+  access: 'Access',
+}
+const statuses: Record<string, string> = {
+  Unsolved: 'Attempted, unsolved',
+  Attempted: 'All attempted',
+  Revision: 'Revision due',
+  Scheduled: 'All scheduled',
+  Hard: 'Difficult for me',
+}
+function title(k: string, v: string) {
+  if (k === 'status') return Object.hasOwn(statuses, v) ? statuses[v] : v
+  if (k === 'module') return unit(Number(v))?.title ?? v
+  if (k === 'algorithm') return find(v)?.title ?? v
+  if (k === 'min' || k === 'max') return (k === 'min' ? 'Min ' : 'Max ') + v
+  if (k === 'q') return 'Search · ' + v
+  return v
+}
+function Library() {
   const go = useNavigate()
-  const { id } = useParams(),
-    [params, set] = useSearchParams(),
-    data = useStore((s) => s.data)
-  const [q, platform, level, m, pattern, status, sort] = [
-    'q',
-    'platform',
-    'level',
-    'module',
-    'pattern',
-    'status',
-    'sort',
-  ].map((k) => params.get(k) || '')
-  function change(k: string, value: string) {
-    const a = new URLSearchParams(params)
-    a.delete('page')
-    if (value) a.set(k, value)
-    else a.delete(k)
-    set(a, { replace: k === 'q' })
-  }
-  const list = useMemo(() => {
-    const a = filterProblems(data, q, platform, level, m, pattern, status)
-    if (sort === 'Title') a.sort((a, b) => a.name.localeCompare(b.name))
-    if (sort === 'Difficulty')
-      a.sort(
-        (a, b) =>
-          ['Easy', 'Medium', 'Hard'].indexOf(a.level) - ['Easy', 'Medium', 'Hard'].indexOf(b.level),
-      )
-    if (sort === 'Recent')
-      return data.viewed.map((id) => a.find((p) => p.id === id)).filter((x): x is Problem => !!x)
-    return a
-  }, [q, platform, level, m, pattern, status, sort, data])
+  const [params, set] = useSearchParams(),
+    [open, drawer] = useState(false)
+  const data = useStore((s) => s.data)
+  const query = params.toString(),
+    search = query ? '?' + query : ''
+  const today = epoch()
+  const list = useMemo(() => queryProblems(data, params, today), [data, params, today])
   const pages = Math.ceil(list.length / 20) || 1,
     page = Math.min(pages, Math.max(1, parseInt(params.get('page') || '1') || 1))
-  const p = problems.find((p) => p.id === id)
-  if (p) return <Detail key={id} p={p} />
-  if (id) return <Missing />
-  const filter = (k: string, label: string, items: string[]) => (
-    <select
-      className={params.get(k) ? 'applied' : ''}
-      aria-label={label}
-      value={params.get(k) || ''}
-      onChange={(e) => change(k, e.target.value)}
-    >
-      <option value="">{label}</option>
-      {items.map((item, i) => (
-        <option key={item} value={k === 'module' ? i + 1 : item}>
-          {item}
-        </option>
+  const selected = [...params].filter(
+    ([k, v]) => v && ['q', 'min', 'max', ...Object.keys(facets)].includes(k),
+  )
+  function change(key: string, val: string, mode: 'select' | 'remove' | 'set' = 'set') {
+    const next = new URLSearchParams(params)
+    next.delete('page')
+    if (mode === 'remove') next.delete(key, val)
+    else if (!val) next.delete(key)
+    else if (mode === 'select') {
+      if (!next.getAll(key).includes(val)) next.append(key, val)
+    } else next.set(key, val)
+    set(next, { replace: ['q', 'min', 'max'].includes(key) && params.has(key) && mode === 'set' })
+  }
+  const pills = selected.length > 0 && (
+    <div className="row wrap tight choices">
+      {selected.map(([key, val], i) => (
+        <button
+          key={i}
+          aria-label={'Remove ' + title(key, val) + ' filter'}
+          onClick={() => change(key, val, 'remove')}
+        >
+          {title(key, val)} <X />
+        </button>
       ))}
-    </select>
+    </div>
+  )
+  const choices = (
+    <div className="facet-options">
+      {(Object.keys(labels) as Facet[])
+        .filter((k) => facets[k].length)
+        .map((k) => {
+          const chosen = params.getAll(k)
+          return (
+            <select
+              key={k}
+              className={chosen.length ? 'applied' : ''}
+              aria-label={labels[k]}
+              value=""
+              onChange={(e) => change(k, e.target.value, 'select')}
+            >
+              <option disabled value="">
+                {labels[k]}
+                {chosen.length ? ' (' + chosen.length + ')' : ''}
+              </option>
+              {facets[k].map((v) => (
+                <option key={v} value={v} disabled={chosen.includes(v)}>
+                  {title(k, v)}
+                </option>
+              ))}
+            </select>
+          )
+        })}
+      <div className="rate">
+        {['min', 'max'].map((k, i) => (
+          <input
+            key={k}
+            aria-label={i ? 'Maximum rating' : 'Minimum rating'}
+            type="number"
+            min={0}
+            inputMode="numeric"
+            placeholder={i ? 'Max rating' : 'Min rating'}
+            value={params.get(k) || ''}
+            onChange={(e) => change(k, e.target.value)}
+          />
+        ))}
+      </div>
+    </div>
+  )
+  const inverted =
+    !!params.get('min') && !!params.get('max') && Number(params.get('min')) > Number(params.get('max'))
+  const help = (
+    <small>
+      Choose several options in one filter to match any. Different filters must all match. Rating limits
+      apply to rated tasks only.
+    </small>
   )
   return (
     <Page
       title="Problem Library"
       sub={
         problems.length.toLocaleString('en-US') +
-        ' problems across seven platforms. Your progress stays in this browser.'
+        ' problems across ' +
+        sites.length +
+        ' platforms. Track your practice in this browser.'
       }
     >
-      <div className="filters card row wrap" role="search" aria-label="Problem filters">
-        <input
-          placeholder="Search by title, ID or tag"
-          aria-label="Find problems"
-          value={q}
-          onChange={(e) => change('q', e.target.value)}
-        />
-        {filter('platform', 'All platforms', platforms)}
-        {filter('level', 'Difficulty', ['Easy', 'Medium', 'Hard'])}
-        {filter(
-          'module',
-          'All topics',
-          modules.map((m) => m.title),
+      <div className="card pad stack practice-tools" role="search" aria-label="Problem filters">
+        <div className="searchrow">
+          <input
+            type="search"
+            aria-label="Find problems"
+            placeholder="Search by title, ID, topic or tag"
+            value={params.get('q') || ''}
+            onChange={(e) => change('q', e.target.value)}
+          />
+          <button className="mobile-facets" aria-haspopup="dialog" onClick={() => drawer(true)}>
+            <SlidersHorizontal /> Filters{selected.length ? ' · ' + selected.length : ''}
+          </button>
+          <button
+            className="reset-choices"
+            aria-label="Clear filters"
+            title="Clear filters"
+            disabled={!query}
+            onClick={() => set({})}
+          >
+            <RotateCcw />
+            <span>Clear filters</span>
+          </button>
+        </div>
+        {!open && (
+          <div className="desktop-facets">
+            {choices}
+            {help}
+          </div>
         )}
-        {filter('pattern', 'All patterns', tags)}
-        {filter('status', 'Status', ['Unattempted', 'Attempted', 'Solved', 'Bookmarked', 'Revision'])}
-        <button title="Clear filters" aria-label="Clear filters" onClick={() => set({})}>
-          <RotateCcw />
-        </button>
+        {pills}
+        {inverted && <span role="alert">The minimum rating is above the maximum.</span>}
       </div>
+      {open && (
+        <Dialog title="Practice filters" close={() => drawer(false)}>
+          <div className="stack facet-sheet">
+            {choices}
+            {pills}
+            {help}
+            <div className="row space wrap">
+              <button onClick={() => set({})}>Reset all</button>
+              <button className="primary" onClick={() => drawer(false)}>
+                Show {list.length} results
+              </button>
+            </div>
+          </div>
+        </Dialog>
+      )}
       <div className="row space wrap">
         <strong role="status">
           {list.length} results
@@ -242,30 +365,46 @@ export default function Problems() {
           )}
         </strong>
         <div className="row wrap">
-          {filter('sort', 'Recommended', ['Difficulty', 'Title', 'Recent'])}
+          <select
+            aria-label="Recommended"
+            value={params.get('sort') || ''}
+            onChange={(e) => change('sort', e.target.value)}
+          >
+            <option value="">Recommended</option>
+            {['Difficulty', 'Title', 'Rating', 'Recent'].map((k) => (
+              <option key={k} value={k}>
+                {k === 'Recent' ? 'Recently viewed first' : k}
+              </option>
+            ))}
+          </select>
           {!!list.length && (
-            <button onClick={() => go('/problems/' + list[Math.floor(Math.random() * list.length)].id)}>
-              <Shuffle />
-              Random
+            <button
+              onClick={() =>
+                go('/problems/' + list[Math.floor(Math.random() * list.length)].id + search)
+              }
+            >
+              <Shuffle /> Random
             </button>
           )}
         </div>
       </div>
-      <ProblemList items={list.slice(20 * (page - 1), 20 * page)} />
-      <div className="row space">
-        <button disabled={page === 1} onClick={() => change('page', String(page - 1))}>
-          <ChevronLeft />
-          Previous
-        </button>
-        {page} / {pages}
-        <button disabled={page === pages} onClick={() => change('page', String(page + 1))}>
-          Next
-          <ChevronRight />
-        </button>
-      </div>
+      <ProblemList search={search} items={list.slice((page - 1) * 20, page * 20)} />
+      {pages > 1 && (
+        <div className="row space wrap">
+          <button disabled={page === 1} onClick={() => change('page', String(page - 1))}>
+            <ChevronLeft />
+            Previous
+          </button>
+          {page} / {pages}
+          <button disabled={page === pages} onClick={() => change('page', String(page + 1))}>
+            Next
+            <ChevronRight />
+          </button>
+        </div>
+      )}
       <small>
-        Difficulty is a suggested study band outside LeetCode and HackerRank. Codeforces ratings are
-        listed separately. <Bookmark size={12} /> saves a problem.
+        Difficulty shows the DSA05 study band. Original ratings are displayed separately. Check access on
+        the official site.
       </small>
     </Page>
   )

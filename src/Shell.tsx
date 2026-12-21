@@ -11,7 +11,6 @@ import {
   useNavigate,
 } from 'react-router-dom'
 import {
-  House,
   LayoutDashboard,
   Map,
   BookOpen,
@@ -45,8 +44,9 @@ const LazyLab = lazy(() => import('./features/Lab')),
   LazyStudy = lazy(() => import('./features/Study')),
   Profiles = lazy(() => import('./features/Profiles')),
   Editor = lazy(() => import('./features/Editor'))
+const LazyPractice = lazy(() => import('./features/PracticeWorkspace'))
+const Dashboard = lazy(() => import('./features/Dashboard'))
 const nav = [
-  ['home', 'Home', House],
   ['dashboard', 'Dashboard', LayoutDashboard],
   ['roadmap', 'Roadmap', Map],
   ['learn', 'Learn DSA', BookOpen],
@@ -63,23 +63,25 @@ const nav = [
 function Palette({ close }: { close: () => void }) {
   const [q, Q] = useState(''),
     [i, I] = useState(0),
+    [unavailable, unavailableNow] = useState(false),
     [more, More] = useState<string[][]>([]),
     go = useNavigate(),
     ref = useRef<HTMLDivElement>(null),
     saved = useStore((x) => x.data.saved)
   useEffect(() => {
-    import('./data/problems').then(({ problems }) =>
-      More(problems.map((x) => [x.name + ' · ' + x.platform, '/problems/' + x.id, x.id])),
-    )
+    import('./data/problems')
+      .then(({ problems }) =>
+        More(problems.map((x) => [x.name + ' · ' + x.platform, '/problems/' + x.id, x.id])),
+      )
+      .catch(() => unavailableNow(true))
   }, [])
   const all = [
-    ...nav.map(([p, n]) => [n, p === 'home' ? '/' : '/' + p, '']),
+    ...nav.map(([p, n]) => [n, '/' + p, '']),
     ...catalog.map((d) => [d.title + ' · Visualizer', '/lab/' + d.id, d.id]),
     ...catalog.map((d) => [d.title + ' · Lesson', '/learn/' + d.id, d.id]),
     ['About DSA05', '/about', ''],
     ['Privacy and local data', '/privacy', ''],
     ...paths.map(([n], j) => [n, '/roadmap?path=' + j, '']),
-    ['Cheat sheets and flashcards', '/revision', ''],
     ...more,
   ]
   const filtered = all
@@ -124,6 +126,7 @@ function Palette({ close }: { close: () => void }) {
         </small>
         <small>↑ ↓ Select · Enter Open · Esc Close</small>
       </div>
+      {unavailable && <p role="status">Problems are offline. Reload to search them again.</p>}
       <div className="pick" ref={ref}>
         {filtered.map(([n, path, id], j) => (
           <Link key={path + n} className={i === j ? 'chosen' : ''} to={path} onClick={close}>
@@ -142,8 +145,29 @@ export type Ready = {
   Public?: typeof import('./features/Public').default
   Visualizers?: typeof import('./features/Visualizers').default
   Lab?: typeof import('./features/Lab').default
+  Practice?: typeof import('./features/PracticeWorkspace').default
   Study?: typeof import('./features/Study').default
   Problems?: typeof import('./features/Problems').default
+}
+function RouteReady() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    if (window.history.state?.key == null) return
+    const id = requestAnimationFrame(() =>
+      document.getElementById('content')?.focus({ preventScroll: true }),
+    )
+    return () => cancelAnimationFrame(id)
+  }, [pathname])
+  return null
+}
+function warm(section: string) {
+  if (
+    typeof navigator === 'undefined' ||
+    (navigator as Navigator & { connection?: { saveData: boolean } }).connection?.saveData
+  )
+    return
+  if (section === 'visualizers') void import('./features/Visualizers').catch(() => {})
+  if (section === 'dashboard') void import('./features/Dashboard').catch(() => {})
 }
 const positions = new globalThis.Map<string, number>()
 export function Shell({ ready = {} }: { ready?: Ready }) {
@@ -153,10 +177,16 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
     Lab = LazyLab,
     Problems = LazyProblems,
     Study = LazyStudy,
+    Practice = LazyPractice,
   } = ready
   const [mac, setMac] = useState(false)
   useEffect(() => {
     setMac(navigator.platform.includes('Mac'))
+    try {
+      Mini(localStorage.getItem('dsa05.sidebar') === 'compact')
+    } catch {
+      /* In-memory layout still works. */
+    }
     // Server-rendered controls are visible before their handlers are attached.
     // The native fieldset keeps them disabled while leaving real links usable.
     document.getElementById('startup')?.removeAttribute('disabled')
@@ -176,6 +206,15 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
     light = theme === 'light'
   const path = location.pathname.replace(/\/$/, '') || '/'
   const section = location.pathname.split('/')[1] || 'home'
+  const [lastList, remember] = useState({ profile: activeId, query: '' })
+  useEffect(() => {
+    if (location.pathname === '/problems') remember({ profile: activeId, query: location.search })
+  }, [location.pathname, location.search, activeId])
+  const librarySearch = location.pathname.startsWith('/problems')
+    ? location.search
+    : lastList.profile === activeId
+      ? lastList.query
+      : ''
   const category = section === 'lab' ? 'visualizers' : section
   const action = useNavigationType()
   const item = location.pathname.split('/')[2] || (path === '/lab' ? 'bubble' : undefined)
@@ -184,7 +223,10 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
   const goal = useStore((s) => s.data.activity[day()] || 0)
   useEffect(() => {
     let active = true
-    void refreshMeta(location.pathname.replace(/\/$/, '') || '/', () => active)
+    void refreshMeta(location.pathname.replace(/\/$/, '') || '/', () => active).catch(() => {
+      // A failed detail import is handled by Boundary. Keep the previous canonical off that route.
+      if (active) document.querySelector('link[rel="canonical"]')?.remove()
+    })
 
     Mobile(false)
     return () => {
@@ -229,6 +271,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             </p>
           }
         >
+          <RouteReady />
           <Public
             path={path === '/home' ? '/' : path}
             search={() => SearchOpen(true)}
@@ -240,7 +283,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
     )
   const sidebar = (
     <>
-      <Link aria-label="DSA05 home" className="brand" to="/">
+      <Link aria-label="DSA05 workspace" className="brand" to="/dashboard">
         <img src="/logo.svg" alt="" />
         <span>
           DSA<b className="brand-suffix">05</b>
@@ -249,14 +292,16 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
       <nav aria-label="Workspace">
         {nav.slice(0, -1).map(([path, name, Icon], i) => (
           <div key={path}>
-            {[0, 3, 8].includes(i) && (
-              <div className="group">{i === 0 ? 'Workspace' : i === 3 ? 'Learn' : 'Personal'}</div>
+            {[0, 2, 7].includes(i) && (
+              <div className="group">{i === 0 ? 'Workspace' : i === 2 ? 'Learn' : 'Personal'}</div>
             )}
             <NavLink
               title={name}
+              onPointerEnter={() => warm(path)}
+              onFocus={() => warm(path)}
               aria-label={name}
               className={() => (category === path ? 'active' : '')}
-              to={path === 'home' ? '/' : '/' + path}
+              to={'/' + path + (path === 'problems' ? librarySearch : '')}
               onClick={() => Mobile(false)}
             >
               <Icon />
@@ -266,7 +311,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
         ))}
       </nav>
       <div className="bottom">
-        <Link to="/dashboard" className="goal">
+        <div className="goal">
           <div className="row space">
             <strong>
               <Flame />
@@ -277,7 +322,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             </span>
           </div>
           <progress aria-label="Daily goal" value={goal} max={daily} />
-        </Link>
+        </div>
         <NavLink to="/settings" aria-label="Settings">
           <Settings />
           <span>Settings</span>
@@ -304,7 +349,14 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
               aria-label={mini ? 'Expand sidebar' : 'Collapse sidebar'}
               aria-expanded={!mini}
               title={mini ? 'Expand sidebar' : 'Collapse sidebar'}
-              onClick={() => Mini(!mini)}
+              onClick={() => {
+                Mini(!mini)
+                try {
+                  localStorage.setItem('dsa05.sidebar', mini ? 'wide' : 'compact')
+                } catch {
+                  /* Storage may be blocked. */
+                }
+              }}
             >
               <PanelLeft />
             </button>
@@ -315,13 +367,13 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             >
               <Menu />
             </button>
-            <Link className="crumbhome" to="/">
+            <Link className="crumbhome" to="/dashboard">
               Workspace
             </Link>
             <ChevronRight />
             {item ? (
               <>
-                <Link to={'/' + category}>{title}</Link>
+                <Link to={'/' + category + (category === 'problems' ? librarySearch : '')}>{title}</Link>
                 <ChevronRight />
                 <strong aria-current="page">{topic?.title || item}</strong>
               </>
@@ -364,11 +416,13 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
             <Suspense
               fallback={
                 <div className="pending" role="status">
-                  Loading workspace…
+                  <span className="route-loader">Loading workspace…</span>
                 </div>
               }
             >
+              <RouteReady />
               <Routes>
+                <Route path="dashboard" element={<Dashboard />} />
                 <Route path="visualizers" element={<Visualizers />} />
                 <Route path="lab">
                   <Route index element={<Lab />} />
@@ -383,16 +437,11 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
                   <Route path=":id" element={<Problems />} />
                 </Route>
                 <Route path="playground/:id?" element={item && !topic ? <Missing /> : <Editor />} />
-                {[
-                  'dashboard',
-                  'roadmap',
-                  'patterns',
-                  'revision',
-                  'interview',
-                  'bookmarks',
-                  'settings',
-                ].map((key) => (
+                {['roadmap', 'patterns', 'settings'].map((key) => (
                   <Route path={key} key={key} element={<Study section={key} />} />
+                ))}
+                {['revision', 'interview', 'bookmarks'].map((key) => (
+                  <Route key={key} path={key} element={<Practice section={key} />} />
                 ))}
                 <Route path="profiles" element={<Profiles />} />
                 <Route path="*" element={<Missing />} />
@@ -415,7 +464,8 @@ export class Boundary extends Component<{ children: ReactNode }> {
       <section role="alert">
         <h1>Workspace unavailable</h1>
         <p>Reload to retry. Your saved data is unchanged.</p>
-        <a href="/">Return home</a>
+        <button onClick={() => window.location.reload()}>Reload this page</button>{' '}
+        <a href="/dashboard">Open dashboard</a>
       </section>
     ) : (
       this.props.children

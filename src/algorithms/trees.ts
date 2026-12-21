@@ -69,32 +69,50 @@ export function trees(c: Trace, id: string, a: number[], k: number, raw: string,
       return focus < 0 ? [] : [focus]
     }
     for (const v of a) {
-      if (!root) root = { v }
+      let added: N | undefined
+      if (!root) root = added = { v }
       else {
         let node: N = root
         while (node.v !== v) {
           if (id === 'bstAdd') s(1, 'Compare against ' + node.v, draw(node), { key: v })
           const dir: 'l' | 'r' = v < node.v ? 'l' : 'r'
           if (!node[dir]) {
-            node[dir] = { v }
+            node[dir] = added = { v }
             break
           }
           node = node[dir]!
         }
       }
-      s(id === 'bstAdd' ? 3 : 1, 'Tree after inserting ' + v, draw(), {}, { kind: 'insert' })
+      s(
+        id === 'bstAdd' ? 3 : 1,
+        added ? 'Tree after inserting ' + v : 'Ignore duplicate ' + v,
+        draw(added),
+        { key: v },
+        { kind: added ? 'insert' : 'inspect' },
+      )
     }
     if (id === 'bstAdd') return end(c.values)
     function remove(p: N | undefined, x: number): N | undefined {
       if (!p) return
       s(1, 'Compare ' + x + ' with ' + p.v, draw(p))
       if (x === p.v) {
-        if (!p.l) return p.r
-        if (!p.r) return p.l
+        if (!p.l || !p.r) {
+          const promoted = p.l ?? p.r
+          s(
+            4,
+            promoted ? 'Promote ' + promoted.v + ' in place of ' + p.v : 'Detach leaf ' + p.v,
+            draw(p),
+            { key: x },
+          )
+          return promoted
+        }
         let succ = p.r
         while (succ.l) succ = succ.l
         s(3, 'Use successor ' + succ.v, draw(succ))
         p.v = succ.v
+        s(3, 'Copy the successor key. The original node keeps its identity.', draw(p), {
+          successor: succ.v,
+        })
         p.r = remove(p.r, succ.v)
       } else if (x < p.v) p.l = remove(p.l, x)
       else p.r = remove(p.r, x)
@@ -102,7 +120,7 @@ export function trees(c: Trace, id: string, a: number[], k: number, raw: string,
     }
     if (id === 'bstDel') {
       root = remove(root, k)
-      s(4, 'Reconnect tree.', draw())
+      s(4, 'Reconnect tree.', draw(root), { root: root?.v ?? '∅' })
       return end(c.values)
     }
     let p = root
@@ -173,12 +191,20 @@ export function trees(c: Trace, id: string, a: number[], k: number, raw: string,
   dense(a)
   if (id === 'level') {
     const q = [0]
+    s(1, 'Enqueue root.', [0], { queue: '0' })
     for (let i = 0; i < q.length; i++) {
       const u = q[i]
       out.push(a[u])
       c.done.push(u)
-      for (const j of [2 * u + 1, 2 * u + 2]) if (j < n) q.push(j)
       s(2, 'Visit ' + a[u], [u], { queue: q.slice(i + 1).join(' ') || '∅', order: out.join(' ') })
+      for (const j of [2 * u + 1, 2 * u + 2])
+        if (j < n) {
+          q.push(j)
+          s(3, 'Enqueue child at index ' + j, [u, j], {
+            queue: q.slice(i + 1).join(' '),
+            order: out.join(' '),
+          })
+        }
     }
   } else {
     function visit(i: number) {
