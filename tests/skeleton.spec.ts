@@ -16,6 +16,22 @@ async function holdChunk(page: Page, chunk: string) {
   return release
 }
 
+async function aligned(page: Page) {
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const sidebar = document.querySelector('.side')
+        const main = document.querySelector('main')
+        return (
+          !sidebar ||
+          getComputedStyle(sidebar).display === 'none' ||
+          (main != null && main.getBoundingClientRect().left >= sidebar.getBoundingClientRect().right - 1)
+        )
+      }),
+    )
+    .toBe(true)
+}
+
 async function ready(page: Page) {
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
   await expect(page.locator('main h1')).toBeVisible()
@@ -57,6 +73,7 @@ for (const item of cases) {
       const link = page.locator(
         '.pick a[href="' + (item.path.startsWith('/playground') ? '/playground' : item.path) + '"]',
       )
+      let editorHeight: number | undefined
       try {
         // Some catalog titles use a longer display name; direct href is the invariant.
         if (!(await link.count())) await input.fill('')
@@ -74,6 +91,7 @@ for (const item of cases) {
           await expect
             .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
             .toBeLessThanOrEqual(width)
+          await aligned(page)
           if (width === 320 || width === 390 || width === 1440)
             await page.screenshot({ path: info.outputPath('loading-' + width + '.png') })
         }
@@ -82,6 +100,9 @@ for (const item of cases) {
           .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
           .toBeLessThanOrEqual(844)
         await page.setViewportSize({ width: 390, height: 844 })
+        if (item.name === 'coding playground') {
+          editorHeight = await skeleton.locator('.editorbox').evaluate((el) => el.getBoundingClientRect().height)
+        }
         await page.emulateMedia({ reducedMotion: 'reduce' })
         expect(
           await skeleton
@@ -104,7 +125,11 @@ for (const item of cases) {
       await expect(page.locator('[data-skeleton="' + item.name + '"]')).toHaveCount(0)
       await ready(page)
       await expect(page.locator('main h1')).toContainText(item.title)
-      if (item.name === 'coding playground') await expect(page.locator('.monaco-editor')).toBeVisible()
+      if (item.name === 'coding playground') {
+        await expect(page.locator('.monaco-editor')).toBeVisible()
+        const loadedHeight = await page.locator('.editorbox').evaluate((el) => el.getBoundingClientRect().height)
+        expect(Math.abs(loadedHeight - editorHeight!)).toBeLessThanOrEqual(2)
+      }
       await page.screenshot({ path: info.outputPath('complete-light-reduced.png') })
       await page.getByLabel('Toggle theme').click()
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
@@ -115,6 +140,7 @@ for (const item of cases) {
         .toBeLessThanOrEqual(320)
       await page.screenshot({ path: info.outputPath('complete-320.png') })
       await page.setViewportSize({ width: 1440, height: 980 })
+      await aligned(page)
       await page.screenshot({ path: info.outputPath('complete-1440.png') })
     },
   )
