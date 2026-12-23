@@ -78,7 +78,7 @@ for (const p of problems) {
 }
 assert.equal(teaching.length, modules.length)
 for (const [id, [lab, description, first, second]] of Object.entries(coaching)) {
-  assert(find(lab) && description && first && second && problems.some((p) => p.id === id), id)
+  assert((!lab || find(lab)) && description && first && second && problems.some((p) => p.id === id), id)
 }
 for (const p of problems.filter((p) => p.platform === 'LeetCode')) assert(coaching[p.id])
 const summary = `# Content coverage

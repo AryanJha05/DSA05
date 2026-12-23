@@ -26,6 +26,8 @@ The Zustand store validates JSON using Zod in jitless mode. One `yuktie.profiles
 
 Profile switches remount workspace state to isolate notes, schedules, history, drafts and preferences. One learner can export version 1. The complete archive uses version 2. Imports validate before confirmation. Limits are 3,000,000 characters per profile and 4,200,000 per archive, subject to a browser’s lower quota. No silent eviction, backend, login, external grading service, tracking or cross-device sync. Moving between origins requires a backup. See [instructions](../README.md#keep-your-progress).
 
+Activity and revision scheduling use the learner's current local calendar date. Activity labels remain YYYY-MM-DD; revision due dates remain integer day ordinals (the UTC encoding of that calendar label). Existing version 1/2 backups are accepted unchanged. Previous UTC-based due numbers retain their encoded date; they now become due at local midnight, so the instant of expiry can move by the local UTC offset. The original scheduling time zone is not recorded and cannot be reconstructed. A time-zone change intentionally follows the new local date. Dashboard and review views refresh on focus, visibility changes and a bounded periodic check.
+
 ## Playback and execution
 
 Validated input produces a bounded sequence of immutable algorithm snapshots. Each records values, marked indices, pseudocode line, explanatory text and auxiliary state. The playback cursor determines the active frame. Comparison clamps the shorter history. GSAP interpolates changes in rendered positions and reverts timelines on interruption. Reduced motion and scrubbing display immediate frames. The homepage runs a small separate insertion-sort example without importing the lab.

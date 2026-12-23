@@ -12,6 +12,10 @@ This history follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). T
 - Maintainer and contributor documentation, review templates, repository maintenance checks and reporting guidance.
 - A maintainer-approved MIT grant for original work, documented exclusions and a distribution notice generator.
 
+### Fixed
+
+- Separate reviewed educational tags from broad provider study groups, correct related concept links, use local calendar days for revision and activity, and include additional exercises in the homepage visualizer count.
+
 ### Changed
 
 - Start Learning enters the dashboard. Workspace navigation preserves the shell, recent study and filter queries.

@@ -7,12 +7,14 @@ import { ordered } from '../data/paths'
 import { patterns } from '../data/patterns'
 import { problems, byId, type Problem } from '../data/problems'
 import { Page, Notes } from '../components/ui'
-import { epoch, schedule, useStore } from '../store'
+import { schedule, useStore } from '../store'
+import { useCalendarDay } from '../calendar'
 import { Assessment } from './Lessons'
 import { Topic } from './Study'
 import { ProblemList } from './Problems'
 const lookup = (ids: string[]) => ids.map((id) => byId.get(id)).filter((x): x is Problem => !!x)
 function Review() {
+  const today = useCalendarDay()
   const data = useStore((s) => s.data),
     [i, I] = useState(0),
     [flip, F] = useState(false),
@@ -80,9 +82,9 @@ function Review() {
           <Link to={'/problems/' + p.id}>{p.name}</Link>
           <small>
             {data.review[p.id].times} recalls ·{' '}
-            {data.review[p.id].due <= epoch()
+            {data.review[p.id].due <= today
               ? 'Due now'
-              : 'Due in ' + (data.review[p.id].due - epoch()) + ' days'}
+              : 'Due in ' + (data.review[p.id].due - today) + ' days'}
           </small>
           <div className="row wrap">
             <button onClick={() => schedule(p.id, 'again')}>Again</button>

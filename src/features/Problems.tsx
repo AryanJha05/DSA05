@@ -15,7 +15,8 @@ import {
 import { Dialog, Page, Level, Notes, Save } from '../components/ui'
 import { byId, problems, type Problem, queryProblems, facets, sites } from '../data/problems'
 import { unit, find } from '../data/catalog'
-import { epoch, useStore, visit, update, toggle, schedule } from '../store'
+import { useStore, visit, update, toggle, schedule } from '../store'
+import { useCalendarDay } from '../calendar'
 import { coaching as specific } from '../data/coaching'
 export function ProblemList({ items, search = '' }: { items: Problem[]; search?: string }) {
   const data = useStore((s) => s.data)
@@ -53,6 +54,7 @@ export function ProblemList({ items, search = '' }: { items: Problem[]; search?:
 }
 function Detail({ p }: { p: Problem }) {
   const { search } = useLocation()
+  const today = useCalendarDay()
   const { id } = p,
     data = useStore((s) => s.data),
     solved = data.solved.includes(id),
@@ -61,8 +63,7 @@ function Detail({ p }: { p: Problem }) {
     hard = data.hard.includes(id)
   useEffect(() => visit(id, 'viewed'), [id])
   const custom = specific[id],
-    exact = p.labs.length ? find(p.labs[0]) : undefined,
-    d = custom ? find(custom[0]) : exact
+    d = p.labs.length ? find(p.labs[0]) : undefined
   const related = !!custom
   const [open, Open] = useState(0)
   const hints = custom
@@ -116,6 +117,7 @@ function Detail({ p }: { p: Problem }) {
             )}
             {d ? (
               <>
+                <small>Related learning concept, not a simulation of this exact problem.</small>
                 <Link to={'/learn/' + d.id}>Study {d.title} →</Link>
                 <Link to={'/lab/' + d.id}>Open {d.title} visualization →</Link>
               </>
@@ -125,6 +127,7 @@ function Detail({ p }: { p: Problem }) {
               </Link>
             )}
             <small>{p.topics.map((n) => unit(n).title).join(' · ')}</small>
+            {p.providerCategory !== p.tags && <small>Provider study group · {p.providerCategory}</small>}
             <small>
               DSA05 band · {p.level}
               {p.original ? ' · Official difficulty ' + p.original : ''} · Access unverified
@@ -136,9 +139,9 @@ function Detail({ p }: { p: Problem }) {
           <small>
             Record external practice manually.{' '}
             {review &&
-              (data.review[id].due <= epoch()
+              (data.review[id].due <= today
                 ? 'Review due now.'
-                : 'Review in ' + (data.review[id].due - epoch()) + ' days.')}
+                : 'Review in ' + (data.review[id].due - today) + ' days.')}
           </small>
           <div className="row wrap">
             <button
@@ -217,7 +220,7 @@ function Library() {
   const data = useStore((s) => s.data)
   const query = params.toString(),
     search = query ? '?' + query : ''
-  const today = epoch()
+  const today = useCalendarDay()
   const list = useMemo(() => queryProblems(data, params, today), [data, params, today])
   const pages = Math.ceil(list.length / 20) || 1,
     page = Math.min(pages, Math.max(1, parseInt(params.get('page') || '1') || 1))

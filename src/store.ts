@@ -1,5 +1,7 @@
 import { create } from 'zustand'
 import { z } from 'zod'
+import { day, epoch, calendarDate, reviewEntry } from './calendar'
+export { day, epoch } from './calendar'
 // Avoid Zod's dynamic code feature probe under the site's strict script policy.
 z.config({ jitless: true })
 export const languages = ['Java', 'Python', 'C++', 'JavaScript', 'TypeScript'] as const
@@ -52,16 +54,6 @@ export const blank: RecordData = {
   daily: 3,
   weekly: 15,
 }
-export function day(delta = 0) {
-  const d = new Date()
-  d.setDate(d.getDate() - delta)
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, '0'),
-    String(d.getDate()).padStart(2, '0'),
-  ].join('-')
-}
-export const epoch = () => Math.floor(Date.now() / 86400000)
 export function toggle(a: string[], k: string) {
   return a.includes(k) ? a.filter((x) => x !== k) : [...a, k]
 }
@@ -200,10 +192,16 @@ function persist(next: Vault, editing = false, recover = false) {
   })
   return !warning
 }
-export function update(change: Partial<RecordData>, action = false, replace = false) {
+export function update(
+  change: Partial<RecordData>,
+  action = false,
+  replace = false,
+  activityDay = day(),
+) {
   const { data, current } = useStore.getState(),
     next = { ...data, ...change }
-  if (action) next.activity = { ...data.activity, [day()]: (data.activity[day()] || 0) + 1 }
+  if (action)
+    next.activity = { ...data.activity, [activityDay]: (data.activity[activityDay] || 0) + 1 }
   const profiles = current.profiles.map((p) => (p.id === current.active ? { ...p, data: next } : p))
   return persist({ ...current, profiles }, !replace)
 }
@@ -242,9 +240,10 @@ export function visit(id: string, field: 'recent' | 'viewed' = 'recent') {
 export function schedule(id: string, mode: 'add' | 'pass' | 'again' | 'remove') {
   const review = { ...useStore.getState().data.review }
   const times = mode === 'pass' ? (review[id]?.times || 0) + 1 : 0
+  const today = epoch()
   if (mode === 'remove') delete review[id]
-  else review[id] = { due: epoch() + (times ? Math.min(60, 2 ** Math.min(times - 1, 6)) : 0), times }
-  update({ review }, mode === 'pass' || mode === 'again')
+  else review[id] = reviewEntry(times, today)
+  update({ review }, mode === 'pass' || mode === 'again', false, calendarDate(today))
 }
 export function download(name: string, body: string) {
   const a = document.createElement('a')

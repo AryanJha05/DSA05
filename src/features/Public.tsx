@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { Dialog } from '../components/ui'
 import { catalog, modules, inUnit, find } from '../data/catalog'
+import { exercises } from '../data/exercises'
 import { paths } from '../data/paths'
 import { update, useStore, languages } from '../store'
 import { Demo } from './Demo'
@@ -213,7 +214,7 @@ function Home({ count }: { count: number }) {
   const stats = [
     [modules.length, 'Modules', Boxes],
     [catalog.length, 'Lessons', BookOpen],
-    [catalog.length, 'Visualizers', ChartNoAxesColumn],
+    [catalog.length + exercises.length, 'Visualizers', ChartNoAxesColumn],
     [count.toLocaleString('en-US'), 'Problems', Library],
     [languages.length, 'Editor languages', Code2],
     [paths.length, 'Learning paths', Route],
