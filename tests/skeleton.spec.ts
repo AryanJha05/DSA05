@@ -25,7 +25,8 @@ async function aligned(page: Page) {
         return (
           !sidebar ||
           getComputedStyle(sidebar).display === 'none' ||
-          (main != null && main.getBoundingClientRect().left >= sidebar.getBoundingClientRect().right - 1)
+          (main != null &&
+            main.getBoundingClientRect().left >= sidebar.getBoundingClientRect().right - 1)
         )
       }),
     )
@@ -101,7 +102,9 @@ for (const item of cases) {
           .toBeLessThanOrEqual(844)
         await page.setViewportSize({ width: 390, height: 844 })
         if (item.name === 'coding playground') {
-          editorHeight = await skeleton.locator('.editorbox').evaluate((el) => el.getBoundingClientRect().height)
+          editorHeight = await skeleton
+            .locator('.editorbox')
+            .evaluate((el) => el.getBoundingClientRect().height)
         }
         await page.emulateMedia({ reducedMotion: 'reduce' })
         expect(
@@ -127,7 +130,9 @@ for (const item of cases) {
       await expect(page.locator('main h1')).toContainText(item.title)
       if (item.name === 'coding playground') {
         await expect(page.locator('.monaco-editor')).toBeVisible()
-        const loadedHeight = await page.locator('.editorbox').evaluate((el) => el.getBoundingClientRect().height)
+        const loadedHeight = await page
+          .locator('.editorbox')
+          .evaluate((el) => el.getBoundingClientRect().height)
         expect(Math.abs(loadedHeight - editorHeight!)).toBeLessThanOrEqual(2)
       }
       await page.screenshot({ path: info.outputPath('complete-light-reduced.png') })
