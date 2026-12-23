@@ -34,7 +34,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Delayed resource browser evidence
         run: |
-          npx playwright test tests/skeleton.spec.ts --reporter=list
+          SKELETON_RECORD=1 npx playwright test tests/skeleton.spec.ts --reporter=list
       - name: Preserve browser evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

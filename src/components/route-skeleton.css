@@ -160,11 +160,40 @@
     height: 200px;
   }
 
-  .sk-row-category {
-    display: none;
-  }
-
   .sk-list-row .sk-shape {
     max-width: 100%;
+  }
+}
+
+@media (max-width: 660px) {
+  .sk-list-row.prow .sk-row-category,
+  .sk-topic .sk-topic-level {
+    display: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .sk-list-row.lab-link .sk-row-category {
+    grid-area: 2 / 1;
+  }
+
+  .sk-list-row.lab-link > :nth-child(3) {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .sk-list-row.lab-link > :nth-child(4) {
+    grid-area: 1 / 3 / 3 / 4;
+  }
+}
+
+@media (max-width: 760px) {
+  .sk-group .searchrow .sk-flex {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 840px) {
+  .sk-divider {
+    display: none;
   }
 }

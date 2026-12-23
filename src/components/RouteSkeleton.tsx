@@ -381,7 +381,7 @@ function LessonOrStudio({ lesson, family }: { lesson: boolean; family: CanvasFam
         <SkeletonText widths={['92%', '57%']} />
       </div>
       <div className="tabs sk-tabs">
-        {Array.from({ length: 6 }, (_, i) => (
+        {Array.from({ length: 7 }, (_, i) => (
           <S key={i} width={80} height={16} />
         ))}
       </div>
@@ -529,29 +529,138 @@ function Detail() {
   )
 }
 
+function AccordionRows({ count = 4 }: { count?: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <div className="card cardhead" key={i}>
+          <S width={i % 2 ? '62%' : '48%'} height={20} />
+          <S width={16} height={16} />
+        </div>
+      ))}
+    </>
+  )
+}
+
+function TopicRows({ count }: { count: number }) {
+  return (
+    <>
+      {Array.from({ length: count }, (_, i) => (
+        <div className="topic sk-topic" key={i}>
+          <S width="74%" />
+          <S width={62} height={23} className="sk-topic-level" />
+          <S width={28} height={28} />
+          <S width={20} height={20} />
+        </div>
+      ))}
+    </>
+  )
+}
+
 function Personal({ route }: { route: string }) {
+  const saved = useStore((s) => s.data.saved)
+  const profiles = useStore((s) => s.current.profiles.length)
+  const guest = useStore((s) => s.current.active === 'guest')
+  const reviews = useStore((s) => Object.keys(s.data.review).length)
+  const lessons = saved.filter((id) => !!resolveTopic(id)).length
   return (
     <div className="stack page">
       <Heading />
       {route === 'bookmarks' ? (
-        <Rows count={3} />
+        <>
+          <TopicRows count={Math.min(lessons, 6)} />
+          {saved.length > lessons && <Rows count={Math.min(saved.length - lessons, 6)} />}
+          {!saved.length && <S width="min(420px, 94%)" />}
+        </>
+      ) : route === 'interview preparation' ? (
+        <>
+          <Card>
+            <S width="40%" height={22} />
+            <Controls count={5} />
+            <S width="77%" height={13} />
+          </Card>
+          <S width={190} height={22} />
+          <AccordionRows />
+        </>
+      ) : route === 'pattern library' ? (
+        <>
+          <S width="min(420px, 100%)" height={40} />
+          <Card>
+            <S width="46%" height={22} />
+            <SkeletonText />
+            <SkeletonCode lines={5} />
+            <SkeletonText />
+            <Controls count={2} />
+          </Card>
+          <AccordionRows />
+        </>
+      ) : route === 'revision' ? (
+        <>
+          <div className="grid2">
+            <Card>
+              <S width="62%" height={40} />
+              <S width="58%" height={22} />
+              <SkeletonText />
+              <Controls count={3} />
+            </Card>
+            <Card>
+              <S width="60%" height={22} />
+              <SkeletonText />
+              <S height={38} />
+              <S height={38} />
+            </Card>
+          </div>
+          <S width={170} height={22} />
+          {reviews ? <Rows count={Math.min(reviews, 4)} /> : <SkeletonText widths={['85%', '58%']} />}
+          <S width={144} height={22} />
+          <AccordionRows count={2} />
+          <S width={180} height={22} />
+          <S width="68%" />
+        </>
+      ) : route === 'profiles' ? (
+        <div className="grid2">
+          <Card>
+            <S width="55%" height={22} />
+            {Array.from({ length: Math.min(profiles, 6) }, (_, i) => (
+              <S key={i} height={40} />
+            ))}
+            <S width="36%" height={13} />
+            <S height={40} />
+            <Controls count={guest ? 2 : 3} />
+          </Card>
+          <Card>
+            <S width="48%" height={22} />
+            <SkeletonText />
+            <SkeletonText />
+            <S height={40} />
+            <S width="40%" height={13} />
+            <S height={42} />
+            <SkeletonText />
+          </Card>
+        </div>
       ) : (
         <div className="grid2">
           <Card>
             <S width="55%" height={22} />
+            <S width="58%" />
+            <S height={38} />
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="row wrap">
+                <S width={92} height={15} />
+                <S width="min(150px, 100%)" height={38} />
+              </div>
+            ))}
             <SkeletonText />
-            <Controls count={2} />
-            <S height={route === 'interview preparation' ? 70 : 48} />
           </Card>
           <Card>
-            <S width="60%" height={22} />
-            <SkeletonText />
-            <SkeletonText />
-            <Controls count={1} />
+            <S width="72%" height={22} />
+            <S height={40} />
+            <S width="55%" height={15} />
+            <S height={42} />
+            <S height={40} />
           </Card>
         </div>
       )}
-      {route === 'revision' || route === 'pattern library' ? <Rows count={4} visualizers /> : null}
     </div>
   )
 }
