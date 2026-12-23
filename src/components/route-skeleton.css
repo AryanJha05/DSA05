@@ -1,0 +1,170 @@
+.sk-group .page,
+.sk-group .lab {
+  min-width: 0;
+}
+
+.sk-heading {
+  min-height: 63px;
+  gap: 14px;
+}
+
+.sk-heading > div {
+  flex: 1 1 280px;
+  max-width: 100%;
+  gap: 9px;
+}
+
+.sk-controls {
+  gap: 8px;
+}
+
+.sk-flex {
+  flex: 1 1 140px;
+  width: auto;
+}
+
+.sk-facets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.sk-list-row {
+  min-height: 58px;
+}
+
+.sk-list-row .sk-text-stack {
+  gap: 6px;
+}
+
+.sk-list-row:hover {
+  background: none;
+}
+
+.sk-tabs {
+  padding: 16px 0;
+}
+
+.sk-tabs .sk-shape {
+  flex-shrink: 1;
+  min-width: 32px;
+}
+
+.sk-canvas {
+  min-height: 280px;
+  overflow: hidden;
+}
+
+.sk-canvas-sorting {
+  min-height: clamp(270px, 33vh, 416px);
+}
+
+.sk-bars {
+  height: clamp(200px, 28vh, 320px);
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(5px, 1vw, 18px);
+  width: 100%;
+  max-width: 620px;
+}
+
+.sk-bars .sk-shape {
+  flex: 1 1 0;
+  border-radius: 5px 5px 0 0;
+}
+
+.sk-network {
+  width: min(100%, 420px);
+  height: auto;
+  max-height: 260px;
+}
+
+.sk-network circle {
+  fill: var(--skeleton-base);
+  stroke: var(--line);
+}
+
+.sk-network line {
+  stroke: var(--stroke);
+  stroke-width: 2;
+}
+
+.sk-matrix {
+  width: min(100%, 300px);
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.sk-canvas-hanoi {
+  min-height: 300px;
+}
+
+.sk-rods {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: 100%;
+  height: 236px;
+  gap: 12px;
+}
+
+.sk-rods > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.sk-nodes {
+  width: min(100%, 440px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sk-nodes > div {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+  gap: 6px;
+}
+
+.sk-nodes > div > .sk-shape:first-child {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
+
+.sk-editor-box {
+  height: clamp(230px, 48dvh, 1120px);
+  overflow: hidden;
+}
+
+.sk-editor-box .sk-code {
+  background: transparent;
+}
+
+@media (max-width: 620px) {
+  .sk-canvas,
+  .sk-canvas-sorting {
+    min-height: 225px;
+  }
+
+  .sk-canvas-hanoi {
+    min-height: 260px;
+  }
+
+  .sk-rods {
+    height: 200px;
+  }
+
+  .sk-row-category {
+    display: none;
+  }
+
+  .sk-list-row .sk-shape {
+    max-width: 100%;
+  }
+}

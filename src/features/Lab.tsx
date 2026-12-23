@@ -1,3 +1,4 @@
+import { LessonCodeSkeleton } from '../components/RouteSkeleton'
 import { Hanoi, HanoiCode } from './Hanoi'
 import { exercises, exerciseById, exerciseUrl } from '../data/exercises'
 import { exerciseTrace } from '../algorithms/exercises'
@@ -1004,13 +1005,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
           </div>
         </div>
       ) : tab === 'Code' ? (
-        <Suspense
-          fallback={
-            <div className="pending" role="status">
-              Loading example…
-            </div>
-          }
-        >
+        <Suspense fallback={<LessonCodeSkeleton />}>
           {exercise ? (
             <div className="card pad stack">
               <h2>Java reference</h2>

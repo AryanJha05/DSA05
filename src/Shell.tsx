@@ -35,6 +35,7 @@ import {
 import { day, update, useStore } from './store'
 import { catalog } from './data/catalog'
 import { Dialog } from './components/ui'
+import { RouteSkeleton } from './components/RouteSkeleton'
 import { paths, matches } from './data/paths'
 declare const __PRACTICE_COUNT__: number
 const PublicPage = lazy(() => import('./features/Public')),
@@ -414,11 +415,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
           {warning && <p role="alert">{warning}</p>}
           <Boundary key={location.pathname + (section === 'profiles' ? '' : activeId)}>
             <Suspense
-              fallback={
-                <div className="pending" role="status">
-                  <span className="route-loader">Loading workspace…</span>
-                </div>
-              }
+              fallback={<RouteSkeleton path={path} search={location.search} />}
             >
               <RouteReady />
               <Routes>
