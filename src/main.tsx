@@ -10,16 +10,17 @@ import './features/hanoi.css'
 import './components/skeleton.css'
 import './components/route-skeleton.css'
 import { publicPage } from './navigation'
+import { changesPrerenderedView } from './components/loading-view'
 import { Shell, Boundary, type Ready } from './Shell'
 
 async function start() {
   const root = document.getElementById('root')!
   const ready: Ready = {}
-  const hydrate = root.querySelector('.shell,.public-site') !== null && !location.search
-  if (hydrate) {
-    const path = location.pathname.replace(/\/$/, '') || '/'
-    if (publicPage(path)) ready.Public = (await import('./features/Public')).default
-    else if (path === '/visualizers')
+  const path = location.pathname.replace(/\/$/, '') || '/'
+  const hasStatic = root.querySelector('.shell,.public-site') !== null && !root.querySelector('[data-startup-placeholder]')
+  const hydrate = hasStatic && !changesPrerenderedView(path, location.search)
+  if (hydrate && !publicPage(path)) {
+    if (path === '/visualizers')
       ready.Visualizers = (await import('./features/Visualizers')).default
     else if (path === '/lab' || path.startsWith('/lab/') || path.startsWith('/learn/'))
       ready.Lab = (await import('./features/Lab')).default

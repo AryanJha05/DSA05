@@ -2,6 +2,7 @@
 ;(() => {
   function recover() {
     if (document.getElementById('recovery')) return
+    document.querySelector('[data-startup-placeholder]')?.remove()
     const alert = document.createElement('section')
     alert.id = 'recovery'
     alert.setAttribute('role', 'alert')

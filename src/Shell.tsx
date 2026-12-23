@@ -36,10 +36,10 @@ import { day, update, useStore } from './store'
 import { catalog } from './data/catalog'
 import { Dialog } from './components/ui'
 import { RouteSkeleton } from './components/RouteSkeleton'
+import PublicContent from './features/Public'
 import { paths, matches } from './data/paths'
 declare const __PRACTICE_COUNT__: number
-const PublicPage = lazy(() => import('./features/Public')),
-  AllLabs = lazy(() => import('./features/Visualizers'))
+const AllLabs = lazy(() => import('./features/Visualizers'))
 const LazyLab = lazy(() => import('./features/Lab')),
   LazyProblems = lazy(() => import('./features/Problems')),
   LazyStudy = lazy(() => import('./features/Study')),
@@ -171,9 +171,9 @@ function warm(section: string) {
   if (section === 'dashboard') void import('./features/Dashboard').catch(() => {})
 }
 const positions = new globalThis.Map<string, number>()
-export function Shell({ ready = {} }: { ready?: Ready }) {
+export function Shell({ ready = {}, startup = false }: { ready?: Ready; startup?: boolean }) {
   const {
-    Public = PublicPage,
+    Public = PublicContent,
     Visualizers = AllLabs,
     Lab = LazyLab,
     Problems = LazyProblems,
@@ -265,20 +265,12 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
   if (publicPage(path))
     return (
       <>
-        <Suspense
-          fallback={
-            <p className="pending" role="status">
-              Loading DSA05…
-            </p>
-          }
-        >
-          <RouteReady />
+        <RouteReady />
           <Public
             path={path === '/home' ? '/' : path}
             search={() => SearchOpen(true)}
             count={ready.count ?? __PRACTICE_COUNT__}
           />
-        </Suspense>
         {search && <Palette close={() => SearchOpen(false)} />}
       </>
     )
@@ -413,6 +405,9 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
         </header>
         <main id="content" tabIndex={-1}>
           {warning && <p role="alert">{warning}</p>}
+          {startup ? (
+            <RouteSkeleton path={path} search={location.search} />
+          ) : (
           <Boundary key={location.pathname + (section === 'profiles' ? '' : activeId)}>
             <Suspense fallback={<RouteSkeleton path={path} search={location.search} />}>
               <RouteReady />
@@ -443,6 +438,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
               </Routes>
             </Suspense>
           </Boundary>
+          )}
         </main>
       </div>
       {search && <Palette close={() => SearchOpen(false)} />}

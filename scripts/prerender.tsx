@@ -1,5 +1,5 @@
 import Practice from '../src/features/PracticeWorkspace'
-import { slug, publicPage, Missing } from '../src/navigation'
+import { slug, Missing } from '../src/navigation'
 import { renderToString, renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -17,8 +17,7 @@ import assert from 'node:assert/strict'
 const assets = readdirSync('dist/assets')
 const font = assets.find((x) => x.startsWith('inter-latin-wght-normal-'))
 const labChunk = assets.find((x) => /^Lab-.*\.js$/.test(x))
-const homeChunk = assets.find((x) => /^Public-.*\.js$/.test(x))
-assert(font && labChunk && homeChunk)
+assert(font && labChunk)
 // Apply the page policy before the first resource. The isolated runner has
 // its own script hash and a narrower, network-free policy.
 const policy =
@@ -81,7 +80,13 @@ for (const path of routes) {
           </StaticRouter>,
         )
       : m.private
-        ? ''
+        ? renderToStaticMarkup(
+            <div data-startup-placeholder="" inert>
+              <StaticRouter location={path}>
+                <Shell startup ready={{ count: problems.length }} />
+              </StaticRouter>
+            </div>,
+          )
         : renderToString(
             <StaticRouter location={path}>
               <Shell
@@ -97,11 +102,9 @@ for (const path of routes) {
         '<link rel="preload" as="font" type="font/woff2" href="/assets/' +
         font +
         '" crossorigin>' +
-        (publicPage(path)
-          ? '<link rel="modulepreload" href="/assets/' + homeChunk + '">'
-          : path === '/lab' || /^\/(lab|learn)\//.test(path)
-            ? '<link rel="modulepreload" href="/assets/' + labChunk + '">'
-            : '') +
+        (path === '/lab' || /^\/(lab|learn)\//.test(path)
+          ? '<link rel="modulepreload" href="/assets/' + labChunk + '">'
+          : '') +
         '<link rel="icon"',
     )
     .replace('</head>', () => tags + json + '</head>')
