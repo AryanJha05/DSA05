@@ -71,12 +71,16 @@ for (const item of cases) {
           await expect(skeleton.locator('[data-family]')).toHaveAttribute('data-family', item.family)
         for (const width of [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920, 2560]) {
           await page.setViewportSize({ width, height: width <= 414 ? 844 : 980 })
-          await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+          await expect
+            .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+            .toBeLessThanOrEqual(width)
           if (width === 320 || width === 390 || width === 1440)
             await page.screenshot({ path: info.outputPath('loading-' + width + '.png') })
         }
         await page.setViewportSize({ width: 844, height: 390 })
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(844)
+        await expect
+          .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+          .toBeLessThanOrEqual(844)
         await page.setViewportSize({ width: 390, height: 844 })
         await page.emulateMedia({ reducedMotion: 'reduce' })
         expect(
@@ -106,7 +110,9 @@ for (const item of cases) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
       await page.screenshot({ path: info.outputPath('complete-390.png') })
       await page.setViewportSize({ width: 320, height: 844 })
-      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(320)
       await page.screenshot({ path: info.outputPath('complete-320.png') })
       await page.setViewportSize({ width: 1440, height: 980 })
       await page.screenshot({ path: info.outputPath('complete-1440.png') })
@@ -169,7 +175,9 @@ test('lesson example uses a localized skeleton and leaves the lesson shell intac
   await expect(page.getByText('Open editor')).toBeVisible()
 })
 
-test('deferred practice statistics keep the populated dashboard and its controls available', async ({ page }, info) => {
+test('deferred practice statistics keep the populated dashboard and its controls available', async ({
+  page,
+}, info) => {
   await page.goto('/problems/LeetCode-88')
   await ready(page)
   await page.goto('/settings')

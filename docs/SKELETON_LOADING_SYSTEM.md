@@ -24,3 +24,7 @@ Tests intercept actual built JavaScript chunks and hold them only in the test br
 ## Limits
 
 Skeletons are structural approximations, not fake educational output. Content-dependent card heights and filtered result lengths can vary. Static SVG topology placeholders intentionally do not represent real algorithm states. Public HTML and synchronously available data are not replaced by skeletons. Browser/device evidence and performance results belong in the release PR; do not claim unexecuted tests.
+
+## Checkpoint evidence
+
+GitHub Actions run [51357050070](https://github.com/AryanJha05/DSA05/actions/runs/51357050070) passed typechecking, lint, 338 unit tests, the 5,239-route build with 333 indexable canonical URLs, and all 11 skeleton browser tests. Its [evidence archive](https://github.com/AryanJha05/DSA05/actions/runs/51357050070/artifacts/17671314681) contains actual browser screenshots and recordings. Seven delayed route tests checked 11 viewport widths plus landscape, theme switching, reduced motion and completed-page replacement. The suite also checked cached navigation, failed chunk recovery, prerender preservation, local code loading and populated dashboard statistics. The earlier build failure was corrected by moving CSS imports to the browser entry; narrow viewport overflow was corrected by aligning skeleton grids and disabling the desktop margin transition at the mobile breakpoint. The temporary checkpoint workflow is excluded from the release tree. Final Quality CI and preview verification remain mandatory before merge.
