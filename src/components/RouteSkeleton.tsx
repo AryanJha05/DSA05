@@ -253,7 +253,8 @@ function Directory({ visualizers, road, search }: { visualizers?: boolean; road?
   const params = new URLSearchParams(search)
   const path = paths[Number(params.get('path'))] || paths[0]
   const order = visualizers ? modules.map(m => m.id) : path[1]
-  const openModule = order[0]
+  const done = useStore(s => s.data.done)
+  const openModule = road ? order.find(n => inUnit(n).some(d => !done.includes(d.id))) : order[0]
   return (
     <div className="stack page">
       <Heading />
@@ -277,7 +278,7 @@ function Directory({ visualizers, road, search }: { visualizers?: boolean; road?
           <Controls count={road ? 4 : 4} />
           <div className="course-progress"><S width={130} /><S height={7} /><S width={48} /></div>
           <div className={road ? 'road stack' : 'stack'}>
-            {order.slice(0, 4).map((n, i) => (
+            {order.slice(0, 4).map(n => (
               <div className="milestone" key={n}>
                 {road && <S className="sk-milestone" width={26} height={26} shape="circle" />}
                 <div className="card">

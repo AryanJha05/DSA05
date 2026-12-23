@@ -18,8 +18,11 @@ async function start() {
   const ready: Ready = {}
   const path = location.pathname.replace(/\/$/, '') || '/'
   const hasStatic = root.querySelector('.shell,.public-site') !== null && !root.querySelector('[data-startup-placeholder]')
-  const hydrate = hasStatic && !changesPrerenderedView(path, location.search)
-  if (hydrate && !publicPage(path)) {
+  const reuseStatic = hasStatic && !changesPrerenderedView(path, location.search)
+  // A query can change link context even when the displayed educational content is identical.
+  // Keep the existing markup until ready, then mount instead of risking a hydration mismatch.
+  const hydrate = reuseStatic && !location.search
+  if (reuseStatic && !publicPage(path)) {
     if (path === '/visualizers')
       ready.Visualizers = (await import('./features/Visualizers')).default
     else if (path === '/lab' || path.startsWith('/lab/') || path.startsWith('/learn/'))
@@ -37,7 +40,10 @@ async function start() {
     </Boundary>
   )
   if (hydrate) hydrateRoot(root, app)
-  else createRoot(root).render(app)
+  else {
+    root.removeAttribute('data-query-pending')
+    createRoot(root).render(app)
+  }
 }
 start().catch(() => {
   window.dispatchEvent(new Event('dsa05:load-failure'))

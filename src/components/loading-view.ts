@@ -13,23 +13,28 @@ export function studyView(search: string, learn: boolean) {
   return studyViews.find((name) => name.toLowerCase() === value) || (learn ? 'Concept' : 'Visualization')
 }
 
-// Only recognized view-changing query parameters invalidate default prerendered markup.
-export function changesPrerenderedView(path: string, search: string) {
-  const params = new URLSearchParams(search)
-  const section = path.split('/')[1]
-  if (section === 'lab' || (section === 'learn' && path.split('/')[2])) {
-    const learn = section === 'learn'
-    return studyView(search, learn) !== studyView('', learn) || (section === 'lab' && !!params.get('exercise'))
+export function prerenderQuery(path: string) {
+  const [, section, id] = path.split('/')
+  if (section === 'lab' || (section === 'learn' && id)) {
+    return {
+      keys: section === 'lab' ? ['exercise'] : [],
+      defaultView: section === 'learn' ? 'concept' : 'visualization',
+    }
   }
   const keys: Record<string, string[]> = {
     learn: ['q', 'level', 'show', 'path', 'day'],
     roadmap: ['q', 'path', 'day'],
-    problems: ['q', 'platform', 'module', 'level', 'difficulty', 'pattern', 'topic', 'subtopic', 'status', 'show', 'page', 'sort', 'min', 'max', 'rating', 'source', 'tag', 'group', 'algorithm', 'access'],
+    problems: ['q', 'platform', 'module', 'level', 'pattern', 'algorithm', 'tag', 'status', 'access', 'page', 'sort', 'min', 'max'],
     visualizers: ['q', 'module'],
     patterns: ['q'],
-    interview: ['q', 'level', 'module', 'pattern'],
   }
-  // A problem detail's query string is navigation context, not a different detail.
-  if (section === 'problems' && path.split('/')[2]) return false
-  return (keys[section] || []).some((key) => !!params.get(key))
+  return { keys: section === 'problems' && id ? [] : keys[section] || [], defaultView: '' }
+}
+
+// Ignore tracking and navigation-context query strings when selecting a loading layout.
+export function changesPrerenderedView(path: string, search: string) {
+  const params = new URLSearchParams(search)
+  const { keys, defaultView } = prerenderQuery(path)
+  return keys.some(key => params.getAll(key).some(Boolean)) ||
+    (!!defaultView && studyView(search, defaultView === 'concept').toLowerCase() !== defaultView)
 }

@@ -7,6 +7,7 @@ import { catalog } from '../src/data/catalog'
 import { problems } from '../src/data/problems'
 import { basicRoutes, metadata, headFields, structured, hasStructuredData, origin } from '../src/seo'
 import { Shell } from '../src/Shell'
+import { prerenderQuery, studyViews } from '../src/components/loading-view'
 import Public from '../src/features/Public'
 import Visualizers from '../src/features/Visualizers'
 import Lab from '../src/features/Lab'
@@ -81,10 +82,13 @@ for (const path of routes) {
         )
       : m.private
         ? renderToStaticMarkup(
-            <div data-startup-placeholder="" inert>
-              <StaticRouter location={path}>
-                <Shell startup ready={{ count: problems.length }} />
-              </StaticRouter>
+            <div data-startup-placeholder="">
+              <span className="sk-announcement" role="status">Loading workspace…</span>
+              <div inert aria-hidden="true">
+                <StaticRouter location={path}>
+                  <Shell startup ready={{ count: problems.length }} />
+                </StaticRouter>
+              </div>
             </div>,
           )
         : renderToString(
@@ -95,6 +99,10 @@ for (const path of routes) {
             </StaticRouter>,
           )
   if (!m.private) assert(html.includes('<h1') && !html.includes('Loading workspace'), path)
+  const query = prerenderQuery(path)
+  const rootAttrs = query.keys.length || query.defaultView
+    ? ' data-query-keys="' + query.keys.join(',') + '" data-default-view="' + query.defaultView + '" data-study-views="' + studyViews.map(x => x.toLowerCase()).join(',') + '"'
+    : ''
   const page = shell
     .replace(
       '<link rel="icon"',
@@ -108,7 +116,7 @@ for (const path of routes) {
         '<link rel="icon"',
     )
     .replace('</head>', () => tags + json + '</head>')
-    .replace('<div id="root"></div>', () => '<div id="root">' + html + '</div>')
+    .replace('<div id="root"></div>', () => '<div id="root"' + rootAttrs + '>' + html + '</div>')
   const dir = 'dist' + path
   if (path === '/404') writeFileSync('dist/404.html', page)
   else {

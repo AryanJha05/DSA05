@@ -396,3 +396,23 @@
     flex-wrap: wrap;
   }
 }
+
+/* The static default view is temporarily stale only for recognized query changes.
+   Preserve real navigation and headings while the entry module is still pending. */
+#root[data-query-pending='lesson'] .lab > .tabs ~ *,
+#root[data-query-pending='directory'] main > .page > :not(:first-child) {
+  display: none;
+}
+
+#root[data-query-pending='lesson'] .lab::after,
+#root[data-query-pending='directory'] main > .page::after {
+  content: '';
+  display: block;
+  min-height: 160px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: linear-gradient(var(--skeleton-base), var(--skeleton-base)) 20px 20px / 45% 18px no-repeat,
+    linear-gradient(var(--skeleton-base), var(--skeleton-base)) 20px 58px / 82% 13px no-repeat,
+    linear-gradient(var(--skeleton-base), var(--skeleton-base)) 20px 82px / 66% 13px no-repeat,
+    var(--surface);
+}
