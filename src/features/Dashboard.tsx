@@ -14,24 +14,25 @@ import {
 import { catalog, inUnit, modules, unit, find } from '../data/catalog'
 import { exerciseById, exerciseUrl } from '../data/exercises'
 import { paths, ordered } from '../data/paths'
-import { day, epoch, useStore, type RecordData } from '../store'
+import { useStore, type RecordData } from '../store'
+import { calendarDate, epoch, useCalendarDay } from '../calendar'
 const PracticeStats = lazy(() => import('./PracticeStats'))
-export function metrics(d: RecordData) {
+export function metrics(d: RecordData, today = epoch()) {
   const done = new Set(d.done),
     solved = new Set(d.solved),
     completed = catalog.filter((x) => done.has(x.id)).length
   const left = [...new Set(d.attempts)].filter((id) => !solved.has(id))
-  const events = Array.from({ length: 84 }, (_, i) => d.activity[day(i)] || 0)
+  const events = Array.from({ length: 84 }, (_, i) => d.activity[calendarDate(today - i)] || 0)
   const sum = (n: number) => events.slice(0, n).reduce((a, b) => a + b, 0)
   let streak = 0
-  while (d.activity[day(streak)]) streak++
+  while (d.activity[calendarDate(today - streak)]) streak++
   const answers = Object.entries(d.quizzes)
     .filter(([id]) => id.startsWith('predict/'))
     .map(([, value]) => value)
   const total = answers.reduce((n, a) => n + a[1], 0),
     wins = answers.reduce((n, a) => n + a[0], 0)
   const due = Object.entries(d.review)
-    .filter(([, v]) => v.due <= epoch())
+    .filter(([, v]) => v.due <= today)
     .sort((a, b) => a[1].due - b[1].due)
     .map(([id]) => id)
   const path = paths[d.studyPath ?? 0] ?? paths[0]
@@ -61,7 +62,8 @@ export function metrics(d: RecordData) {
 export default function Dashboard() {
   const data = useStore((s) => s.data),
     name = useStore((s) => s.current.profiles.find((p) => p.id === s.current.active)!.name)
-  const m = useMemo(() => metrics(data), [data])
+  const today = useCalendarDay()
+  const m = useMemo(() => metrics(data, today), [data, today])
   const exercise = exerciseById(data.lastLab || ''),
     lab = exercise || find(data.lastLab || '')
   const last = find(data.lastLesson || (!data.lastLab ? data.recent[0] : ''))
@@ -238,7 +240,7 @@ export default function Dashboard() {
                 {[...m.events].reverse().map((n, i) => (
                   <span
                     key={i}
-                    title={day(83 - i) + ' · ' + n + ' actions'}
+                    title={calendarDate(today - (83 - i)) + ' · ' + n + ' actions'}
                     style={n ? { background: 'var(--good)', opacity: Math.min(1, 0.34 + 0.17 * n) } : {}}
                   />
                 ))}

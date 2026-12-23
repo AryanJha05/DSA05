@@ -4,6 +4,8 @@ import supplement from './supplement.json'
 import beginner from './beginner.json'
 import rated from './rated.json'
 import { type RecordData } from '../store'
+import { epoch } from '../calendar'
+import { reviewedTags } from './problemTags'
 import { catalog, unit, find } from './catalog'
 import { coaching } from './coaching'
 export const normalize = (v: string) => v.trim().replace(/\s+/g, ' ').toLowerCase()
@@ -74,7 +76,7 @@ const methods = new Map(
 // Keep the original curated LeetCode detail pages in the existing sitemap.
 const indexedPractice = new Set(local.filter((row) => row[0] === 'LeetCode').map((row) => row[1]))
 export const problems = [...local, ...contests, ...supplement, ...beginner, ...rated].map((row) => {
-  const [platform, num, name, url, module, level, tags, rating, checked] = row as [
+  const [platform, num, name, url, module, level, providerCategory, rating, checked] = row as [
     string,
     string,
     string,
@@ -86,24 +88,28 @@ export const problems = [...local, ...contests, ...supplement, ...beginner, ...r
     string?,
   ]
   const id = platform + '-' + num
-  const subtopics = distinct(
-    tags
-      .split(/,\s*|\s+\/\s+/)
-      .map(normalize)
-      .filter(Boolean),
-  )
+  const tags = reviewedTags[id] ?? providerCategory
+  const subtopics = distinct(tags.split(/,\s*/).map(normalize).filter(Boolean))
   const patterns = distinct(subtopics.map((t) => synonyms[t] ?? t))
-  const linked = coaching[id]?.[0]
+  const custom = coaching[id]
   const match = algorithms.get(normalize(name))
-  const labs = distinct(
-    [linked, match?.id, ...patterns.map((t) => methods.get(t))].filter(
-      (id): id is string => !!id && !!find(id),
-    ),
-  )
+  const tree = module === 13 || module === 14
+  const related = patterns.map((t) => {
+    if (tree && t === 'bfs') return 'level'
+    if (tree && t === 'dfs') return 'pre'
+    return methods.get(t)
+  })
+  const candidates = custom ? [custom[0]] : [match?.id, ...related]
+  const labs = distinct(candidates.filter((id): id is string => !!id && !!find(id)))
+  // A related learning example is not evidence that a problem belongs to its module.
   const topics = distinct([
     module,
-    ...patterns.map((t) => topicTags[t]).filter(Boolean),
-    ...labs.map((id) => find(id).module),
+    ...patterns
+      .map((t) => {
+        if ((t === 'bfs' || t === 'dfs') && module !== 17) return undefined
+        return topicTags[t]
+      })
+      .filter((n): n is number => n !== undefined),
   ])
   const search = normalize(
     [name, id, platform, num, tags, ...patterns, ...topics.map((n) => unit(n).title)].join(' '),
@@ -123,6 +129,7 @@ export const problems = [...local, ...contests, ...supplement, ...beginner, ...r
     module,
     level,
     tags,
+    providerCategory,
     rating,
     pattern: tags.split(', ')[0],
     checked: checked || '2026-12-18',
@@ -176,11 +183,7 @@ export const facets = {
   ],
   access: distinct(problems.map((p) => p.access)).filter((a) => a !== 'Unknown'),
 }
-export function queryProblems(
-  data: RecordData,
-  params: URLSearchParams,
-  today = Math.floor(Date.now() / 86400000),
-) {
+export function queryProblems(data: RecordData, params: URLSearchParams, today = epoch()) {
   const all = (k: string) => params.getAll(k).filter(Boolean)
   const q = normalize(params.get('q') || '')
   const modules = all('module').map(Number),
