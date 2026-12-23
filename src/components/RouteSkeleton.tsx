@@ -54,12 +54,13 @@ export function skeletonRoute(path: string) {
 }
 
 function Heading({ button = false, sub }: { button?: boolean; sub?: string }) {
-  if (sub) return (
-    <div className="sk-page-heading">
-      <S className="sk-page-title" width="min(260px, 75%)" />
-      <Paragraph copy={sub} />
-    </div>
-  )
+  if (sub)
+    return (
+      <div className="sk-page-heading">
+        <S className="sk-page-title" width="min(260px, 75%)" />
+        <Paragraph copy={sub} />
+      </div>
+    )
   return (
     <div className="row wrap space sk-heading">
       <div className="stack">
@@ -236,7 +237,9 @@ function DashboardSkeleton() {
 }
 
 function ProblemLibrary({ search }: { search: string }) {
-  const selected = [...new URLSearchParams(search)].filter(([key,value]) => key !== 'page' && key !== 'sort' && value)
+  const selected = [...new URLSearchParams(search)].filter(
+    ([key, value]) => key !== 'page' && key !== 'sort' && value,
+  )
   return (
     <div className="stack page">
       <Heading sub="Practice problems across seven platforms. Track your practice in this browser." />
@@ -251,11 +254,20 @@ function ProblemLibrary({ search }: { search: string }) {
             {Array.from({ length: 8 }, (_, i) => (
               <S key={i} height={36} />
             ))}
-            <div className="rate"><S height={36} /><S height={36} /></div>
+            <div className="rate">
+              <S height={36} />
+              <S height={36} />
+            </div>
           </div>
           <S className="sk-filter-help" width="85%" height={12} />
         </div>
-        {!!selected.length && <div className="row wrap">{selected.slice(0,5).map((_,i)=><S key={i} width={82} height={24} radius={12}/>)}</div>}
+        {!!selected.length && (
+          <div className="row wrap">
+            {selected.slice(0, 5).map((_, i) => (
+              <S key={i} width={82} height={24} radius={12} />
+            ))}
+          </div>
+        )}
       </Card>
       <div className="row space wrap">
         <S width={140} />
@@ -287,7 +299,15 @@ function Directory({
   const openModule = road ? order.find((n) => inUnit(n).some((d) => !done.includes(d.id))) : order[0]
   return (
     <div className="stack page">
-      <Heading sub={visualizers ? "Explore working labs and extra exercises. Change an input, follow the highlighted code or step backward to inspect a decision." : road ? "Choose a path. Every module is open, including those with suggested prerequisites." : "Worked lessons and modules. Select a lesson to study or play its trace."} />
+      <Heading
+        sub={
+          visualizers
+            ? 'Explore working labs and extra exercises. Change an input, follow the highlighted code or step backward to inspect a decision.'
+            : road
+              ? 'Choose a path. Every module is open, including those with suggested prerequisites.'
+              : 'Worked lessons and modules. Select a lesson to study or play its trace.'
+        }
+      />
       {visualizers ? (
         <>
           <div className="filters card row wrap sk-directory-filters">
@@ -436,8 +456,18 @@ function Canvas({ family }: { family: CanvasFamily }) {
       {family === 'graph' && (
         <div className="tablewrap sk-distance-table">
           <table className="matrix">
-            <caption><S width={116} height={13} /></caption>
-            <tbody><tr>{Array.from({ length: 6 }, (_, i) => <td key={i}><S width={22} height={14} /></td>)}</tr></tbody>
+            <caption>
+              <S width={116} height={13} />
+            </caption>
+            <tbody>
+              <tr>
+                {Array.from({ length: 6 }, (_, i) => (
+                  <td key={i}>
+                    <S width={22} height={14} />
+                  </td>
+                ))}
+              </tr>
+            </tbody>
           </table>
         </div>
       )}
@@ -623,12 +653,16 @@ function PlaybackSkeleton({ hanoi }: { hanoi: boolean }) {
         {Array.from({ length: hanoi ? 1 : 3 }, (_, i) => (
           <S key={i} width={hanoi ? 144 : 54} height={14} />
         ))}
-        <div className="sk-predict"><S width={64} height={14} /></div>
+        <div className="sk-predict">
+          <S width={64} height={14} />
+        </div>
       </div>
       <div className="controls stack">
         <div className="row timeline">
           <S width={92} height={12} />
-          <div className="sk-timeline-track"><S height={5} /></div>
+          <div className="sk-timeline-track">
+            <S height={5} />
+          </div>
         </div>
         <div className="row space transport">
           <S className="sk-transport-control" width={32} height={36} />
@@ -660,14 +694,20 @@ function LessonOrStudio({
   const hanoi = family === 'hanoi'
   return (
     <div className="lab" data-study-view={tab.toLowerCase()}>
-      {lesson && <div className="lesson-context"><S width={180} height={14} /></div>}
+      {lesson && (
+        <div className="lesson-context">
+          <S width={180} height={14} />
+        </div>
+      )}
       <div className="labintro row space sk-lab-intro">
         <div className="row wrap sk-lab-heading-text">
           <S className="sk-lab-title" width={`min(100%, ${(d?.title.length || 12) * 0.49 + 0.75}em)`} />
           <S width={46} height={22} radius={12} />
         </div>
         <div className="row tight sk-lab-actions">
-          {!!d && comparisonChoices(d).length > 0 && <S className="sk-compare-action" width={98} height={36} />}
+          {!!d && comparisonChoices(d).length > 0 && (
+            <S className="sk-compare-action" width={98} height={36} />
+          )}
           <S width={36} height={36} />
         </div>
       </div>
@@ -872,7 +912,17 @@ function Personal({ route }: { route: string }) {
   const lessons = saved.filter((id) => !!resolveTopic(id)).length
   return (
     <div className="stack page">
-      <Heading sub={route === "profiles" ? "Each learner has separate progress, notes, drafts and preferences. Anyone using this browser can switch profiles. There is no password or cross-device sync." : route === "bookmarks" ? "Your saved lessons and practice problems." : route === "interview preparation" ? "Build a mock set. State your assumptions, explain a baseline, then justify each optimization." : "Manage your local learning preferences and progress."} />
+      <Heading
+        sub={
+          route === 'profiles'
+            ? 'Each learner has separate progress, notes, drafts and preferences. Anyone using this browser can switch profiles. There is no password or cross-device sync.'
+            : route === 'bookmarks'
+              ? 'Your saved lessons and practice problems.'
+              : route === 'interview preparation'
+                ? 'Build a mock set. State your assumptions, explain a baseline, then justify each optimization.'
+                : 'Manage your local learning preferences and progress.'
+        }
+      />
       {route === 'bookmarks' ? (
         <>
           <TopicRows count={Math.min(lessons, 6)} />
@@ -884,8 +934,14 @@ function Personal({ route }: { route: string }) {
           <Card>
             <S width="40%" height={22} />
             <div className="row wrap sk-mock-controls">
-              {[0,1,2].map(i=><div className="row" key={i}><S width={55} height={14}/><S width={65} height={38}/></div>)}
-              <S width={135} height={38}/><S width={135} height={38}/>
+              {[0, 1, 2].map((i) => (
+                <div className="row" key={i}>
+                  <S width={55} height={14} />
+                  <S width={65} height={38} />
+                </div>
+              ))}
+              <S width={135} height={38} />
+              <S width={135} height={38} />
             </div>
             <Paragraph copy="Up to ten per level, limited to the problems available in the chosen topic." />
           </Card>

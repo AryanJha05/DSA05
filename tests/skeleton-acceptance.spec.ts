@@ -123,7 +123,7 @@ test('tracking query preserves educational content; filters and back context rem
   await initialized(page)
   await expect(page.getByLabel('Find problems')).toHaveValue('sort')
   await page.locator('.prow a').first().click()
-  await expect(page.locator('a[href="/problems?q=sort"]')).toBeVisible()
+  await expect(page.locator('main a[href="/problems?q=sort"]')).toBeVisible()
 })
 
 test('cold public navigation renders real public chrome and education, without a fallback', async ({
@@ -189,3 +189,54 @@ for (const width of [390, 1440]) {
     })
   }
 }
+
+test('interrupted loading cannot replace a newer route', async ({ page }) => {
+  await page.goto('/settings')
+  await initialized(page)
+  const release = await hold(page, 'Dashboard')
+  try {
+    await page.getByRole('link', { name: 'Dashboard', exact: true }).click()
+    await expect(page.locator('[data-skeleton="dashboard"]')).toBeVisible()
+    await page.getByRole('link', { name: 'Settings', exact: true }).click()
+    await expect(page.locator('main h1')).toHaveText('Settings')
+  } finally {
+    release()
+  }
+  await expect(page.locator('[data-skeleton]')).toHaveCount(0)
+  await expect(page).toHaveURL(/\/settings$/)
+})
+
+test('short asynchronous loading settles without waiting for shimmer', async ({ page }) => {
+  await page.goto('/settings')
+  await initialized(page)
+  await page.route(/\/assets\/Dashboard-[^/]+\.js$/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    await route.continue()
+  })
+  await page.getByRole('link', { name: 'Dashboard', exact: true }).click()
+  await expect(page.locator('main h1')).toHaveText('Dashboard')
+  await expect(page.locator('[data-skeleton], [aria-busy="true"]')).toHaveCount(0)
+})
+
+test('query-specific startup masks stale tab content before entry initialization', async ({ page }) => {
+  const release = await hold(page, 'index')
+  try {
+    await page.goto('/learn/binary?view=code', { waitUntil: 'commit' })
+    await expect(page.locator('#root')).toHaveAttribute('data-query-pending', 'lesson')
+    await expect(page.locator('main h1')).toContainText('Binary Search')
+    await expect(page.locator('main')).toHaveAttribute('aria-busy', 'true')
+    await expect(page.getByRole('button', { name: 'Code', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await expect(page.locator('.lab > .tabs + *').first()).toBeHidden()
+  } finally {
+    release()
+  }
+  await initialized(page)
+  await expect(page.getByRole('button', { name: 'Code', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.locator('[data-skeleton], [data-query-pending]')).toHaveCount(0)
+})
