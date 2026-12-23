@@ -44,7 +44,7 @@ jobs:
               const html = await response.text()
               const stats = html.match(/class="numbers"[\s\S]*?<\/section>/)?.[0] || ''
               const detail = await fetch(process.env.QA_URL + '/problems/LeetCode-88', { signal: AbortSignal.timeout(10000), cache: 'no-store' })
-              if (response.ok && stats.includes('4,708') && /Visualizers[\s\S]{0,300}92|92[\s\S]{0,300}Visualizers/.test(stats) && detail.ok && (await detail.text()).includes('Study Two Pointers')) { ready = true; break }
+              if (response.ok && stats.includes('4,708') && /Visualizers[\s\S]{0,300}92|92[\s\S]{0,300}Visualizers/.test(stats) && detail.ok && (await detail.text()).includes('href="/learn/pair"')) { ready = true; break }
             } catch {}
             await new Promise(r => setTimeout(r, 5000))
           }
