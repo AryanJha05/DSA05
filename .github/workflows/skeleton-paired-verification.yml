@@ -1,0 +1,150 @@
+name: Skeleton paired performance verification
+on:
+  push:
+    branches: [qa/skeleton-loading-verification]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          ref: 01d2f704f3d2ff82864c683f7f840f514198c397
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Build exact released baseline with identical dependencies
+        run: |
+          git worktree add --detach /tmp/dsa05-baseline f0d8f0b025019f9124e7a1f4917de370b30c1517
+          cmp package-lock.json /tmp/dsa05-baseline/package-lock.json
+          ln -s "$PWD/node_modules" /tmp/dsa05-baseline/node_modules
+          cd /tmp/dsa05-baseline
+          npm run build
+      - name: Serve the two builds
+        run: |
+          nohup npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/sk-candidate.log 2>&1 &
+          (cd /tmp/dsa05-baseline && nohup npm run preview -- --host 127.0.0.1 --port 4174 --strictPort > /tmp/sk-baseline.log 2>&1 &)
+          for port in 4173 4174; do
+            for attempt in $(seq 1 30); do
+              if curl -fsS "http://127.0.0.1:$port/" >/dev/null; then break; fi
+              sleep 1
+            done
+            curl -fsS "http://127.0.0.1:$port/" >/dev/null
+          done
+      - name: Matched browser measurements and before-after screenshots
+        run: |
+          mkdir -p qa-evidence
+          node --input-type=module <<'NODE'
+          import { chromium, expect } from '@playwright/test'
+          import { writeFileSync, readdirSync, readFileSync } from 'node:fs'
+          import { gzipSync } from 'node:zlib'
+          import assert from 'node:assert/strict'
+          const browser = await chromium.launch()
+          const results = []
+          const origins = { before:'http://127.0.0.1:4174', after:'http://127.0.0.1:4173' }
+          try {
+            for (const [mode, viewport] of Object.entries({mobile:{width:390,height:844},desktop:{width:1440,height:980}})) {
+              for (let iteration = 1; iteration <= 3; iteration++) {
+                for (const [version, origin] of Object.entries(origins)) {
+                  const context = await browser.newContext({viewport, reducedMotion:'reduce', isMobile:mode==='mobile', hasTouch:mode==='mobile'})
+                  await context.addInitScript(() => {
+                    window.__shifts = []
+                    new PerformanceObserver(list => {
+                      for (const entry of list.getEntries()) window.__shifts.push({value:entry.value, time:entry.startTime, input:entry.hadRecentInput})
+                    }).observe({type:'layout-shift', buffered:true})
+                  })
+                  const page = await context.newPage()
+                  await page.goto(origin + '/')
+                  await expect(page.locator('html')).toHaveAttribute('data-ready','true')
+                  await expect(page.locator('main h1')).toBeVisible()
+                  await page.waitForLoadState('networkidle')
+                  const home = await page.evaluate(() => {
+                    const nav = performance.getEntriesByType('navigation')[0]
+                    const paint = Object.fromEntries(performance.getEntriesByType('paint').map(p => [p.name,p.startTime]))
+                    return {fcp:paint['first-contentful-paint'], load:nav.loadEventEnd, jsBytes:performance.getEntriesByType('resource').filter(r=>r.name.endsWith('.js')).reduce((s,r)=>s+r.encodedBodySize,0), shifts:window.__shifts}
+                  })
+                  await page.goto(origin + '/settings')
+                  await expect(page.locator('main h1')).toHaveText('Settings')
+                  let resume
+                  const hold = new Promise(r => { resume = r })
+                  await page.route('**/assets/Dashboard-*.js', async route => {await hold; await route.continue()})
+                  await page.evaluate(() => {window.__shifts = []})
+                  if (mode==='mobile') {
+                    await page.getByLabel('Open navigation').click()
+                    await page.getByRole('dialog').getByRole('link',{name:'Dashboard',exact:true}).click()
+                  } else await page.getByRole('link',{name:'Dashboard',exact:true}).click()
+                  const loading = page.locator(version==='after'?'[data-skeleton="dashboard"]':'.route-loader')
+                  await expect(loading).toBeVisible()
+                  await page.waitForTimeout(550)
+                  const loadingBox = await loading.boundingBox()
+                  if (iteration===1) await page.screenshot({path:'qa-evidence/'+version+'-'+mode+'-dashboard-loading.png'})
+                  const releaseTime=Date.now()
+                  resume()
+                  await expect(page.locator('main h1')).toHaveText('Dashboard')
+                  await expect(loading).toHaveCount(0)
+                  const resolveMs=Date.now()-releaseTime
+                  await page.waitForTimeout(250)
+                  if (iteration===1) await page.screenshot({path:'qa-evidence/'+version+'-'+mode+'-dashboard-complete.png'})
+                  const route = await page.evaluate(() => ({shifts:window.__shifts, width:document.documentElement.scrollWidth, heading:document.querySelector('main h1').getBoundingClientRect().toJSON()}))
+                  results.push({version,mode,iteration,home,route,loadingBox,resolveMs})
+                  await context.close()
+                }
+              }
+            }
+          } finally {await browser.close()}
+          const assets = {}
+          for (const [version, root] of Object.entries({before:'/tmp/dsa05-baseline/dist/assets',after:'dist/assets'})) {
+            assets[version] = Object.fromEntries(readdirSync(root).filter(n=>/^index-.*\.(js|css)$/.test(n)).map(n=>{const b=readFileSync(root+'/'+n);return [n,{bytes:b.length,gzipBytes:gzipSync(b).length}]}))
+          }
+          writeFileSync('qa-evidence/browser-performance.json',JSON.stringify({assets,results},null,2))
+          console.log('PAIRED_BROWSER',JSON.stringify({assets,results}))
+          const urls = path => [...readFileSync(path,'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(m=>m[1]).sort()
+          const before = urls('/tmp/dsa05-baseline/dist/sitemap.xml'), after = urls('dist/sitemap.xml')
+          assert.equal(before.length,333)
+          assert.deepEqual(before,after)
+          console.log('CANONICAL PARITY PASS',after.length)
+          NODE
+      - name: Paired Lighthouse homepage lab measurements
+        run: |
+          set -euo pipefail
+          export CHROME_PATH="$(node --input-type=module -e "import { chromium } from '@playwright/test'; console.log(chromium.executablePath())")"
+          for mode in mobile desktop; do
+            flags=()
+            if [ "$mode" = desktop ]; then flags+=(--preset=desktop); fi
+            for iteration in 1 2 3; do
+              for version in before after; do
+                port=4174
+                if [ "$version" = after ]; then port=4173; fi
+                npx --yes lighthouse@13.9.1 "http://127.0.0.1:$port/" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="qa-evidence/lighthouse-$version-$mode-$iteration.json" "${flags[@]}"
+              done
+            done
+          done
+          node --input-type=module <<'NODE'
+          import {readFileSync,writeFileSync} from 'node:fs'
+          const summary={}
+          for (const version of ['before','after']) for (const mode of ['mobile','desktop']) {
+            const rows=[1,2,3].map(i=>{
+              const r=JSON.parse(readFileSync('qa-evidence/lighthouse-'+version+'-'+mode+'-'+i+'.json','utf8'))
+              return {performance:Math.round(r.categories.performance.score*100),accessibility:Math.round(r.categories.accessibility.score*100),bestPractices:Math.round(r.categories['best-practices'].score*100),seo:Math.round(r.categories.seo.score*100),lcpMs:r.audits['largest-contentful-paint'].numericValue,fcpMs:r.audits['first-contentful-paint'].numericValue,tbtMs:r.audits['total-blocking-time'].numericValue,cls:r.audits['cumulative-layout-shift'].numericValue}
+            })
+            summary[version+'-'+mode]={rows,median:Object.fromEntries(Object.keys(rows[0]).map(k=>[k,rows.map(r=>r[k]).sort((a,b)=>a-b)[1]]))}
+          }
+          console.log('PAIRED_LIGHTHOUSE',JSON.stringify(summary))
+          writeFileSync('qa-evidence/lighthouse-summary.json',JSON.stringify(summary,null,2))
+          NODE
+      - name: Preserve paired evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: skeleton-paired-performance
+          path: qa-evidence/
+          if-no-files-found: warn
+          retention-days: 7
