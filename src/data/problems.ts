@@ -89,12 +89,7 @@ export const problems = [...local, ...contests, ...supplement, ...beginner, ...r
   ]
   const id = platform + '-' + num
   const tags = reviewedTags[id] ?? providerCategory
-  const subtopics = distinct(
-    tags
-      .split(/,\s*/)
-      .map(normalize)
-      .filter(Boolean),
-  )
+  const subtopics = distinct(tags.split(/,\s*/).map(normalize).filter(Boolean))
   const patterns = distinct(subtopics.map((t) => synonyms[t] ?? t))
   const custom = coaching[id]
   const match = algorithms.get(normalize(name))
