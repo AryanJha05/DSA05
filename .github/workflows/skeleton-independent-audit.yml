@@ -1,0 +1,119 @@
+name: Independent skeleton re-audit
+on:
+  push:
+    branches: [qa/skeleton-loading-verification]
+    paths: [.github/workflows/skeleton-independent-audit.yml]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 21711e08c91328af247bc431d99793fb7948b3c5
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Run independent cold navigation checks
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/preview.log 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
+          mkdir -p audit-evidence
+          node --input-type=module <<'NODE'
+          import {chromium} from '@playwright/test'
+          import {writeFileSync} from 'node:fs'
+          const browser=await chromium.launch()
+          const results=[]
+          const local='http://127.0.0.1:4173'
+          const cases=[
+            ['dashboard','Dashboard','Dashboard','dashboard'],
+            ['problems','Problems','Problem Library','problem library'],
+            ['learn/binary','Lab','Binary Search','lesson'],
+            ['lab/dijkstra','Lab','Dijkstra','visualization'],
+            ['lab/bstDel','Lab','BST Deletion','visualization'],
+            ['lab/hanoi','Lab','Tower of Hanoi','visualization'],
+            ['playground','Editor','Playground','coding playground'],
+            ['visualizers','Visualizers','Visualizers','visualizer directory'],
+            ['profiles','Profiles','Profiles','profiles'],
+            ['interview','PracticeWorkspace','Interview Prep','interview preparation'],
+            ['revision','PracticeWorkspace','Revision','revision'],
+            ['bookmarks','PracticeWorkspace','Bookmarks','bookmarks'],
+            ['about','Public','About DSA05','public']
+          ]
+          for(const [version,origin] of [['candidate',local],['production','https://dsa05.vercel.app']]){
+            for(const width of [390,1440]){
+              for(const [path,chunk,query,label] of (version==='production'?cases.slice(0,2):cases)){
+                const context=await browser.newContext({viewport:{width,height:width===390?844:980},reducedMotion:'no-preference'})
+                const page=await context.newPage()
+                let release
+                const hold=new Promise(r=>release=r)
+                const row={version,width,path}
+                try{
+                  await page.goto(origin+'/settings')
+                  await page.locator('main h1').waitFor()
+                  await page.route(new RegExp('/assets/'+chunk+'-[^/]+\\.js$'),async r=>{await hold;await r.continue()})
+                  await page.getByRole('button',{name:/^Search anything/}).click()
+                  await page.getByLabel('Search everything').fill(query)
+                  await page.locator('.pick a[href="/'+path+'"]').click({timeout:5000})
+                  const loader=page.locator('[data-skeleton], .route-loader, p.pending').first()
+                  await loader.waitFor({timeout:5000})
+                  await page.waitForTimeout(650)
+                  const geometry=()=>page.evaluate(()=>{
+                    const main=document.querySelector('main')
+                    const sk=document.querySelector('[data-skeleton]')
+                    const real=main?.querySelector('.page,.lab')
+                    const root=sk||real||main
+                    const first=root?.querySelector('.dash-top,.practice-tools,.split,.coding-grid,.grid2,.card')
+                    const pane=root?.querySelector('.player,.editorbox')
+                    const rect=e=>e?{top:Math.round(e.getBoundingClientRect().top),height:Math.round(e.getBoundingClientRect().height),width:Math.round(e.getBoundingClientRect().width)}:null
+                    const shape=sk?.querySelector('.sk-shape')
+                    return {skeleton:sk?.getAttribute('data-skeleton')||null,heading:main?.querySelector('h1')?.textContent||null,header:!!document.querySelector('header'),root:rect(root),first:rect(first),pane:rect(pane),overflow:document.documentElement.scrollWidth-innerWidth,shimmer:shape?getComputedStyle(shape,'::after').animationName:null,status:document.querySelector('[role=status]')?.textContent||null}
+                  })
+                  row.loading=await geometry()
+                  await page.screenshot({path:'audit-evidence/'+version+'-'+width+'-'+path.replaceAll('/','-')+'-loading.png'})
+                  release()
+                  await page.locator('main h1').waitFor({timeout:12000})
+                  await page.waitForTimeout(350)
+                  row.completed=await geometry()
+                  await page.screenshot({path:'audit-evidence/'+version+'-'+width+'-'+path.replaceAll('/','-')+'-ready.png'})
+                }catch(e){row.error=String(e).slice(0,600);release()}
+                finally{release();await context.close()}
+                results.push(row)
+                console.log('AUDIT_ROW',JSON.stringify(row))
+              }
+            }
+          }
+          for(const path of ['/learn/binary','/learn/binary?view=code','/problems?q=sort']){
+            const context=await browser.newContext({viewport:{width:390,height:844}})
+            const page=await context.newPage()
+            let release
+            const hold=new Promise(r=>release=r)
+            const chunk=path.includes('/learn')?'Lab':'Problems'
+            await page.route(new RegExp('/assets/'+chunk+'-[^/]+\\.js$'),async r=>{await hold;await r.continue()})
+            const row={type:'direct-entry',path}
+            try{
+              await page.goto(local+path,{waitUntil:'commit'})
+              await page.waitForTimeout(1400)
+              row.during=await page.evaluate(()=>({heading:document.querySelector('main h1')?.textContent||null,skeleton:document.querySelector('[data-skeleton]')?.getAttribute('data-skeleton')||null,header:!!document.querySelector('header'),text:document.querySelector('main')?.innerText.slice(0,180)}))
+              await page.screenshot({path:'audit-evidence/direct-'+path.replace(/[^a-z0-9]/gi,'-')+'-loading.png'})
+            }catch(e){row.error=String(e)}
+            finally{release();await context.close()}
+            results.push(row);console.log('AUDIT_ROW',JSON.stringify(row))
+          }
+          await browser.close()
+          writeFileSync('audit-evidence/results.json',JSON.stringify(results,null,2))
+          NODE
+      - name: Save independent audit
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: skeleton-independent-audit
+          path: audit-evidence/
+          retention-days: 7
