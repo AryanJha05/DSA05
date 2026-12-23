@@ -102,11 +102,8 @@ export const problems = [...local, ...contests, ...supplement, ...beginner, ...r
     if (tree && t === 'dfs') return 'pre'
     return methods.get(t)
   })
-  const labs = distinct(
-    (custom ? [custom[0]] : [match?.id, ...related]).filter(
-      (id): id is string => !!id && !!find(id),
-    ),
-  )
+  const candidates = custom ? [custom[0]] : [match?.id, ...related]
+  const labs = distinct(candidates.filter((id): id is string => !!id && !!find(id)))
   // A related learning example is not evidence that a problem belongs to its module.
   const topics = distinct([
     module,
