@@ -75,9 +75,9 @@
 }
 
 .sk-network {
-  width: min(100%, 420px);
-  height: auto;
-  max-height: 260px;
+  width: 100%;
+  height: clamp(212px, 57cqw, 340px);
+  max-width: 100%;
 }
 
 .sk-network circle {
@@ -105,7 +105,7 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   width: 100%;
-  height: 236px;
+  height: clamp(190px, 45cqw, 330px);
   gap: 12px;
 }
 
@@ -195,5 +195,59 @@
 @media (max-width: 840px) {
   .sk-divider {
     display: none;
+  }
+}
+
+/* The sidebar and content must settle together at a responsive breakpoint. */
+.shell:has(.sk-group) .body,
+.shell:has(.sk-group) .side {
+  transition: none;
+}
+
+.sk-player {
+  container-type: inline-size;
+}
+
+.sk-canvas-graph,
+.sk-canvas-tree {
+  padding: 12px;
+  gap: 10px;
+}
+
+.sk-canvas-tools,
+.sk-distance-row,
+.sk-canvas-legend {
+  width: 100%;
+  min-width: 0;
+}
+
+.sk-distance-row {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.sk-canvas-legend {
+  justify-content: center;
+}
+
+.sk-playback {
+  gap: 8px;
+}
+
+.sk-editor-starter {
+  flex: 1 1 180px;
+  width: auto;
+}
+
+@media (max-width: 620px) {
+  .sk-editor-starter {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .sk-resume-controls > .sk-shape {
+    width: 100% !important;
   }
 }

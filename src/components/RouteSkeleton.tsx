@@ -136,7 +136,10 @@ function DashboardSkeleton() {
           <S width="55%" height={13} />
           <S width="69%" height={25} />
           <SkeletonText />
-          <Controls count={2} />
+          <div className="row wrap sk-resume-controls">
+            <S width={142} height={38} />
+            <S width={92} height={38} />
+          </div>
         </Card>
         <Card className="daily">
           <S width="62%" height={24} />
@@ -276,6 +279,16 @@ function Canvas({ family }: { family: CanvasFamily }) {
       className={`stage sk-canvas sk-canvas-${family} ${family === 'sorting' ? 'sortstage' : ''}`}
       data-family={family}
     >
+      {(family === 'tree' || family === 'graph' || family === 'hanoi') && (
+        <div className="row wrap space sk-canvas-tools">
+          <S width={96} height={30} />
+          <div className="row wrap">
+            <S width={32} height={30} />
+            <S width={32} height={30} />
+            <S width={32} height={30} />
+          </div>
+        </div>
+      )}
       {family === 'sorting' ? (
         <div className="sk-bars">
           {[35, 64, 45, 83, 57, 73, 29, 61].map((h, i) => (
@@ -350,6 +363,20 @@ function Canvas({ family }: { family: CanvasFamily }) {
           ))}
         </div>
       )}
+      {family === 'graph' && (
+        <div className="sk-distance-row">
+          {Array.from({ length: 6 }, (_, i) => (
+            <S key={i} height={26} />
+          ))}
+        </div>
+      )}
+      {(family === 'tree' || family === 'graph' || family === 'hanoi') && (
+        <div className="row wrap sk-canvas-legend">
+          <S width={70} height={12} />
+          <S width={82} height={12} />
+          <S width={62} height={12} />
+        </div>
+      )}
     </div>
   )
 }
@@ -414,7 +441,7 @@ function LessonOrStudio({ lesson, family }: { lesson: boolean; family: CanvasFam
       ) : (
         <>
           <div className="split sk-split" style={{ '--size': '65%' } as CSSProperties}>
-            <div className="card player">
+            <div className="card player sk-player">
               <div className="cardhead">
                 <S width="44%" height={20} />
                 <S width={80} height={32} />
@@ -422,24 +449,35 @@ function LessonOrStudio({ lesson, family }: { lesson: boolean; family: CanvasFam
               <Canvas family={family} />
               <div className="controls stack">
                 <S height={6} />
-                <Controls count={4} />
+                <div className="row wrap sk-playback">
+                  <S width={36} height={34} />
+                  <S width={106} height={40} />
+                  <S width={36} height={34} />
+                  <S width={84} height={34} />
+                </div>
                 <SkeletonText widths={['80%', '54%']} />
               </div>
             </div>
             <div className="sk-divider" />
             <div className="codecol stack">
-              <Card>
-                <S width="55%" height={20} />
+              <div className="card pseudo">
+                <div className="cardhead">
+                  <S width="55%" height={20} />
+                  <S width={28} height={28} />
+                </div>
                 <SkeletonCode lines={8} />
-              </Card>
-              <Card>
-                <S width="52%" height={20} />
-                <div className="grid2">
+              </div>
+              <div className="card varcard">
+                <div className="cardhead">
+                  <S width="52%" height={20} />
+                  <S width={34} height={12} />
+                </div>
+                <div className="vars">
                   {[0, 1, 2, 3].map((i) => (
                     <S key={i} height={38} />
                   ))}
                 </div>
-              </Card>
+              </div>
             </div>
           </div>
           <div className="grid2">
@@ -462,7 +500,12 @@ function EditorSkeleton() {
   return (
     <div className="stack page">
       <Heading />
-      <Controls count={7} />
+      <div className="row wrap editor-tools sk-editor-tools">
+        <S className="sk-editor-starter" height={38} />
+        {[100, 64, 60, 60, 85, 38].map((width, i) => (
+          <S key={i} width={width} height={38} />
+        ))}
+      </div>
       <div className="coding-grid">
         <div className="card">
           <div className="cardhead filebar">
