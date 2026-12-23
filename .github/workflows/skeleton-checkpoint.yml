@@ -1,0 +1,45 @@
+name: Skeleton checkpoint
+on:
+  push:
+    branches: [feature/skeleton-loading-system]
+permissions:
+  contents: read
+jobs:
+  checkpoint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Format candidate and emit exact formatted changes
+        run: |
+          npx prettier --write src/components/Skeleton.tsx src/components/RouteSkeleton.tsx src/components/skeleton.css src/components/route-skeleton.css src/Shell.tsx src/features/Dashboard.tsx src/features/Lab.tsx src/workspace.css tests/skeleton.test.tsx tests/skeleton.spec.ts
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process'
+          import { readFileSync } from 'node:fs'
+          for (const path of execFileSync('git', ['diff', '--name-only'], {encoding:'utf8'}).trim().split('\n').filter(Boolean)) {
+            console.log('SKELETON_FORMAT ' + JSON.stringify({path,content:readFileSync(path,'utf8')}))
+          }
+          NODE
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Delayed resource browser evidence
+        run: |
+          npx playwright test tests/skeleton.spec.ts --reporter=list
+      - name: Preserve browser evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: skeleton-checkpoint-evidence
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 7
