@@ -97,9 +97,11 @@ export const problems = [...local, ...contests, ...supplement, ...beginner, ...r
   const custom = coaching[id]
   const match = algorithms.get(normalize(name))
   const tree = module === 13 || module === 14
-  const related = patterns.map((t) =>
-    tree && t === 'bfs' ? 'level' : tree && t === 'dfs' ? 'pre' : methods.get(t),
-  )
+  const related = patterns.map((t) => {
+    if (tree && t === 'bfs') return 'level'
+    if (tree && t === 'dfs') return 'pre'
+    return methods.get(t)
+  })
   const labs = distinct(
     (custom ? [custom[0]] : [match?.id, ...related]).filter(
       (id): id is string => !!id && !!find(id),
@@ -109,7 +111,10 @@ export const problems = [...local, ...contests, ...supplement, ...beginner, ...r
   const topics = distinct([
     module,
     ...patterns
-      .map((t) => (t === 'bfs' || t === 'dfs') && module !== 17 ? undefined : topicTags[t])
+      .map((t) => {
+        if ((t === 'bfs' || t === 'dfs') && module !== 17) return undefined
+        return topicTags[t]
+      })
       .filter((n): n is number => n !== undefined),
   ])
   const search = normalize(
@@ -183,11 +188,7 @@ export const facets = {
   ],
   access: distinct(problems.map((p) => p.access)).filter((a) => a !== 'Unknown'),
 }
-export function queryProblems(
-  data: RecordData,
-  params: URLSearchParams,
-  today = epoch(),
-) {
+export function queryProblems(data: RecordData, params: URLSearchParams, today = epoch()) {
   const all = (k: string) => params.getAll(k).filter(Boolean)
   const q = normalize(params.get('q') || '')
   const modules = all('module').map(Number),

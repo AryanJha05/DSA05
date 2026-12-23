@@ -23,8 +23,7 @@ describe('DSA-QA-001 and 002: educational facets and related concepts', () => {
     }
   })
   it('filters reviewed array and string tasks independently', () => {
-    const ids = (q: string) =>
-      queryProblems(blank, new URLSearchParams(q)).map((p) => p.id)
+    const ids = (q: string) => queryProblems(blank, new URLSearchParams(q)).map((p) => p.id)
     const strings = ids('platform=LeetCode&module=3')
     for (const n of [121, 238, 42, 45, 88]) {
       expect(strings).not.toContain('LeetCode-' + n)

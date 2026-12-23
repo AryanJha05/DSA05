@@ -200,8 +200,7 @@ export function update(
 ) {
   const { data, current } = useStore.getState(),
     next = { ...data, ...change }
-  if (action)
-    next.activity = { ...data.activity, [activityDay]: (data.activity[activityDay] || 0) + 1 }
+  if (action) next.activity = { ...data.activity, [activityDay]: (data.activity[activityDay] || 0) + 1 }
   const profiles = current.profiles.map((p) => (p.id === current.active ? { ...p, data: next } : p))
   return persist({ ...current, profiles }, !replace)
 }
