@@ -1,6 +1,7 @@
 import { it, expect } from 'vitest'
 import { metadata, origin, headFields, structured, hasStructuredData, socialImage } from '../src/seo'
 import { catalog } from '../src/data/catalog'
+import { problems } from '../src/data/problems'
 it('keeps private pages out of search and aliases canonical', () => {
   for (const p of ['settings', 'dashboard', 'playground', 'profiles', 'revision', 'bookmarks', '404'])
     expect(metadata('/' + p).index).toBe(false)
@@ -56,4 +57,16 @@ it('adds valid breadcrumb paths for canonical lessons and visualizers only', () 
   expect(hasStructuredData(metadata('/learn/binary-search'))).toBe(false)
   expect(hasStructuredData(metadata('/profiles'))).toBe(false)
   expect(hasStructuredData(metadata('/404'))).toBe(false)
+})
+
+it('preserves legacy indexed problems without indexing supplemental links', () => {
+  const indexed = problems.filter((p) => metadata('/problems/' + p.id, p).index)
+  expect(indexed).toHaveLength(150)
+  expect(indexed.some((p) => p.id === 'LeetCode-1')).toBe(true)
+  for (const p of problems.filter((p) => !p.indexable)) {
+    const m = metadata('/problems/' + p.id, p)
+    expect(m.index).toBe(false)
+    expect(m.private).toBe(false)
+    expect(m.url).toBe(origin + '/problems/' + p.id)
+  }
 })

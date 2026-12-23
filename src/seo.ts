@@ -87,7 +87,7 @@ export function metadata(path: string, p?: Problem) {
         ' and open the official exercise. Reference ' +
         p.num +
         '.',
-      p.platform !== 'LeetCode',
+      !p.indexable,
     ]
   if (path.split('/').length > 3 || !row || !Array.isArray(row)) {
     row = pages['/404']
