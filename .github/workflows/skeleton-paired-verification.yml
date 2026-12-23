@@ -13,14 +13,32 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-          ref: 01d2f704f3d2ff82864c683f7f840f514198c397
+          ref: 15997fa4adb91d81210c9d2e71cdfef7ad61e343
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Format changed sources and emit exact formatting corrections
+        run: |
+          npx prettier --write src/components/RouteSkeleton.tsx src/components/route-skeleton.css tests/skeleton.spec.ts
+          node --input-type=module <<'NODE'
+          import {execFileSync} from 'node:child_process'
+          import {readFileSync} from 'node:fs'
+          for (const p of execFileSync('git',['diff','--name-only'],{encoding:'utf8'}).trim().split('\n').filter(Boolean)) console.log('SKELETON_FORMAT '+JSON.stringify({path:p,content:readFileSync(p,'utf8')}))
+          NODE
       - run: npm run build
       - run: npx playwright install --with-deps chromium
+      - name: Targeted skeleton browser regressions and recordings
+        run: SKELETON_RECORD=1 npx playwright test tests/skeleton.spec.ts --reporter=list
+      - name: Preserve final skeleton browser captures
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: skeleton-final-browser-evidence
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Build exact released baseline with identical dependencies
         run: |
           git worktree add --detach /tmp/dsa05-baseline f0d8f0b025019f9124e7a1f4917de370b30c1517
