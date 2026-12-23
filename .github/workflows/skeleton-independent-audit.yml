@@ -1,4 +1,4 @@
-name: Independent skeleton re-audit
+name: Independent skeleton correction verification
 on:
   push:
     branches: [qa/skeleton-loading-verification]
@@ -12,16 +12,40 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: 21711e08c91328af247bc431d99793fb7948b3c5
+          ref: b54bd7fbc1e403b5e592adf13d70a37a63d04d5a
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24
           cache: npm
       - run: npm ci
+      - name: Format exact changed source and report corrections
+        run: |
+          npx prettier --write src/components/RouteSkeleton.tsx src/components/loading-view.ts src/components/skeleton.css src/components/route-skeleton.css src/Shell.tsx src/main.tsx src/features/Lab.tsx scripts/prerender.tsx tests/skeleton-acceptance.test.tsx tests/skeleton-acceptance.spec.ts
+          node --input-type=module <<'NODE'
+          import {execFileSync} from 'node:child_process'
+          import {readFileSync} from 'node:fs'
+          for(const p of execFileSync('git',['diff','--name-only'],{encoding:'utf8'}).trim().split('\n').filter(Boolean)) console.log('SKELETON_FORMAT '+JSON.stringify({path:p,content:readFileSync(p,'utf8')}))
+          NODE
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
       - run: npm run build
+        id: build
       - run: npx playwright install --with-deps chromium
+      - name: Targeted loading and geometry regression tests
+        id: targeted
+        run: SKELETON_RECORD=1 npx playwright test tests/skeleton.spec.ts tests/skeleton-acceptance.spec.ts --reporter=list
+      - name: Preserve actual targeted screenshots and recordings
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: skeleton-corrections-browser-evidence
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 7
       - name: Run independent cold navigation checks
+        if: always() && steps.build.outcome == 'success'
         run: |
           npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/preview.log 2>&1 &
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && break; sleep 1; done
@@ -52,18 +76,21 @@ jobs:
               for(const [path,chunk,query,label] of (version==='production'?cases.slice(0,2):cases)){
                 const context=await browser.newContext({viewport:{width,height:width===390?844:980},reducedMotion:'no-preference'})
                 const page=await context.newPage()
+                await page.addInitScript(() => { window.__shifts=[]; new PerformanceObserver(list=>{for(const e of list.getEntries()) window.__shifts.push({value:e.value,time:e.startTime,input:e.hadRecentInput})}).observe({type:'layout-shift',buffered:true}) })
                 let release
                 const hold=new Promise(r=>release=r)
                 const row={version,width,path}
                 try{
                   await page.goto(origin+'/settings')
                   await page.locator('main h1').waitFor()
-                  await page.route(new RegExp('/assets/'+chunk+'-[^/]+\\.js$'),async r=>{await hold;await r.continue()})
+                  await page.evaluate(()=>window.__shifts=[])
+                  if (chunk!=='Public') await page.route(new RegExp('/assets/'+chunk+'-[^/]+\\.js$'),async r=>{await hold;await r.continue()})
                   await page.getByRole('button',{name:/^Search anything/}).click()
                   await page.getByLabel('Search everything').fill(query)
                   await page.locator('.pick a[href="/'+path+'"]').click({timeout:5000})
                   const loader=page.locator('[data-skeleton], .route-loader, p.pending').first()
-                  await loader.waitFor({timeout:5000})
+                  if (chunk==='Public') await page.locator('main h1').waitFor({timeout:5000})
+                  else await loader.waitFor({timeout:5000})
                   await page.waitForTimeout(650)
                   const geometry=()=>page.evaluate(()=>{
                     const main=document.querySelector('main')
@@ -72,9 +99,12 @@ jobs:
                     const root=sk||real||main
                     const first=root?.querySelector('.dash-top,.practice-tools,.split,.coding-grid,.grid2,.card')
                     const pane=root?.querySelector('.player,.editorbox')
+                    const canvas=root?.querySelector('.towers,.sk-network,.network,.editorbox')
+                    const toolbar=root?.querySelector('.editor-tools,.rod-setup,.cardhead,.practice-tools,.filters')
+                    const tabs=root?.querySelector('.tabs')
                     const rect=e=>e?{top:Math.round(e.getBoundingClientRect().top),height:Math.round(e.getBoundingClientRect().height),width:Math.round(e.getBoundingClientRect().width)}:null
                     const shape=sk?.querySelector('.sk-shape')
-                    return {skeleton:sk?.getAttribute('data-skeleton')||null,heading:main?.querySelector('h1')?.textContent||null,header:!!document.querySelector('header'),root:rect(root),first:rect(first),pane:rect(pane),overflow:document.documentElement.scrollWidth-innerWidth,shimmer:shape?getComputedStyle(shape,'::after').animationName:null,status:document.querySelector('[role=status]')?.textContent||null}
+                    return {skeleton:sk?.getAttribute('data-skeleton')||null,heading:main?.querySelector('h1')?.textContent||null,header:!!document.querySelector('header'),root:rect(root),first:rect(first),pane:rect(pane),canvas:rect(canvas),toolbar:rect(toolbar),tabs:rect(tabs),overflow:document.documentElement.scrollWidth-innerWidth,shimmer:shape?getComputedStyle(shape,'::after').animationName:null,status:document.querySelector('[role=status]')?.textContent||null}
                   })
                   row.loading=await geometry()
                   await page.screenshot({path:'audit-evidence/'+version+'-'+width+'-'+path.replaceAll('/','-')+'-loading.png'})
@@ -82,6 +112,11 @@ jobs:
                   await page.locator('main h1').waitFor({timeout:12000})
                   await page.waitForTimeout(350)
                   row.completed=await geometry()
+                  row.shifts=await page.evaluate(()=>window.__shifts)
+                  const shifts=row.shifts.filter(e=>!e.input)
+                  let score=0, max=0, first=-Infinity, last=-Infinity
+                  for(const e of shifts){if(e.time-last>1000||e.time-first>5000){score=0;first=e.time}score+=e.value;last=e.time;max=Math.max(max,score)}
+                  row.cls=max
                   await page.screenshot({path:'audit-evidence/'+version+'-'+width+'-'+path.replaceAll('/','-')+'-ready.png'})
                 }catch(e){row.error=String(e).slice(0,600);release()}
                 finally{release();await context.close()}
@@ -101,7 +136,7 @@ jobs:
             try{
               await page.goto(local+path,{waitUntil:'commit'})
               await page.waitForTimeout(1400)
-              row.during=await page.evaluate(()=>({heading:document.querySelector('main h1')?.textContent||null,skeleton:document.querySelector('[data-skeleton]')?.getAttribute('data-skeleton')||null,header:!!document.querySelector('header'),text:document.querySelector('main')?.innerText.slice(0,180)}))
+              row.during=await page.evaluate(()=>({heading:document.querySelector('main h1')?.textContent||null,skeleton:document.querySelector('[data-skeleton]')?.getAttribute('data-skeleton')||null,header:!!document.querySelector('header'),view:document.querySelector('[data-study-view]')?.getAttribute('data-study-view'),text:document.querySelector('main')?.innerText.slice(0,180)}))
               await page.screenshot({path:'audit-evidence/direct-'+path.replace(/[^a-z0-9]/gi,'-')+'-loading.png'})
             }catch(e){row.error=String(e)}
             finally{release();await context.close()}

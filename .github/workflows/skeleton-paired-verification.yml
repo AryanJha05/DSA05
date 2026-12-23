@@ -2,6 +2,7 @@ name: Skeleton paired performance verification
 on:
   push:
     branches: [qa/skeleton-loading-verification]
+    paths: [.github/workflows/skeleton-paired-verification.yml]
 permissions:
   contents: read
 jobs:
