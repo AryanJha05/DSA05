@@ -18,12 +18,8 @@ jobs:
             url: https://dsa05.vercel.app
             records: '4640'
             visualizers: '87'
-          - target: pr8-preview
-            url: https://dsaverse-osopseeg0-aryan-jha-s-projects.vercel.app
-            records: '4708'
-            visualizers: '87'
-          - target: pr9-combined-preview
-            url: https://dsaverse-n6gplk4dr-aryan-jha-s-projects.vercel.app
+          - target: local-combined-candidate
+            url: http://127.0.0.1:4173
             records: '4708'
             visualizers: '92'
     env:
@@ -41,6 +37,17 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - name: Start local candidate build
+        if: matrix.target == 'local-combined-candidate'
+        run: |
+          npm run build
+          nohup npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > /tmp/preview.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/preview.log
+          exit 1
       - name: Direct browser reachability and screenshot
         id: reach
         run: |
@@ -98,6 +105,9 @@ jobs:
                   const response = await page.goto(process.env.QA_URL + path, { timeout: 45000 })
                   assert.equal(response?.status(), 200)
                   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 45000 })
+                  await page.locator('main h1').waitFor({ state: 'visible', timeout: 45000 })
+                  if (path.startsWith('/playground/')) await page.locator('.monaco-editor').waitFor({ state: 'visible', timeout: 45000 })
+
                   for (const width of widths.filter(w => (w <= 414) === mobile)) {
                     await page.setViewportSize({ width, height: mobile ? 844 : 980 })
                     await page.evaluate(() => document.fonts.ready)
@@ -156,7 +166,7 @@ jobs:
           assert.deepEqual(candidate, baseline)
           console.log('SITEMAP PASS: exact 333 URL set')
           const rows = []
-          if (process.env.QA_TARGET === 'pr9-combined-preview') {
+          if (process.env.QA_TARGET === 'production-baseline' || process.env.QA_TARGET === 'local-combined-candidate') {
             for (const url of candidate) {
               try {
                 const r = await fetch(target + new URL(url).pathname, { signal: AbortSignal.timeout(15000) })
@@ -171,6 +181,75 @@ jobs:
             writeFileSync('qa-evidence/canonical-responses.json', JSON.stringify(rows, null, 2))
             assert.equal(rows.filter(r => r.ok).length, 333)
           }
+          NODE
+      - name: Isolated stale entry chunk and storage recovery
+        if: always() && steps.reach.outcome == 'success'
+        run: |
+          node --input-type=module <<'NODE'
+          import { chromium, expect } from '@playwright/test'
+          import assert from 'node:assert/strict'
+          const browser = await chromium.launch()
+          const context = await browser.newContext({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true })
+          const page = await context.newPage()
+          const base = process.env.QA_URL
+          try {
+            await page.goto(base + '/learn/binary')
+            await page.getByText('Mark complete', { exact: true }).click()
+            await expect(page.getByText('Completed', { exact: true })).toBeVisible()
+            const asset = /\/assets\/index-[^/]+\.js$/
+            let hits = 0
+            await page.route(asset, async route => { hits++; await route.fulfill({ status: 404, body: 'Missing' }) })
+            await page.goto(base + '/')
+            const retry = page.getByRole('button', { name: 'Reload this page' })
+            await expect(retry).toBeVisible()
+            await page.screenshot({ path: 'qa-evidence/recovery-375.png' })
+            await context.setOffline(true)
+            await expect(retry).toBeDisabled()
+            await context.setOffline(false)
+            await expect(retry).toBeEnabled()
+            assert.equal(hits, 1)
+            await page.unroute(asset)
+            await retry.click()
+            await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
+            await page.goto(base + '/learn/binary')
+            await expect(page.getByText('Completed', { exact: true })).toBeVisible()
+            console.log('RECOVERY PASS: one missing entry request, offline controls, reload and preserved isolated progress')
+          } finally {
+            await browser.close()
+          }
+          NODE
+      - name: Lighthouse repeated homepage measurements
+        if: always() && steps.reach.outcome == 'success'
+        run: |
+          set -euo pipefail
+          export CHROME_PATH="$(node --input-type=module -e "import { chromium } from '@playwright/test'; console.log(chromium.executablePath())")"
+          for mode in mobile desktop; do
+            for iteration in 1 2 3; do
+              flags=()
+              if [ "$mode" = desktop ]; then flags+=(--preset=desktop); fi
+              npx --yes lighthouse@13.9.1 "$QA_URL/" --quiet --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --output=json --output-path="qa-evidence/lighthouse-$mode-$iteration.json" "${flags[@]}"
+            done
+          done
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs'
+          const metrics = {}
+          for (const mode of ['mobile', 'desktop']) {
+            const runs = [1, 2, 3].map(i => JSON.parse(readFileSync('qa-evidence/lighthouse-' + mode + '-' + i + '.json', 'utf8')))
+            const rows = runs.map(r => ({
+              performance: Math.round(r.categories.performance.score * 100),
+              accessibility: Math.round(r.categories.accessibility.score * 100),
+              bestPractices: Math.round(r.categories['best-practices'].score * 100),
+              seo: Math.round(r.categories.seo.score * 100),
+              lcpMs: r.audits['largest-contentful-paint'].numericValue,
+              fcpMs: r.audits['first-contentful-paint'].numericValue,
+              tbtMs: r.audits['total-blocking-time'].numericValue,
+              cls: r.audits['cumulative-layout-shift'].numericValue,
+            }))
+            const median = Object.fromEntries(Object.keys(rows[0]).map(k => [k, rows.map(r => r[k]).sort((a,b) => a-b)[1]]))
+            metrics[mode] = { runs: rows, median }
+            console.log('LIGHTHOUSE', mode, JSON.stringify(metrics[mode]))
+          }
+          writeFileSync('qa-evidence/lighthouse-summary.json', JSON.stringify(metrics, null, 2))
           NODE
       - name: Preserve actual evidence
         if: always()
