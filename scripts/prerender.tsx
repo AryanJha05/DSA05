@@ -1,5 +1,5 @@
 import Practice from '../src/features/PracticeWorkspace'
-import { slug, publicPage, Missing } from '../src/navigation'
+import { slug, Missing } from '../src/navigation'
 import { renderToString, renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -7,6 +7,7 @@ import { catalog } from '../src/data/catalog'
 import { problems } from '../src/data/problems'
 import { basicRoutes, metadata, headFields, structured, hasStructuredData, origin } from '../src/seo'
 import { Shell } from '../src/Shell'
+import { prerenderQuery, studyViews } from '../src/components/loading-view'
 import Public from '../src/features/Public'
 import Visualizers from '../src/features/Visualizers'
 import Lab from '../src/features/Lab'
@@ -17,8 +18,7 @@ import assert from 'node:assert/strict'
 const assets = readdirSync('dist/assets')
 const font = assets.find((x) => x.startsWith('inter-latin-wght-normal-'))
 const labChunk = assets.find((x) => /^Lab-.*\.js$/.test(x))
-const homeChunk = assets.find((x) => /^Public-.*\.js$/.test(x))
-assert(font && labChunk && homeChunk)
+assert(font && labChunk)
 // Apply the page policy before the first resource. The isolated runner has
 // its own script hash and a narrower, network-free policy.
 const policy =
@@ -81,7 +81,18 @@ for (const path of routes) {
           </StaticRouter>,
         )
       : m.private
-        ? ''
+        ? renderToStaticMarkup(
+            <div data-startup-placeholder="">
+              <span className="sk-announcement" role="status">
+                Loading workspace…
+              </span>
+              <div inert aria-hidden="true">
+                <StaticRouter location={path}>
+                  <Shell startup ready={{ count: problems.length }} />
+                </StaticRouter>
+              </div>
+            </div>,
+          )
         : renderToString(
             <StaticRouter location={path}>
               <Shell
@@ -90,6 +101,17 @@ for (const path of routes) {
             </StaticRouter>,
           )
   if (!m.private) assert(html.includes('<h1') && !html.includes('Loading workspace'), path)
+  const query = prerenderQuery(path)
+  const rootAttrs =
+    query.keys.length || query.defaultView
+      ? ' data-query-keys="' +
+        query.keys.join(',') +
+        '" data-default-view="' +
+        query.defaultView +
+        '" data-study-views="' +
+        studyViews.map((x) => x.toLowerCase()).join(',') +
+        '"'
+      : ''
   const page = shell
     .replace(
       '<link rel="icon"',
@@ -97,15 +119,13 @@ for (const path of routes) {
         '<link rel="preload" as="font" type="font/woff2" href="/assets/' +
         font +
         '" crossorigin>' +
-        (publicPage(path)
-          ? '<link rel="modulepreload" href="/assets/' + homeChunk + '">'
-          : path === '/lab' || /^\/(lab|learn)\//.test(path)
-            ? '<link rel="modulepreload" href="/assets/' + labChunk + '">'
-            : '') +
+        (path === '/lab' || /^\/(lab|learn)\//.test(path)
+          ? '<link rel="modulepreload" href="/assets/' + labChunk + '">'
+          : '') +
         '<link rel="icon"',
     )
     .replace('</head>', () => tags + json + '</head>')
-    .replace('<div id="root"></div>', () => '<div id="root">' + html + '</div>')
+    .replace('<div id="root"></div>', () => '<div id="root"' + rootAttrs + '>' + html + '</div>')
   const dir = 'dist' + path
   if (path === '/404') writeFileSync('dist/404.html', page)
   else {

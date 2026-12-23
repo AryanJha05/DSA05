@@ -66,21 +66,6 @@
     border-color: var(--bar);
   }
 }
-.route-loader {
-  display: grid;
-  gap: 1rem;
-  color: var(--muted);
-  width: min(600px, 85%);
-  padding: 1rem;
-}
-.route-loader:after {
-  content: '';
-  height: 120px;
-  border-radius: var(--radius);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  box-shadow: 0 140px 0 var(--panel);
-}
 .dash {
   gap: var(--gap);
   max-width: 1360px;
@@ -454,4 +439,11 @@
 }
 #recovery p {
   margin: 0 0 12px;
+}
+
+/* Switching to the mobile drawer must not animate a desktop sidebar margin into a narrow viewport. */
+@media (max-width: 1100px) {
+  .shell .body {
+    transition: none;
+  }
 }

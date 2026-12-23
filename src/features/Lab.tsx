@@ -1,3 +1,5 @@
+import { LessonCodeSkeleton } from '../components/RouteSkeleton'
+import { studyView, studyViews } from '../components/loading-view'
 import { Hanoi, HanoiCode } from './Hanoi'
 import { exercises, exerciseById, exerciseUrl } from '../data/exercises'
 import { exerciseTrace } from '../algorithms/exercises'
@@ -233,10 +235,8 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
     sort = d.module === 5,
     graph = d.module === 17
   const [params, setParams] = useSearchParams()
-  const options = ['Visualization', 'Concept', 'Examples', 'Approaches', 'Code', 'Practice', 'Notes']
-  const tab =
-    options.find((name) => name.toLowerCase() === params.get('view')) ||
-    (learn ? 'Concept' : 'Visualization')
+  const options = studyViews
+  const tab = studyView(params.toString(), learn)
   const strip = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const el = strip.current
@@ -1004,13 +1004,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
           </div>
         </div>
       ) : tab === 'Code' ? (
-        <Suspense
-          fallback={
-            <div className="pending" role="status">
-              Loading example…
-            </div>
-          }
-        >
+        <Suspense fallback={<LessonCodeSkeleton />}>
           {exercise ? (
             <div className="card pad stack">
               <h2>Java reference</h2>

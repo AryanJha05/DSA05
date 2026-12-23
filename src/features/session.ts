@@ -1,17 +1,8 @@
 import { Trace, type Frame, type Graph } from '../algorithms/core'
 import { run } from '../algorithms'
 import { memoSteps } from '../algorithms/dp'
-import { find, inUnit, type Algorithm } from '../data/catalog'
-export function choices(d: Algorithm) {
-  const groups = [
-    ['linear', 'binary', 'recBinary'],
-    ['bfs', 'dfs'],
-    ['fib', 'fibDP', 'memo'],
-  ]
-  return (
-    d.module === 5 ? inUnit(5).map((x) => x.id) : (groups.find((row) => row.includes(d.id)) ?? [])
-  ).filter((x) => x !== d.id)
-}
+import { find } from '../data/catalog'
+export { comparisonChoices as choices } from '../components/loading-view'
 export const describe = (id: string) =>
   id === 'memo' ? { title: 'Memoized Fibonacci', time: 'O(n)', space: 'O(n)' } : find(id)
 export function lane(id: string, input: string, g: Graph) {

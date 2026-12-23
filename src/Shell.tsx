@@ -35,10 +35,11 @@ import {
 import { day, update, useStore } from './store'
 import { catalog } from './data/catalog'
 import { Dialog } from './components/ui'
+import { RouteSkeleton } from './components/RouteSkeleton'
+import PublicContent from './features/Public'
 import { paths, matches } from './data/paths'
 declare const __PRACTICE_COUNT__: number
-const PublicPage = lazy(() => import('./features/Public')),
-  AllLabs = lazy(() => import('./features/Visualizers'))
+const AllLabs = lazy(() => import('./features/Visualizers'))
 const LazyLab = lazy(() => import('./features/Lab')),
   LazyProblems = lazy(() => import('./features/Problems')),
   LazyStudy = lazy(() => import('./features/Study')),
@@ -170,9 +171,9 @@ function warm(section: string) {
   if (section === 'dashboard') void import('./features/Dashboard').catch(() => {})
 }
 const positions = new globalThis.Map<string, number>()
-export function Shell({ ready = {} }: { ready?: Ready }) {
+export function Shell({ ready = {}, startup = false }: { ready?: Ready; startup?: boolean }) {
   const {
-    Public = PublicPage,
+    Public = PublicContent,
     Visualizers = AllLabs,
     Lab = LazyLab,
     Problems = LazyProblems,
@@ -264,20 +265,12 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
   if (publicPage(path))
     return (
       <>
-        <Suspense
-          fallback={
-            <p className="pending" role="status">
-              Loading DSA05…
-            </p>
-          }
-        >
-          <RouteReady />
-          <Public
-            path={path === '/home' ? '/' : path}
-            search={() => SearchOpen(true)}
-            count={ready.count ?? __PRACTICE_COUNT__}
-          />
-        </Suspense>
+        <RouteReady />
+        <Public
+          path={path === '/home' ? '/' : path}
+          search={() => SearchOpen(true)}
+          count={ready.count ?? __PRACTICE_COUNT__}
+        />
         {search && <Palette close={() => SearchOpen(false)} />}
       </>
     )
@@ -412,42 +405,40 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
         </header>
         <main id="content" tabIndex={-1}>
           {warning && <p role="alert">{warning}</p>}
-          <Boundary key={location.pathname + (section === 'profiles' ? '' : activeId)}>
-            <Suspense
-              fallback={
-                <div className="pending" role="status">
-                  <span className="route-loader">Loading workspace…</span>
-                </div>
-              }
-            >
-              <RouteReady />
-              <Routes>
-                <Route path="dashboard" element={<Dashboard />} />
-                <Route path="visualizers" element={<Visualizers />} />
-                <Route path="lab">
-                  <Route index element={<Lab />} />
-                  <Route path=":id" element={<Lab />} />
-                </Route>
-                <Route path="learn">
-                  <Route index element={<Study section="learn" />} />
-                  <Route path=":id" element={<Lab learn />} />
-                </Route>
-                <Route path="problems">
-                  <Route index element={<Problems />} />
-                  <Route path=":id" element={<Problems />} />
-                </Route>
-                <Route path="playground/:id?" element={item && !topic ? <Missing /> : <Editor />} />
-                {['roadmap', 'patterns', 'settings'].map((key) => (
-                  <Route path={key} key={key} element={<Study section={key} />} />
-                ))}
-                {['revision', 'interview', 'bookmarks'].map((key) => (
-                  <Route key={key} path={key} element={<Practice section={key} />} />
-                ))}
-                <Route path="profiles" element={<Profiles />} />
-                <Route path="*" element={<Missing />} />
-              </Routes>
-            </Suspense>
-          </Boundary>
+          {startup ? (
+            <RouteSkeleton path={path} search={location.search} />
+          ) : (
+            <Boundary key={location.pathname + (section === 'profiles' ? '' : activeId)}>
+              <Suspense fallback={<RouteSkeleton path={path} search={location.search} />}>
+                <RouteReady />
+                <Routes>
+                  <Route path="dashboard" element={<Dashboard />} />
+                  <Route path="visualizers" element={<Visualizers />} />
+                  <Route path="lab">
+                    <Route index element={<Lab />} />
+                    <Route path=":id" element={<Lab />} />
+                  </Route>
+                  <Route path="learn">
+                    <Route index element={<Study section="learn" />} />
+                    <Route path=":id" element={<Lab learn />} />
+                  </Route>
+                  <Route path="problems">
+                    <Route index element={<Problems />} />
+                    <Route path=":id" element={<Problems />} />
+                  </Route>
+                  <Route path="playground/:id?" element={item && !topic ? <Missing /> : <Editor />} />
+                  {['roadmap', 'patterns', 'settings'].map((key) => (
+                    <Route path={key} key={key} element={<Study section={key} />} />
+                  ))}
+                  {['revision', 'interview', 'bookmarks'].map((key) => (
+                    <Route key={key} path={key} element={<Practice section={key} />} />
+                  ))}
+                  <Route path="profiles" element={<Profiles />} />
+                  <Route path="*" element={<Missing />} />
+                </Routes>
+              </Suspense>
+            </Boundary>
+          )}
         </main>
       </div>
       {search && <Palette close={() => SearchOpen(false)} />}

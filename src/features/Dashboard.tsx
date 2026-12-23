@@ -1,3 +1,4 @@
+import { PracticeStatsSkeleton } from '../components/RouteSkeleton'
 import { useEffect, useMemo, useRef, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -306,7 +307,7 @@ export default function Dashboard() {
               <h2>Practice</h2>
               <small>Manually recorded external results</small>
               {data.viewed.length || m.solved || m.left.length ? (
-                <Suspense fallback={<p role="status">Loading practice…</p>}>
+                <Suspense fallback={<PracticeStatsSkeleton />}>
                   <PracticeStats />
                 </Suspense>
               ) : (

@@ -7,18 +7,25 @@ import './features/public.css'
 import './features/studio.css'
 import './workspace.css'
 import './features/hanoi.css'
+import './components/skeleton.css'
+import './components/route-skeleton.css'
 import { publicPage } from './navigation'
+import { changesPrerenderedView } from './components/loading-view'
 import { Shell, Boundary, type Ready } from './Shell'
 
 async function start() {
   const root = document.getElementById('root')!
   const ready: Ready = {}
-  const hydrate = root.querySelector('.shell,.public-site') !== null && !location.search
-  if (hydrate) {
-    const path = location.pathname.replace(/\/$/, '') || '/'
-    if (publicPage(path)) ready.Public = (await import('./features/Public')).default
-    else if (path === '/visualizers')
-      ready.Visualizers = (await import('./features/Visualizers')).default
+  const path = location.pathname.replace(/\/$/, '') || '/'
+  const hasStatic =
+    root.querySelector('.shell,.public-site') !== null &&
+    !root.querySelector('[data-startup-placeholder]')
+  const reuseStatic = hasStatic && !changesPrerenderedView(path, location.search)
+  // A query can change link context even when the displayed educational content is identical.
+  // Keep the existing markup until ready, then mount instead of risking a hydration mismatch.
+  const hydrate = reuseStatic && !location.search
+  if (reuseStatic && !publicPage(path)) {
+    if (path === '/visualizers') ready.Visualizers = (await import('./features/Visualizers')).default
     else if (path === '/lab' || path.startsWith('/lab/') || path.startsWith('/learn/'))
       ready.Lab = (await import('./features/Lab')).default
     else if (path.startsWith('/problems')) ready.Problems = (await import('./features/Problems')).default
@@ -34,7 +41,10 @@ async function start() {
     </Boundary>
   )
   if (hydrate) hydrateRoot(root, app)
-  else createRoot(root).render(app)
+  else {
+    root.removeAttribute('data-query-pending')
+    createRoot(root).render(app)
+  }
 }
 start().catch(() => {
   window.dispatchEvent(new Event('dsa05:load-failure'))
