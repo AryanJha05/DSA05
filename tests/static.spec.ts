@@ -43,7 +43,12 @@ test('SEO integrity and private route separation', async ({ request }) => {
   for (const path of ['/profiles', '/dashboard', '/playground/binary', '/settings', '/bookmarks']) {
     const html = await (await request.get(path)).text()
     expect(html).toContain('noindex')
-    expect(html).toContain('id="root"></div>')
+    expect(html).toContain('data-startup-placeholder=""')
+    expect(html).toContain('<div inert="" aria-hidden="true">')
+    expect(html).toContain('data-skeleton=')
+    expect(html).not.toContain('<h1')
+    expect(html).not.toContain('<textarea')
+    expect(html).not.toContain('id="schema"')
     expect(map).not.toContain(path)
   }
   expect((await request.get('/missing')).status()).toBe(404)
