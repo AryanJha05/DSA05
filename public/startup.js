@@ -36,6 +36,7 @@
     if (document.getElementById('recovery')) return
     document.querySelector('[data-startup-placeholder]')?.remove()
     if (root?.hasAttribute('data-query-pending')) {
+      root.dataset.queryFailed = root.dataset.queryPending
       root.removeAttribute('data-query-pending')
       root.querySelector('main')?.removeAttribute('aria-busy')
       root.querySelector('.sk-announcement')?.remove()

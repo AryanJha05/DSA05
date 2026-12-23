@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { resolveTopic } from '../navigation'
-import { studyView, studyViews } from './loading-view'
+import { comparisonChoices, studyView, studyViews } from './loading-view'
 import { teaching } from '../data/teaching'
 import { inUnit, modules, type Algorithm } from '../data/catalog'
 import { paths } from '../data/paths'
@@ -53,7 +53,13 @@ export function skeletonRoute(path: string) {
   )
 }
 
-function Heading({ button = false }: { button?: boolean }) {
+function Heading({ button = false, sub }: { button?: boolean; sub?: string }) {
+  if (sub) return (
+    <div className="sk-page-heading">
+      <S className="sk-page-title" width="min(260px, 75%)" />
+      <Paragraph copy={sub} />
+    </div>
+  )
   return (
     <div className="row wrap space sk-heading">
       <div className="stack">
@@ -77,7 +83,7 @@ function Controls({ count = 4 }: { count?: number }) {
 
 function Rows({ count = 5, visualizers = false }: { count?: number; visualizers?: boolean }) {
   return (
-    <div className={visualizers ? undefined : "card"}>
+    <div className={visualizers ? undefined : 'card'}>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className={visualizers ? 'lab-link sk-list-row' : 'prow sk-list-row'}>
           <div className="sk-text-stack">
@@ -137,7 +143,10 @@ function DashboardSkeleton() {
       <Heading button />
       <div className="dash-top">
         <Card className="resume">
-          <div className="row wrap space"><S width="55%" height={13} /><S width={22} height={22} /></div>
+          <div className="row wrap space">
+            <S width="55%" height={13} />
+            <S width={22} height={22} />
+          </div>
           <S width="69%" height={25} />
           <Paragraph copy="Start with one lesson and work through an example before moving on to the next topic." />
           <div className="row wrap sk-resume-controls">
@@ -146,9 +155,19 @@ function DashboardSkeleton() {
           </div>
         </Card>
         <Card className="daily">
-          <div className="row space"><S width="62%" height={24} /><S width={22} height={22} /></div>
-          <div><S width="64%" height={18} /><div className="dash-meter" /><Paragraph copy="Actions a day and lessons for the selected study path." /></div>
-          <div className="row space wrap"><S width={96} height={15} /><S width={104} height={15} /></div>
+          <div className="row space">
+            <S width="62%" height={24} />
+            <S width={22} height={22} />
+          </div>
+          <div>
+            <S width="64%" height={18} />
+            <div className="dash-meter" />
+            <Paragraph copy="Actions a day and lessons for the selected study path." />
+          </div>
+          <div className="row space wrap">
+            <S width={96} height={15} />
+            <S width={104} height={15} />
+          </div>
         </Card>
       </div>
       {fresh ? (
@@ -216,24 +235,27 @@ function DashboardSkeleton() {
   )
 }
 
-function ProblemLibrary() {
+function ProblemLibrary({ search }: { search: string }) {
+  const selected = [...new URLSearchParams(search)].filter(([key,value]) => key !== 'page' && key !== 'sort' && value)
   return (
     <div className="stack page">
-      <Heading />
+      <Heading sub="Practice problems across seven platforms. Track your practice in this browser." />
       <Card className="practice-tools">
         <div className="searchrow">
-          <S className="sk-flex" height={40} />
-          <S width={100} height={40} />
+          <S className="sk-flex" height={38} />
+          <S className="sk-mobile-filter" height={42} />
+          <S className="sk-reset-filter" width={112} height={38} />
         </div>
         <div className="desktop-facets">
-          <div className="sk-facets">
-            {Array.from({ length: 7 }, (_, i) => (
-              <S key={i} height={38} />
+          <div className="facet-options">
+            {Array.from({ length: 8 }, (_, i) => (
+              <S key={i} height={36} />
             ))}
+            <div className="rate"><S height={36} /><S height={36} /></div>
           </div>
-          <S width="74%" height={12} />
+          <S className="sk-filter-help" width="85%" height={12} />
         </div>
-        <S width="36%" height={12} />
+        {!!selected.length && <div className="row wrap">{selected.slice(0,5).map((_,i)=><S key={i} width={82} height={24} radius={12}/>)}</div>}
       </Card>
       <div className="row space wrap">
         <S width={140} />
@@ -249,15 +271,23 @@ function ProblemLibrary() {
   )
 }
 
-function Directory({ visualizers, road, search }: { visualizers?: boolean; road?: boolean; search: string }) {
+function Directory({
+  visualizers,
+  road,
+  search,
+}: {
+  visualizers?: boolean
+  road?: boolean
+  search: string
+}) {
   const params = new URLSearchParams(search)
   const path = paths[Number(params.get('path'))] || paths[0]
-  const order = visualizers ? modules.map(m => m.id) : path[1]
-  const done = useStore(s => s.data.done)
-  const openModule = road ? order.find(n => inUnit(n).some(d => !done.includes(d.id))) : order[0]
+  const order = visualizers ? modules.map((m) => m.id) : path[1]
+  const done = useStore((s) => s.data.done)
+  const openModule = road ? order.find((n) => inUnit(n).some((d) => !done.includes(d.id))) : order[0]
   return (
     <div className="stack page">
-      <Heading />
+      <Heading sub={visualizers ? "Explore working labs and extra exercises. Change an input, follow the highlighted code or step backward to inspect a decision." : road ? "Choose a path. Every module is open, including those with suggested prerequisites." : "Worked lessons and modules. Select a lesson to study or play its trace."} />
       {visualizers ? (
         <>
           <div className="filters card row wrap sk-directory-filters">
@@ -266,9 +296,12 @@ function Directory({ visualizers, road, search }: { visualizers?: boolean; road?
             <S width={96} height={38} />
           </div>
           <S width={120} height={13} />
-          {order.slice(0, 3).map(n => (
+          {order.slice(0, 3).map((n) => (
             <section className="card" key={n}>
-              <div className="cardhead"><S width="52%" height={22} /><S width={32} height={15} /></div>
+              <div className="cardhead">
+                <S width="52%" height={22} />
+                <S width={32} height={15} />
+              </div>
               <Rows count={Math.min(5, Math.max(1, inUnit(n).length))} visualizers />
             </section>
           ))}
@@ -276,18 +309,29 @@ function Directory({ visualizers, road, search }: { visualizers?: boolean; road?
       ) : (
         <>
           <Controls count={road ? 4 : 4} />
-          <div className="course-progress"><S width={130} /><S height={7} /><S width={48} /></div>
+          <div className="course-progress">
+            <S width={130} />
+            <S height={7} />
+            <S width={48} />
+          </div>
           <div className={road ? 'road stack' : 'stack'}>
-            {order.slice(0, 4).map(n => (
+            {order.slice(0, 4).map((n) => (
               <div className="milestone" key={n}>
                 {road && <S className="sk-milestone" width={26} height={26} shape="circle" />}
                 <div className="card">
                   <div className="sk-summary">
-                    <div className="stack"><S width="62%" height={11} /><S width="86%" height={20} /></div>
+                    <div className="stack">
+                      <S width="62%" height={11} />
+                      <S width="86%" height={20} />
+                    </div>
                     <S width={50} height={16} />
                   </div>
                   {(n === openModule || !!params.get('q')) && (
-                    <div className="pad stack"><SkeletonText widths={['95%', '82%', '65%']} /><S width="76%" height={13} /><TopicRows count={Math.min(inUnit(n).length, 6)} /></div>
+                    <div className="pad stack">
+                      <SkeletonText widths={['95%', '82%', '65%']} />
+                      <S width="76%" height={13} />
+                      <TopicRows count={Math.min(inUnit(n).length, 6)} />
+                    </div>
                   )}
                 </div>
               </div>
@@ -390,10 +434,11 @@ function Canvas({ family }: { family: CanvasFamily }) {
         </div>
       )}
       {family === 'graph' && (
-        <div className="sk-distance-row">
-          {Array.from({ length: 6 }, (_, i) => (
-            <S key={i} height={26} />
-          ))}
+        <div className="tablewrap sk-distance-table">
+          <table className="matrix">
+            <caption><S width={116} height={13} /></caption>
+            <tbody><tr>{Array.from({ length: 6 }, (_, i) => <td key={i}><S width={22} height={14} /></td>)}</tr></tbody>
+          </table>
         </div>
       )}
       {(family === 'tree' || family === 'graph' || family === 'hanoi') && (
@@ -427,7 +472,7 @@ function Paragraph({ copy }: { copy: string }) {
 }
 
 function DrySkeleton({ d }: { d?: Algorithm }) {
-  const rows = Math.max(6, Math.min(14, (d?.lines.length || 5) * 2))
+  const rows = Math.max(4, Math.min(9, d?.lines.length || 5))
   return (
     <div className="card pad stack">
       <S width="34%" height={24} />
@@ -453,21 +498,27 @@ function ConceptSkeleton({ d }: { d?: Algorithm }) {
         <Card>
           <S width="50%" height={13} />
           <S width="52%" height={24} />
-          <Paragraph copy={info?.intro || 'Learn the key steps and invariants in this worked example.'} />
+          <Paragraph
+            copy={info?.intro || 'Learn the key steps and invariants in this worked example.'}
+          />
           <Paragraph copy={d?.concept || 'Understand the concept and its applications.'} />
           {!!unit?.needs.length && <S width="86%" height={13} />}
-          <S width="58%" height={20} />
+          <S width="58%" height={16} />
           <Paragraph copy={d?.tip || 'Check the boundary conditions and the invariant.'} />
-          <S width="52%" height={20} />
-          <S width="72%" height={24} />
-          <Paragraph copy="Observe the result of the worked example and verify the final state." />
+          <S width="52%" height={16} />
+          <S width="72%" height={18} />
+          <Paragraph copy="Result of the worked example." />
           <Controls count={2} />
         </Card>
         <Card>
           <S width="38%" height={20} />
-          <Paragraph copy={'Which time bound does this ' + (d?.title || 'algorithm') + ' implementation use?'} />
+          <Paragraph
+            copy={'Which time bound does this ' + (d?.title || 'algorithm') + ' implementation use?'}
+          />
           <div className="row wrap">
-            {Array.from({ length: 3 }, (_, i) => <S key={i} width={82} height={38} />)}
+            {Array.from({ length: 3 }, (_, i) => (
+              <S key={i} width={82} height={38} />
+            ))}
           </div>
         </Card>
       </div>
@@ -480,12 +531,22 @@ function PseudocodeSkeleton({ d }: { d?: Algorithm }) {
   return (
     <div className="codecol stack">
       <div className="card pseudo">
-        <div className="cardhead"><S width="55%" height={20} /><S width={28} height={28} /></div>
+        <div className="cardhead">
+          <S width="55%" height={20} />
+          <S width={28} height={28} />
+        </div>
         <SkeletonCode lines={Math.max(4, Math.min(12, d?.lines.length || 8))} />
       </div>
       <div className="card varcard">
-        <div className="cardhead"><S width="52%" height={20} /><S width={34} height={12} /></div>
-        <div className="vars">{[0, 1, 2, 3].map(i => <S key={i} height={38} />)}</div>
+        <div className="cardhead">
+          <S width="52%" height={20} />
+          <S width={34} height={12} />
+        </div>
+        <div className="vars">
+          {[0, 1, 2, 3].map((i) => (
+            <S key={i} height={38} />
+          ))}
+        </div>
       </div>
     </div>
   )
@@ -496,23 +557,36 @@ function HanoiStageSkeleton() {
     <div className="hanoi" data-family="hanoi">
       <div className="rod-setup">
         {[52, 70, 94].map((width, i) => (
-          <div className="sk-rod-field" key={i}><S width="74%" height={12} /><S width={width} height={36} /></div>
+          <div className="sk-rod-field" key={i}>
+            <S width="74%" height={12} />
+            <S width={width} height={36} />
+          </div>
         ))}
         <S className="sk-try-puzzle" width={98} height={36} />
       </div>
       <svg className="towers sk-towers" viewBox="0 0 556 343" aria-hidden="true">
-        {[94, 278, 462].map(x => (
+        {[94, 278, 462].map((x) => (
           <g key={x} fill="var(--skeleton-base)">
-            <rect x={x-6} y={58} width={12} height={228} rx={6} />
-            <rect x={x-86} y={282} width={172} height={10} rx={5} />
-            <rect x={x-40} y={311} width={80} height={12} rx={4} />
+            <rect x={x - 6} y={58} width={12} height={228} rx={6} />
+            <rect x={x - 86} y={282} width={172} height={10} rx={5} />
+            <rect x={x - 40} y={311} width={80} height={12} rx={4} />
           </g>
         ))}
       </svg>
-      <div className="transfer"><S width="84%" height={14} /><S width="48%" height={12} /></div>
-      <div className="rod-count"><S width={82} height={15} /><S width={95} height={13} /></div>
+      <div className="transfer">
+        <S width="84%" height={14} />
+        <S width="48%" height={12} />
+      </div>
+      <div className="rod-count">
+        <S width={82} height={15} />
+        <S width={95} height={13} />
+      </div>
       <S height={6} radius={8} />
-      <div className="row wrap rod-actions">{[116, 102, 58].map((width,i) => <S className="sk-rod-action" key={i} width={width} height={36} />)}</div>
+      <div className="row wrap rod-actions">
+        {[116, 102, 58].map((width, i) => (
+          <S className="sk-rod-action" key={i} width={width} height={36} />
+        ))}
+      </div>
     </div>
   )
 }
@@ -521,10 +595,23 @@ function HanoiCodeSkeleton() {
   return (
     <div className="stack">
       <div className="codecol stack hanoi-code">
-        <div className="card pad"><S width="76%" height={20} /><SkeletonCode lines={8} /><S width="84%" height={13} /></div>
-        <div className="card pad"><S width="70%" height={20} /><S width="84%" height={13} /><SkeletonText widths={['62%','45%']} /></div>
+        <div className="card pad">
+          <S width="76%" height={20} />
+          <SkeletonCode lines={8} />
+          <S width="84%" height={13} />
+        </div>
+        <div className="card pad">
+          <S width="70%" height={20} />
+          <S width="84%" height={13} />
+          <SkeletonText widths={['62%', '45%']} />
+        </div>
       </div>
-      <div className="hanoi-inspector"><div className="sk-summary card"><S width="74%" height={15} /><S width={14} height={14} /></div></div>
+      <div className="hanoi-inspector">
+        <div className="sk-summary card">
+          <S width="74%" height={15} />
+          <S width={14} height={14} />
+        </div>
+      </div>
     </div>
   )
 }
@@ -533,72 +620,149 @@ function PlaybackSkeleton({ hanoi }: { hanoi: boolean }) {
   return (
     <>
       <div className="legend sk-canvas-legend">
-        {Array.from({ length: hanoi ? 2 : 4 }, (_, i) => <S key={i} width={i === 0 && hanoi ? 144 : 54} height={14} />)}
+        {Array.from({ length: hanoi ? 1 : 3 }, (_, i) => (
+          <S key={i} width={hanoi ? 144 : 54} height={14} />
+        ))}
+        <div className="sk-predict"><S width={64} height={14} /></div>
       </div>
       <div className="controls stack">
-        <div className="row timeline"><S width={92} height={12} /><S className="sk-flex" height={6} /></div>
+        <div className="row timeline">
+          <S width={92} height={12} />
+          <div className="sk-timeline-track"><S height={5} /></div>
+        </div>
         <div className="row space transport">
-          <S width={32} height={32} />
-          <div className="row sk-playback"><S width={30} height={32} /><S className="sk-play" width={107} height={40} /><S width={30} height={32} /></div>
-          <S width={52} height={32} />
+          <S className="sk-transport-control" width={32} height={36} />
+          <div className="row sk-playback">
+            <S width={30} height={32} />
+            <S className="sk-play" width={107} height={40} />
+            <S width={30} height={32} />
+          </div>
+          <S className="sk-transport-control" width={52} height={36} />
         </div>
       </div>
     </>
   )
 }
 
-function LessonOrStudio({ lesson, family, id, search }: { lesson: boolean; family: CanvasFamily; id: string; search: string }) {
+function LessonOrStudio({
+  lesson,
+  family,
+  id,
+  search,
+}: {
+  lesson: boolean
+  family: CanvasFamily
+  id: string
+  search: string
+}) {
   const d = resolveTopic(id)
   const tab = studyView(search, lesson)
   const hanoi = family === 'hanoi'
   return (
     <div className="lab" data-study-view={tab.toLowerCase()}>
-      {lesson && <S width={180} height={14} />}
-      <div className="labintro row space wrap">
-        <div className="row wrap"><S width="min(290px, 70vw)" height={30} /><S width={46} height={22} radius={12} /></div>
-        <S width={38} height={36} />
+      {lesson && <div className="lesson-context"><S width={180} height={14} /></div>}
+      <div className="labintro row space sk-lab-intro">
+        <div className="row wrap sk-lab-heading-text">
+          <S className="sk-lab-title" width={`min(100%, ${(d?.title.length || 12) * 0.49 + 0.75}em)`} />
+          <S width={46} height={22} radius={12} />
+        </div>
+        <div className="row tight sk-lab-actions">
+          {!!d && comparisonChoices(d).length > 0 && <S className="sk-compare-action" width={98} height={36} />}
+          <S width={36} height={36} />
+        </div>
       </div>
-      <div className="lead"><Paragraph copy={d?.concept || 'Learn the algorithm with an interactive worked example.'} /></div>
+      <div className="lead">
+        <Paragraph copy={d?.concept || 'Learn the algorithm with an interactive worked example.'} />
+      </div>
       <div className="tabs sk-tabs">
-        {studyViews.map(name => <span className="sk-tab" key={name} data-active={name === tab}><S width={name.length * 7 + 18} height={16} /></span>)}
+        {studyViews.map((name) => (
+          <span className="sk-tab" key={name} data-active={name === tab}>
+            <S width={name.length * 7 + 18} height={16} />
+          </span>
+        ))}
       </div>
-      {tab === 'Concept' ? <ConceptSkeleton d={d} /> :
-        tab === 'Examples' ? <DrySkeleton d={d} /> :
-        tab === 'Approaches' ? (
-          <div className="grid2 learn">
-            <Card><S width="65%" height={24} /><SkeletonText /><S width="64%" height={20} /><SkeletonText /><SkeletonText /><S width="50%" height={20} /><SkeletonText /><S width="72%" /><S width="52%" height={22} /><SkeletonText /></Card>
-            <PseudocodeSkeleton d={d} />
+      {tab === 'Concept' ? (
+        <ConceptSkeleton d={d} />
+      ) : tab === 'Examples' ? (
+        <DrySkeleton d={d} />
+      ) : tab === 'Approaches' ? (
+        <div className="grid2 learn">
+          <Card>
+            <S width="65%" height={24} />
+            <SkeletonText />
+            <S width="64%" height={20} />
+            <SkeletonText />
+            <SkeletonText />
+            <S width="50%" height={20} />
+            <SkeletonText />
+            <S width="72%" />
+            <S width="52%" height={22} />
+            <SkeletonText />
+          </Card>
+          <PseudocodeSkeleton d={d} />
+        </div>
+      ) : tab === 'Code' ? (
+        <Card>
+          <div className="row wrap space">
+            <S width="56%" height={24} />
+            <Controls count={3} />
           </div>
-        ) : tab === 'Code' ? (
-          <Card><div className="row wrap space"><S width="56%" height={24} /><Controls count={3} /></div><SkeletonText widths={['84%', '60%']} /><SkeletonCode lines={12} /><SkeletonText widths={['88%', '52%']} /></Card>
-        ) : tab === 'Notes' ? (
-          <Card><S width="58%" height={15} /><S height={144} /><S width="32%" height={12} /></Card>
-        ) : tab === 'Practice' ? (
-          <Card><S width="42%" height={24} /><SkeletonText widths={['93%', '66%']} /><Controls count={2} /></Card>
-        ) : (
-          <>
-            <div className="split sk-split" style={{ '--size': '65%' } as CSSProperties}>
-              <div className="card player sk-player">
-                <div className="cardhead"><S width="44%" height={20} /><div className="row tight"><S width={32} height={36} />{!hanoi && <S width={32} height={36} />}<S width={28} height={32} /></div></div>
-                <div className="studio-viewport"><div className="studio-scale">{hanoi ? <HanoiStageSkeleton /> : <Canvas family={family} />}</div></div>
-                <PlaybackSkeleton hanoi={hanoi} />
+          <SkeletonText widths={['84%', '60%']} />
+          <SkeletonCode lines={12} />
+          <SkeletonText widths={['88%', '52%']} />
+        </Card>
+      ) : tab === 'Notes' ? (
+        <Card>
+          <S width="58%" height={15} />
+          <S height={144} />
+          <S width="32%" height={12} />
+        </Card>
+      ) : tab === 'Practice' ? (
+        <Card>
+          <S width="42%" height={24} />
+          <SkeletonText widths={['93%', '66%']} />
+          <Controls count={2} />
+        </Card>
+      ) : (
+        <>
+          <div className="split sk-split" style={{ '--size': '65%' } as CSSProperties}>
+            <div className="card player sk-player">
+              <div className="cardhead">
+                <S width="44%" height={20} />
+                <div className="row tight">
+                  <S width={32} height={36} />
+                  {!hanoi && <S width={32} height={36} />}
+                  <S width={28} height={32} />
+                </div>
               </div>
-              <div className="sk-divider" />
-              {hanoi ? <HanoiCodeSkeleton /> : <PseudocodeSkeleton d={d} />}
+              <div className="studio-viewport">
+                <div className="studio-scale">
+                  {hanoi ? <HanoiStageSkeleton /> : <Canvas family={family} />}
+                </div>
+              </div>
+              <PlaybackSkeleton hanoi={hanoi} />
             </div>
-            <div className="card insight"><SkeletonText widths={['64%', '94%']} /><S width="26%" height={22} /></div>
-            <Card><S width="48%" height={20} /><SkeletonText /></Card>
-          </>
-        )}
+            <div className="sk-divider" />
+            {hanoi ? <HanoiCodeSkeleton /> : <PseudocodeSkeleton d={d} />}
+          </div>
+          <div className="card insight">
+            <SkeletonText widths={['64%', '94%']} />
+            <S width="26%" height={22} />
+          </div>
+          <Card>
+            <S width="48%" height={20} />
+            <SkeletonText />
+          </Card>
+        </>
+      )}
     </div>
   )
 }
 
-
 function EditorSkeleton() {
   return (
     <div className="stack page">
-      <Heading />
+      <Heading sub="Your drafts stay in this profile. Run JavaScript or a TypeScript subset with a two-second limit." />
       <div className="row wrap editor-tools sk-editor-tools">
         <S className="sk-editor-starter" height={38} />
         {[120, 76, 62, 68, 92, 38].map((width, i) => (
@@ -708,7 +872,7 @@ function Personal({ route }: { route: string }) {
   const lessons = saved.filter((id) => !!resolveTopic(id)).length
   return (
     <div className="stack page">
-      <Heading />
+      <Heading sub={route === "profiles" ? "Each learner has separate progress, notes, drafts and preferences. Anyone using this browser can switch profiles. There is no password or cross-device sync." : route === "bookmarks" ? "Your saved lessons and practice problems." : route === "interview preparation" ? "Build a mock set. State your assumptions, explain a baseline, then justify each optimization." : "Manage your local learning preferences and progress."} />
       {route === 'bookmarks' ? (
         <>
           <TopicRows count={Math.min(lessons, 6)} />
@@ -719,8 +883,11 @@ function Personal({ route }: { route: string }) {
         <>
           <Card>
             <S width="40%" height={22} />
-            <Controls count={5} />
-            <S width="77%" height={13} />
+            <div className="row wrap sk-mock-controls">
+              {[0,1,2].map(i=><div className="row" key={i}><S width={55} height={14}/><S width={65} height={38}/></div>)}
+              <S width={135} height={38}/><S width={135} height={38}/>
+            </div>
+            <Paragraph copy="Up to ten per level, limited to the problems available in the chosen topic." />
           </Card>
           <S width={190} height={22} />
           <AccordionRows />
@@ -816,7 +983,7 @@ export function RouteSkeleton({ path, search = '' }: { path: string; search?: st
       {route === 'dashboard' ? (
         <DashboardSkeleton />
       ) : route === 'problem library' ? (
-        <ProblemLibrary />
+        <ProblemLibrary search={search} />
       ) : route === 'problem detail' ? (
         <Detail />
       ) : route === 'visualizer directory' ? (
@@ -824,7 +991,12 @@ export function RouteSkeleton({ path, search = '' }: { path: string; search?: st
       ) : route === 'roadmap' || route === 'lesson directory' ? (
         <Directory road={route === 'roadmap'} search={search} />
       ) : route === 'lesson' || route === 'visualization' ? (
-        <LessonOrStudio lesson={route === 'lesson'} family={family} id={path.split('/')[2] || 'bubble'} search={search} />
+        <LessonOrStudio
+          lesson={route === 'lesson'}
+          family={family}
+          id={path.split('/')[2] || 'bubble'}
+          search={search}
+        />
       ) : route === 'coding playground' ? (
         <EditorSkeleton />
       ) : (

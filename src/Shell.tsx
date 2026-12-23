@@ -266,11 +266,11 @@ export function Shell({ ready = {}, startup = false }: { ready?: Ready; startup?
     return (
       <>
         <RouteReady />
-          <Public
-            path={path === '/home' ? '/' : path}
-            search={() => SearchOpen(true)}
-            count={ready.count ?? __PRACTICE_COUNT__}
-          />
+        <Public
+          path={path === '/home' ? '/' : path}
+          search={() => SearchOpen(true)}
+          count={ready.count ?? __PRACTICE_COUNT__}
+        />
         {search && <Palette close={() => SearchOpen(false)} />}
       </>
     )
@@ -408,36 +408,36 @@ export function Shell({ ready = {}, startup = false }: { ready?: Ready; startup?
           {startup ? (
             <RouteSkeleton path={path} search={location.search} />
           ) : (
-          <Boundary key={location.pathname + (section === 'profiles' ? '' : activeId)}>
-            <Suspense fallback={<RouteSkeleton path={path} search={location.search} />}>
-              <RouteReady />
-              <Routes>
-                <Route path="dashboard" element={<Dashboard />} />
-                <Route path="visualizers" element={<Visualizers />} />
-                <Route path="lab">
-                  <Route index element={<Lab />} />
-                  <Route path=":id" element={<Lab />} />
-                </Route>
-                <Route path="learn">
-                  <Route index element={<Study section="learn" />} />
-                  <Route path=":id" element={<Lab learn />} />
-                </Route>
-                <Route path="problems">
-                  <Route index element={<Problems />} />
-                  <Route path=":id" element={<Problems />} />
-                </Route>
-                <Route path="playground/:id?" element={item && !topic ? <Missing /> : <Editor />} />
-                {['roadmap', 'patterns', 'settings'].map((key) => (
-                  <Route path={key} key={key} element={<Study section={key} />} />
-                ))}
-                {['revision', 'interview', 'bookmarks'].map((key) => (
-                  <Route key={key} path={key} element={<Practice section={key} />} />
-                ))}
-                <Route path="profiles" element={<Profiles />} />
-                <Route path="*" element={<Missing />} />
-              </Routes>
-            </Suspense>
-          </Boundary>
+            <Boundary key={location.pathname + (section === 'profiles' ? '' : activeId)}>
+              <Suspense fallback={<RouteSkeleton path={path} search={location.search} />}>
+                <RouteReady />
+                <Routes>
+                  <Route path="dashboard" element={<Dashboard />} />
+                  <Route path="visualizers" element={<Visualizers />} />
+                  <Route path="lab">
+                    <Route index element={<Lab />} />
+                    <Route path=":id" element={<Lab />} />
+                  </Route>
+                  <Route path="learn">
+                    <Route index element={<Study section="learn" />} />
+                    <Route path=":id" element={<Lab learn />} />
+                  </Route>
+                  <Route path="problems">
+                    <Route index element={<Problems />} />
+                    <Route path=":id" element={<Problems />} />
+                  </Route>
+                  <Route path="playground/:id?" element={item && !topic ? <Missing /> : <Editor />} />
+                  {['roadmap', 'patterns', 'settings'].map((key) => (
+                    <Route path={key} key={key} element={<Study section={key} />} />
+                  ))}
+                  {['revision', 'interview', 'bookmarks'].map((key) => (
+                    <Route key={key} path={key} element={<Practice section={key} />} />
+                  ))}
+                  <Route path="profiles" element={<Profiles />} />
+                  <Route path="*" element={<Missing />} />
+                </Routes>
+              </Suspense>
+            </Boundary>
           )}
         </main>
       </div>

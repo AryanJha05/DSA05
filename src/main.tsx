@@ -17,14 +17,15 @@ async function start() {
   const root = document.getElementById('root')!
   const ready: Ready = {}
   const path = location.pathname.replace(/\/$/, '') || '/'
-  const hasStatic = root.querySelector('.shell,.public-site') !== null && !root.querySelector('[data-startup-placeholder]')
+  const hasStatic =
+    root.querySelector('.shell,.public-site') !== null &&
+    !root.querySelector('[data-startup-placeholder]')
   const reuseStatic = hasStatic && !changesPrerenderedView(path, location.search)
   // A query can change link context even when the displayed educational content is identical.
   // Keep the existing markup until ready, then mount instead of risking a hydration mismatch.
   const hydrate = reuseStatic && !location.search
   if (reuseStatic && !publicPage(path)) {
-    if (path === '/visualizers')
-      ready.Visualizers = (await import('./features/Visualizers')).default
+    if (path === '/visualizers') ready.Visualizers = (await import('./features/Visualizers')).default
     else if (path === '/lab' || path.startsWith('/lab/') || path.startsWith('/learn/'))
       ready.Lab = (await import('./features/Lab')).default
     else if (path.startsWith('/problems')) ready.Problems = (await import('./features/Problems')).default

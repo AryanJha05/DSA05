@@ -1,3 +1,5 @@
+import { inUnit, type Algorithm } from '../data/catalog'
+
 export const studyViews = [
   'Visualization',
   'Concept',
@@ -24,7 +26,21 @@ export function prerenderQuery(path: string) {
   const keys: Record<string, string[]> = {
     learn: ['q', 'level', 'show', 'path', 'day'],
     roadmap: ['q', 'path', 'day'],
-    problems: ['q', 'platform', 'module', 'level', 'pattern', 'algorithm', 'tag', 'status', 'access', 'page', 'sort', 'min', 'max'],
+    problems: [
+      'q',
+      'platform',
+      'module',
+      'level',
+      'pattern',
+      'algorithm',
+      'tag',
+      'status',
+      'access',
+      'page',
+      'sort',
+      'min',
+      'max',
+    ],
     visualizers: ['q', 'module'],
     patterns: ['q'],
   }
@@ -35,6 +51,14 @@ export function prerenderQuery(path: string) {
 export function changesPrerenderedView(path: string, search: string) {
   const params = new URLSearchParams(search)
   const { keys, defaultView } = prerenderQuery(path)
-  return keys.some(key => params.getAll(key).some(Boolean)) ||
+  return (
+    keys.some((key) => params.getAll(key).some(Boolean)) ||
     (!!defaultView && studyView(search, defaultView === 'concept').toLowerCase() !== defaultView)
+  )
+}
+
+// Shared with the real workspace: determines whether the compare control is present.
+export function comparisonChoices(d: Algorithm) {
+  const groups = [['linear', 'binary', 'recBinary'], ['bfs', 'dfs'], ['fib', 'fibDP', 'memo']]
+  return (d.module === 5 ? inUnit(5).map(x => x.id) : (groups.find(row => row.includes(d.id)) ?? [])).filter(x => x !== d.id)
 }

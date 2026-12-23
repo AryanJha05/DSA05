@@ -22,11 +22,14 @@ describe('independent skeleton loading corrections', () => {
       const search = '?view=' + tab.toLowerCase()
       expect(studyView(search, true)).toBe(tab)
       const { container } = render(<RouteSkeleton path="/learn/binary" search={search} />)
-      expect(container.querySelector('[data-study-view]')?.getAttribute('data-study-view')).toBe(tab.toLowerCase())
+      expect(container.querySelector('[data-study-view]')?.getAttribute('data-study-view')).toBe(
+        tab.toLowerCase(),
+      )
       expect(container.querySelectorAll('.sk-tab[data-active="true"]')).toHaveLength(1)
       expect(container.querySelectorAll('button,input,a,textarea,[tabindex]')).toHaveLength(0)
       if (tab === 'Visualization') expect(container.querySelector('.sk-player')).not.toBeNull()
-      if (tab === 'Concept') expect(container.querySelector('.learn > .stack + .card .dry')).not.toBeNull()
+      if (tab === 'Concept')
+        expect(container.querySelector('.learn > .stack + .card .dry')).not.toBeNull()
       if (tab === 'Code') expect(container.querySelector('.sk-code')).not.toBeNull()
     })
   }

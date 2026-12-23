@@ -83,7 +83,9 @@ for (const path of routes) {
       : m.private
         ? renderToStaticMarkup(
             <div data-startup-placeholder="">
-              <span className="sk-announcement" role="status">Loading workspace…</span>
+              <span className="sk-announcement" role="status">
+                Loading workspace…
+              </span>
               <div inert aria-hidden="true">
                 <StaticRouter location={path}>
                   <Shell startup ready={{ count: problems.length }} />
@@ -100,9 +102,16 @@ for (const path of routes) {
           )
   if (!m.private) assert(html.includes('<h1') && !html.includes('Loading workspace'), path)
   const query = prerenderQuery(path)
-  const rootAttrs = query.keys.length || query.defaultView
-    ? ' data-query-keys="' + query.keys.join(',') + '" data-default-view="' + query.defaultView + '" data-study-views="' + studyViews.map(x => x.toLowerCase()).join(',') + '"'
-    : ''
+  const rootAttrs =
+    query.keys.length || query.defaultView
+      ? ' data-query-keys="' +
+        query.keys.join(',') +
+        '" data-default-view="' +
+        query.defaultView +
+        '" data-study-views="' +
+        studyViews.map((x) => x.toLowerCase()).join(',') +
+        '"'
+      : ''
   const page = shell
     .replace(
       '<link rel="icon"',
