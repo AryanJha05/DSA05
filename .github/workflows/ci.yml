@@ -42,6 +42,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run format:check
+      - name: Diagnose practice formatter differences
+        if: failure()
+        run: |
+          npm exec -- prettier src/data/problems.ts > /tmp/practice-formatted.ts
+          diff -u src/data/problems.ts /tmp/practice-formatted.ts || true
       - run: npm run repo:check
       - run: npm run licenses
       - run: npm audit
