@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: b54bd7fbc1e403b5e592adf13d70a37a63d04d5a
+          ref: 6827840c9350b886a4f0920c1a0c20bcb42efd62
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
@@ -21,7 +21,7 @@ jobs:
       - run: npm ci
       - name: Format exact changed source and report corrections
         run: |
-          npx prettier --write src/components/RouteSkeleton.tsx src/components/loading-view.ts src/components/skeleton.css src/components/route-skeleton.css src/Shell.tsx src/main.tsx src/features/Lab.tsx scripts/prerender.tsx tests/skeleton-acceptance.test.tsx tests/skeleton-acceptance.spec.ts
+          npx prettier --write src/components/RouteSkeleton.tsx src/components/loading-view.ts src/components/skeleton.css src/components/route-skeleton.css src/Shell.tsx src/main.tsx src/features/Lab.tsx src/features/session.ts scripts/prerender.tsx tests/skeleton-acceptance.test.tsx tests/skeleton-acceptance.spec.ts
           node --input-type=module <<'NODE'
           import {execFileSync} from 'node:child_process'
           import {readFileSync} from 'node:fs'
