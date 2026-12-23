@@ -242,7 +242,13 @@ test('query-specific startup masks stale tab content before entry initialization
 })
 
 for (const item of [
-  { path: '/dashboard', label: 'dashboard', chunk: 'Dashboard', query: 'Dashboard', region: '.dash-top' },
+  {
+    path: '/dashboard',
+    label: 'dashboard',
+    chunk: 'Dashboard',
+    query: 'Dashboard',
+    region: '.dash-top',
+  },
   { path: '/profiles', label: 'profiles', chunk: 'Profiles', query: 'Profiles', region: '.grid2' },
   {
     path: '/interview',
@@ -251,7 +257,13 @@ for (const item of [
     query: 'Interview Prep',
     region: '.card.pad.stack',
   },
-  { path: '/revision', label: 'revision', chunk: 'PracticeWorkspace', query: 'Revision', region: '.grid2' },
+  {
+    path: '/revision',
+    label: 'revision',
+    chunk: 'PracticeWorkspace',
+    query: 'Revision',
+    region: '.grid2',
+  },
 ]) {
   test('personal layout and invisible decorative copy ' + item.path, async ({ page }, info) => {
     await page.setViewportSize({ width: 390, height: 844 })
@@ -267,9 +279,9 @@ for (const item of [
       await page.locator('.pick a[href="' + item.path + '"]').click()
       await expect(sk).toBeVisible()
       before = (await sk.locator(item.region).first().boundingBox())!
-      const colors = await sk.locator('.sk-paragraph, .sk-copy, .sk-control').evaluateAll((nodes) =>
-        nodes.map((node) => getComputedStyle(node).color),
-      )
+      const colors = await sk
+        .locator('.sk-paragraph, .sk-copy, .sk-control')
+        .evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).color))
       expect(colors.length).toBeGreaterThan(0)
       expect(colors.every((color) => color === 'rgba(0, 0, 0, 0)')).toBe(true)
       await expect(sk.locator('button, input, select, a, [tabindex]')).toHaveCount(0)
@@ -279,7 +291,10 @@ for (const item of [
     }
     await initialized(page)
     await expect(sk).toHaveCount(0)
-    const after = (await page.locator('main ' + item.region).first().boundingBox())!
+    const after = (await page
+      .locator('main ' + item.region)
+      .first()
+      .boundingBox())!
     expect(Math.abs(before.width - after.width)).toBeLessThanOrEqual(2)
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
     console.log('PERSONAL_GEOMETRY ' + JSON.stringify({ path: item.path, before, after }))

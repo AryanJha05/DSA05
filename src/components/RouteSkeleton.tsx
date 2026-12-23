@@ -153,7 +153,11 @@ function DashboardSkeleton() {
   const data = useStore((s) => s.data)
   const path = paths[data.studyPath ?? 0] ?? paths[0]
   const next = path[1].flatMap(inUnit).find((d) => !data.done.includes(d.id))
-  const suggested = next && unit(next.module).needs.flatMap(inUnit).find((d) => !data.done.includes(d.id))
+  const suggested =
+    next &&
+    unit(next.module)
+      .needs.flatMap(inUnit)
+      .find((d) => !data.done.includes(d.id))
   const last = resolveTopic(data.lastLesson || (!data.lastLab ? data.recent[0] : '') || '')
   const lesson = last || suggested || next || ordered[0]
   return (
@@ -162,7 +166,11 @@ function DashboardSkeleton() {
         <div>
           <S className="sk-page-title" width={150} />
           <Paragraph
-            copy={fresh ? 'Welcome. Start with one lesson or choose a study path.' : 'Welcome back. Your progress on this browser.'}
+            copy={
+              fresh
+                ? 'Welcome. Start with one lesson or choose a study path.'
+                : 'Welcome back. Your progress on this browser.'
+            }
           />
         </div>
         <ControlShape copy={data.studyPath == null ? 'Choose a path' : 'Change path'} icon />
@@ -1051,8 +1059,9 @@ function Personal({ route }: { route: string }) {
           <Card>
             <S width="48%" height={22} />
             <p className="sk-paragraph">
-              Use <ControlShape copy="Settings" /> for this learner. A single-profile export is compatible
-              with version 1. Import replaces the selected profile’s records after confirmation.
+              Use <ControlShape copy="Settings" /> for this learner. A single-profile export is
+              compatible with version 1. Import replaces the selected profile’s records after
+              confirmation.
             </p>
             <Paragraph copy="Each domain has separate browser storage. Export JSON from the old address in the original browser, create or select a profile here, then import it in Settings." />
             <S height={36} />
@@ -1061,7 +1070,8 @@ function Personal({ route }: { route: string }) {
               <S height={38} />
             </div>
             <small className="sk-paragraph">
-              Archives contain private notes and drafts. Store them somewhere safe. Backups are never uploaded.
+              Archives contain private notes and drafts. Store them somewhere safe. Backups are never
+              uploaded.
             </small>
           </Card>
         </div>
