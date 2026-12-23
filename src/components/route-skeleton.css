@@ -530,3 +530,47 @@
 #root[data-query-failed='directory'] main > .page > :not(:first-child) {
   display: none;
 }
+
+/* Preserve the real text metrics while preventing decorative copy from showing through.
+   The ordinary page-heading and resume typography otherwise overrides transparent text. */
+.sk-group .sk-paragraph,
+.sk-group .sk-copy,
+.sk-group .sk-control {
+  color: transparent !important;
+  text-shadow: none;
+}
+
+.sk-copy {
+  border-radius: var(--skeleton-radius);
+  background: var(--skeleton-base);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.sk-field-label {
+  align-self: flex-start;
+}
+
+.sk-group .sk-control {
+  display: inline-flex;
+  width: auto;
+  height: auto;
+  border-color: transparent;
+  pointer-events: none;
+}
+
+.sk-group .sk-mock-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.sk-group .sk-mock-topic {
+  width: min(100%, 20.5rem);
+}
+
+@media (max-width: 520px) {
+  .sk-group .sk-mock-topic {
+    width: 100%;
+  }
+}

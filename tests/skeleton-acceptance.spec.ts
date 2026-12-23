@@ -240,3 +240,49 @@ test('query-specific startup masks stale tab content before entry initialization
   )
   await expect(page.locator('[data-skeleton], [data-query-pending]')).toHaveCount(0)
 })
+
+for (const item of [
+  { path: '/dashboard', label: 'dashboard', chunk: 'Dashboard', query: 'Dashboard', region: '.dash-top' },
+  { path: '/profiles', label: 'profiles', chunk: 'Profiles', query: 'Profiles', region: '.grid2' },
+  {
+    path: '/interview',
+    label: 'interview preparation',
+    chunk: 'PracticeWorkspace',
+    query: 'Interview Prep',
+    region: '.card.pad.stack',
+  },
+  { path: '/revision', label: 'revision', chunk: 'PracticeWorkspace', query: 'Revision', region: '.grid2' },
+]) {
+  test('personal layout and invisible decorative copy ' + item.path, async ({ page }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto('/settings')
+    await initialized(page)
+    const release = await hold(page, item.chunk)
+    const sk = page.locator('[data-skeleton="' + item.label + '"]')
+    let before!: { x: number; y: number; width: number; height: number }
+    try {
+      await page.getByRole('button', { name: /^Search anything/ }).click()
+      await page.getByLabel('Search everything').fill(item.query)
+      await page.locator('.pick a[href="' + item.path + '"]').click()
+      await expect(sk).toBeVisible()
+      before = (await sk.locator(item.region).first().boundingBox())!
+      const colors = await sk.locator('.sk-paragraph, .sk-copy, .sk-control').evaluateAll((nodes) =>
+        nodes.map((node) => getComputedStyle(node).color),
+      )
+      expect(colors.length).toBeGreaterThan(0)
+      expect(colors.every((color) => color === 'rgba(0, 0, 0, 0)')).toBe(true)
+      await expect(sk.locator('button, input, select, a, [tabindex]')).toHaveCount(0)
+      await page.screenshot({ path: info.outputPath('loading.png') })
+    } finally {
+      release()
+    }
+    await initialized(page)
+    await expect(sk).toHaveCount(0)
+    const after = (await page.locator('main ' + item.region).first().boundingBox())!
+    expect(Math.abs(before.width - after.width)).toBeLessThanOrEqual(2)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    console.log('PERSONAL_GEOMETRY ' + JSON.stringify({ path: item.path, before, after }))
+    await page.screenshot({ path: info.outputPath('complete.png') })
+  })
+}

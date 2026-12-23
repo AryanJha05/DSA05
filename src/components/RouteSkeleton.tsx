@@ -2,8 +2,8 @@ import type { CSSProperties } from 'react'
 import { resolveTopic } from '../navigation'
 import { comparisonChoices, studyView, studyViews } from './loading-view'
 import { teaching } from '../data/teaching'
-import { inUnit, modules, type Algorithm } from '../data/catalog'
-import { paths } from '../data/paths'
+import { inUnit, modules, unit, type Algorithm } from '../data/catalog'
+import { ordered, paths } from '../data/paths'
 import { useStore } from '../store'
 import {
   Skeleton as S,
@@ -69,6 +69,17 @@ function Heading({ button = false, sub }: { button?: boolean; sub?: string }) {
       </div>
       {button && <S width={144} height={38} />}
     </div>
+  )
+}
+
+// Decorative controls use the existing button typography and wrapping rules without
+// mounting focusable form elements or presenting the copy to assistive technology.
+function ControlShape({ copy, icon = false }: { copy: string; icon?: boolean }) {
+  return (
+    <span className="btn sk-shape sk-control" aria-hidden="true">
+      {icon && <S width={16} height={16} />}
+      {copy}
+    </span>
   )
 }
 
@@ -139,20 +150,38 @@ function DashboardSkeleton() {
       Object.keys(d.review).length
     )
   })
+  const data = useStore((s) => s.data)
+  const path = paths[data.studyPath ?? 0] ?? paths[0]
+  const next = path[1].flatMap(inUnit).find((d) => !data.done.includes(d.id))
+  const suggested = next && unit(next.module).needs.flatMap(inUnit).find((d) => !data.done.includes(d.id))
+  const last = resolveTopic(data.lastLesson || (!data.lastLab ? data.recent[0] : '') || '')
+  const lesson = last || suggested || next || ordered[0]
   return (
     <div className="dash stack page">
-      <Heading button />
+      <div className="row wrap space">
+        <div>
+          <S className="sk-page-title" width={150} />
+          <Paragraph
+            copy={fresh ? 'Welcome. Start with one lesson or choose a study path.' : 'Welcome back. Your progress on this browser.'}
+          />
+        </div>
+        <ControlShape copy={data.studyPath == null ? 'Choose a path' : 'Change path'} icon />
+      </div>
       <div className="dash-top">
         <Card className="resume">
           <div className="row wrap space">
-            <S width="55%" height={13} />
+            <small className="sk-copy">
+              {last ? 'CONTINUE LEARNING' : 'FIRST STEP'} · {unit(lesson.module).title}
+            </small>
             <S width={22} height={22} />
           </div>
-          <S width="69%" height={25} />
-          <Paragraph copy="Start with one lesson and work through an example before moving on to the next topic." />
-          <div className="row wrap sk-resume-controls">
-            <S width={142} height={38} />
-            <S width={92} height={38} />
+          <h2>
+            <span className="sk-copy">{lesson.title}</span>
+          </h2>
+          <Paragraph copy={lesson.concept} />
+          <div className="row wrap">
+            <ControlShape copy={last ? 'Continue lesson' : 'Start lesson'} icon />
+            <ControlShape copy={data.lastLab ? 'Resume visualizer' : 'Visualize'} icon />
           </div>
         </Card>
         <Card className="daily">
@@ -161,9 +190,11 @@ function DashboardSkeleton() {
             <S width={22} height={22} />
           </div>
           <div>
-            <S width="64%" height={18} />
+            <strong className="sk-copy">{fresh ? path[0] : 'Actions today'}</strong>
             <div className="dash-meter" />
-            <Paragraph copy="Actions a day and lessons for the selected study path." />
+            <Paragraph
+              copy={fresh ? '87 lessons · 3 actions a day' : 'Actions this week (last 7 days)'}
+            />
           </div>
           <div className="row space wrap">
             <S width={96} height={15} />
@@ -920,7 +951,9 @@ function Personal({ route }: { route: string }) {
               ? 'Your saved lessons and practice problems.'
               : route === 'interview preparation'
                 ? 'Build a mock set. State your assumptions, explain a baseline, then justify each optimization.'
-                : 'Manage your local learning preferences and progress.'
+                : route === 'revision'
+                  ? 'Recall the invariant first. Flip the card to check your answer, then try the quiz.'
+                  : 'Manage your local learning preferences and progress.'
         }
       />
       {route === 'bookmarks' ? (
@@ -934,16 +967,18 @@ function Personal({ route }: { route: string }) {
           <Card>
             <S width="40%" height={22} />
             <div className="row wrap sk-mock-controls">
-              {[0, 1, 2].map((i) => (
-                <div className="row" key={i}>
-                  <S width={55} height={14} />
-                  <S width={65} height={38} />
+              {['Easy', 'Medium', 'Hard'].map((name) => (
+                <div className="sk-mock-number" key={name}>
+                  <span className="sk-copy">{name}</span>
+                  <S width={90} height={38} />
                 </div>
               ))}
-              <S width={135} height={38} />
-              <S width={135} height={38} />
+              <S className="sk-mock-topic" height={38} />
+              <ControlShape copy="Generate set" />
             </div>
-            <Paragraph copy="Up to ten per level, limited to the problems available in the chosen topic." />
+            <small className="sk-paragraph">
+              Up to ten per level, limited to the problems available in the chosen topic.
+            </small>
           </Card>
           <S width={190} height={22} />
           <AccordionRows />
@@ -964,16 +999,29 @@ function Personal({ route }: { route: string }) {
         <>
           <div className="grid2">
             <Card>
-              <S width="62%" height={40} />
-              <S width="58%" height={22} />
-              <SkeletonText />
-              <Controls count={3} />
+              <S height={36} />
+              <h2>
+                <span className="sk-copy">{ordered[0].title}</span>
+              </h2>
+              <Paragraph copy="Explain the main idea and one edge case. What must remain true at each step?" />
+              <div className="row">
+                <ControlShape copy="Flip" />
+                <ControlShape copy="Next card" />
+                <span className="sk-copy">Review lesson</span>
+              </div>
             </Card>
             <Card>
-              <S width="60%" height={22} />
-              <SkeletonText />
-              <S height={38} />
-              <S height={38} />
+              <h3>
+                <span className="sk-copy">Quick check</span>
+              </h3>
+              <Paragraph copy={`Which time bound does this ${ordered[0].title} implementation use?`} />
+              <div className="row wrap">
+                {Array.from(new Set([ordered[0].time, 'O(n)', 'O(n²)', 'O(log n)']))
+                  .sort()
+                  .map((option) => (
+                    <ControlShape key={option} copy={option} />
+                  ))}
+              </div>
             </Card>
           </div>
           <S width={170} height={22} />
@@ -990,18 +1038,31 @@ function Personal({ route }: { route: string }) {
             {Array.from({ length: Math.min(profiles, 6) }, (_, i) => (
               <S key={i} height={40} />
             ))}
-            <S width="36%" height={13} />
-            <S height={40} />
-            <Controls count={guest ? 2 : 3} />
+            <div className="stack">
+              <span className="sk-copy sk-field-label">Profile name</span>
+              <S height={38} />
+            </div>
+            <div className="row wrap">
+              <ControlShape copy="Create profile" icon />
+              <ControlShape copy="Rename current" />
+              {!guest && <ControlShape copy="Delete current" icon />}
+            </div>
           </Card>
           <Card>
             <S width="48%" height={22} />
-            <SkeletonText />
-            <SkeletonText />
-            <S height={40} />
-            <S width="40%" height={13} />
-            <S height={42} />
-            <SkeletonText />
+            <p className="sk-paragraph">
+              Use <ControlShape copy="Settings" /> for this learner. A single-profile export is compatible
+              with version 1. Import replaces the selected profile’s records after confirmation.
+            </p>
+            <Paragraph copy="Each domain has separate browser storage. Export JSON from the old address in the original browser, create or select a profile here, then import it in Settings." />
+            <S height={36} />
+            <div className="stack">
+              <span className="sk-copy sk-field-label">Import all profiles</span>
+              <S height={38} />
+            </div>
+            <small className="sk-paragraph">
+              Archives contain private notes and drafts. Store them somewhere safe. Backups are never uploaded.
+            </small>
           </Card>
         </div>
       ) : (
