@@ -24,6 +24,9 @@ it('has unique destinations and normalized titles, dates and canonical source UR
       expect(url.pathname).toBe('/contests/' + p.num.split('_')[0] + '/tasks/' + p.num)
     else if (p.platform === 'Codeforces')
       expect(url.pathname.replace('/problemset/problem/', '').replace('/', '')).toBe(p.num)
-    else expect(url.pathname.split('/')).toContain(p.num)
+    else if (p.platform === 'LeetCode') {
+      expect(p.num).toMatch(/^\d+$/)
+      expect(url.pathname).toMatch(/^\/problems\/[a-z0-9-]+\/$/)
+    } else expect(url.pathname.split('/')).toContain(p.num)
   }
 })

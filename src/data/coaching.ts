@@ -135,7 +135,52 @@ const raw = `80|pair|Keep up to two copies of each key in a sorted sequence.|Whi
 72|edit|Minimize single-character edits between strings.|A state describes two prefix lengths.|A match copies the diagonal. Otherwise add one to the cheapest of deletion, insertion and replacement.
 123||Maximize stock profit using at most two completed trades.|Track whether each trade is holding or closed.|Maintain first buy, first sell, second buy and second sell states in chronological order.
 188||Maximize profit under a transaction budget.|Track holdings by completed or available trade count.|For each day update cash and holding states from the previous day. Large budgets reduce to unlimited trades.
-221|paths|Find the area of the largest all-one square.|Record the side length of a square ending at each cell.|At a one, add one to the minimum of left, above and diagonal. Square the largest side.`
+221|paths|Find the area of the largest all-one square.|Record the side length of a square ending at each cell.|At a one, add one to the minimum of left, above and diagonal. Square the largest side.
+572|pre|Find a rooted subtree with the required structure and values.|Compare a candidate root only when its value matches.|Test both child pairs for equality, and try every possible root.
+257|pre|Enumerate root-to-leaf routes.|Carry the path to each visited node.|Record a path only at a leaf; undo the last choice when returning.
+1448|pre|Count nodes at least as large as every ancestor on their path.|What information from ancestors is sufficient?|Carry the maximum so far into both child calls.
+863|bfs|Find nodes at the specified distance from a target.|Add a way to travel from a child to its parent.|Run a breadth-first search from the target, marking visited nodes.
+652|post|Identify repeated rooted subtree structures.|A parent signature must distinguish left and right children.|Intern tuples of value and child identities; collect a root when its count reaches two.
+968|post|Cover every tree node with as few cameras as possible.|Reason about a node after its children have been processed.|Distinguish uncovered, covered and camera states; handle an uncovered root at the end.
+116|level|Connect neighbors on each level of a perfect binary tree.|A level provides the connections needed for its children.|Link siblings, then link the right child to the next parent's left child when present.
+366|post|Group nodes by the round in which they become leaves.|A leaf belongs to the first group.|Assign each node one plus the larger child height and group equal heights.
+1372|post|Find the longest downward path with alternating directions.|Track lengths for the two possible starting directions.|A left edge extends the child's right-starting length, and conversely.
+337|post|Select nonadjacent nodes to maximize their total value.|Each subtree needs two values, selected and omitted.|Selecting a parent requires omitting both children; omitting it permits either child state.
+1339|post|Choose an edge cut that maximizes the product of the two resulting sums.|Compute the total sum first.|For every nonroot subtree sum s, compare s times the remaining sum before applying the modulus.
+979|post|Count transfers needed to leave one coin per node.|A child subtree can report a signed surplus.|Sum the absolute child surpluses and return the combined surplus including the current node.
+865|post|Find the lowest root containing every deepest node.|Compare the deepest heights of the two children.|Return the deeper child's candidate or the current node when depths tie.
+993|level|Check whether two nodes share a depth but have different parents.|Record a parent alongside each visited node.|Compare both depths and parents, not only the level number.
+2641|level|Replace node values with sums of cousins on the same level.|Collect original values before mutating the level.|Subtract each sibling group's original sum from the full level sum.
+513|level|Find the leftmost value on the deepest level.|A queue can isolate each level.|Save the first node of each level and return the last saved value.
+1609|level|Validate the parity and strict order required on each level.|Use the level index to choose both rules.|Reset the previous value at each new level and reject any parity or ordering violation.
+623|tree|Insert a row while retaining the previous subtrees.|Handle insertion above the root separately.|At the parent level attach new nodes and reconnect each original child to the appropriate side.
+1110|post|Remove selected nodes and collect remaining component roots.|A child becomes a new root if its parent is removed.|Return null for deleted nodes and add surviving roots whose parents are absent.
+1161|level|Find the earliest level with the greatest total value.|Sum one queue layer at a time.|Update the best level only when its sum strictly increases.
+515|level|Find a maximum for every level.|The current queue length identifies the layer.|Initialize each maximum for possibly negative values and append it after processing the layer.
+783|in|Find the smallest difference between values in a search tree.|Inorder lists the keys in sorted order.|Only adjacent sorted keys can achieve the minimum gap.
+501|in|Find the most frequent keys of a search tree.|Equal keys are consecutive in inorder.|Track run length and the maximum frequency; reset or append the answer accordingly.
+1008|bstAdd|Construct a search tree from the specified traversal.|Preorder gives a root before its descendants.|Consume values within recursive lower and upper bounds.
+109|tree|Build a height-balanced search tree from a sorted list.|Choose a middle key as the root.|Recursively divide the range or construct inorder while advancing a list cursor.
+897|in|Rearrange a search tree into an increasing right-only chain.|Use inorder to obtain the correct ordering.|Append each visited node to a tail and clear its left link.
+1791|bfs|Identify the vertex shared by all star edges.|Every edge touches the center.|Compare the endpoints of any two different edges.
+997|topo|Identify a vertex trusted by everyone else but trusting nobody.|Count incoming and outgoing relations separately.|The target has incoming count n minus one and outgoing count zero.
+841|dfs|Determine whether all rooms can be reached from the initial room.|Treat each key as a directed edge.|Traverse from room zero, marking each room only once.
+797|dfs|Enumerate directed paths from source to target.|A path is separate from the global traversal order.|Append each neighbor, recurse, and remove it on return; save at the target.
+1557|topo|Choose the smallest set of starting vertices reaching a directed acyclic graph.|A zero-indegree vertex cannot be reached from another vertex.|Return exactly those vertices with no incoming edge.
+1466|dfs|Count directed tree edges requiring reversal to reach vertex zero.|Explore undirected neighbors while retaining original direction.|Count edges pointing away from the root as the traversal discovers children.
+1905|dfs|Count components in one grid fully contained in land of another.|Visit an entire component even after one invalid cell.|Combine the land-containment checks for every cell in the component.
+1020|bfs|Count land that cannot reach the grid boundary.|Start from every boundary land cell.|Mark all reachable land and count the unmarked land cells.
+1162|bfs|Find the farthest water cell by distance to nearest land.|All land cells begin at distance zero.|Expand a single queue from every land source; the final water layer gives the distance.
+1091|bfs|Find the shortest permitted route across a binary grid.|Each valid move costs one, including diagonals.|Run BFS from the start and mark cells when enqueued; reject blocked endpoints.
+752|bfs|Find the fewest wheel rotations to a target configuration.|Treat each legal configuration as a vertex.|Generate both rotations for each wheel, skip forbidden states, and use BFS.
+934|bfs|Minimize water cells changed to connect two islands.|First identify every cell of one island.|Expand from that island in layers until another island is reached.
+815|bfs|Minimize the number of buses needed to connect two stops.|Boarding a route is the unit cost, not passing a stop.|Index routes by stop and expand each bus route only once.
+1306|dfs|Check whether a zero-valued position is reachable by allowed jumps.|Positions are vertices with up to two outgoing moves.|Explore valid indices and mark visited ones to prevent cycles.
+886|bipartite|Split vertices into two groups respecting all dislikes.|Adjacent vertices must receive opposite colors.|Restart coloring for every unvisited component and reject equal-color neighbors.
+1136|topo|Find the minimum semesters needed under prerequisites.|All currently zero-indegree courses can share a semester.|Process each queue layer together and detect a cycle if courses remain.
+743|dijkstra|Find the time for a signal to reach every vertex.|Compute shortest distances from the source.|Return the largest finite distance, or failure when some vertex is unreachable.
+332|dfs|Reconstruct an itinerary that uses every directed ticket once.|A locally smallest edge may lead to a dead end.|Consume outgoing edges in lexical order and append vertices on backtracking, then reverse.
+1192|dfs|Find edges whose removal disconnects an undirected graph.|Track discovery times and the earliest reachable ancestor.|An edge to a DFS child is a bridge when its low-link exceeds the parent's discovery time.`
 export type Coach = [string, string, string, string]
 export const coaching: Record<string, Coach> = Object.fromEntries(
   raw.split('\n').map((row) => {

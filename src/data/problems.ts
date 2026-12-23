@@ -73,6 +73,8 @@ const methods = new Map(
     'longest common subsequence': 'lcs',
   }),
 )
+// Keep the original curated LeetCode detail pages in the existing sitemap.
+const indexedPractice = new Set(local.filter((row) => row[0] === 'LeetCode').map((row) => row[1]))
 export const problems = [...local, ...contests, ...supplement, ...beginner, ...rated].map((row) => {
   const [platform, num, name, url, module, level, providerCategory, rating, checked] = row as [
     string,
@@ -119,6 +121,7 @@ export const problems = [...local, ...contests, ...supplement, ...beginner, ...r
   )
   return {
     id,
+    indexable: platform === 'LeetCode' && indexedPractice.has(num),
     patterns,
     subtopics,
     labs,

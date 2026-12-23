@@ -19,3 +19,7 @@ Run `npm run links` to check up to three representative URLs per source. Set LIM
 ## Phase 23 additions
 
 See the [inventory and importer](PHASE_23_PROBLEM_DATA_REPORT.md) for added records, editorial difficulty rules and provenance. The sampling script leaves LeetCode for manual review. All entries remain subject to structural validation.
+
+## Maintainer-supplied tree and graph practice (21 December 2026)
+
+A manually supplied problem-link sheet dated 15 October 2026 contained 79 rows, including one repeated URL and ten unique records already in the catalog. Added 68 missing entries (45 LeetCode and 23 GeeksforGeeks) to modules 13 (Trees), 14 (Binary Search Trees) and 17 (Graphs), retaining the original IDs of all existing entries. The sheet's Vertical Traversal link pointed to Vertical Width; the new record instead links to the official [Vertical Tree Traversal](https://www.geeksforgeeks.org/problems/print-a-binary-tree-in-vertical-order/1) exercise. Intake dates identify manual curation, not a successful HTTP check of every external URL. No access status is inferred. LeetCode uses numbered IDs and existing coaching format; GeeksforGeeks uses study difficulty bands. Only titles, links, categorization and original study hints are included; no email, PDF, statements or proprietary solutions are redistributed.
