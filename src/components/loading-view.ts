@@ -24,7 +24,7 @@ export function changesPrerenderedView(path: string, search: string) {
   const keys: Record<string, string[]> = {
     learn: ['q', 'level', 'show', 'path', 'day'],
     roadmap: ['q', 'path', 'day'],
-    problems: ['q', 'platform', 'module', 'level', 'difficulty', 'pattern', 'topic', 'subtopic', 'status', 'show', 'page', 'sort', 'min', 'max', 'rating', 'source', 'tag', 'group'],
+    problems: ['q', 'platform', 'module', 'level', 'difficulty', 'pattern', 'topic', 'subtopic', 'status', 'show', 'page', 'sort', 'min', 'max', 'rating', 'source', 'tag', 'group', 'algorithm', 'access'],
     visualizers: ['q', 'module'],
     patterns: ['q'],
     interview: ['q', 'level', 'module', 'pattern'],

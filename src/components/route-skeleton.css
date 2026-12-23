@@ -251,3 +251,148 @@
     width: 100% !important;
   }
 }
+
+/* Keep skeleton copy in the same text-flow geometry without presenting fake text. */
+.sk-paragraph {
+  color: transparent;
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--skeleton-radius);
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 0.28em,
+    var(--skeleton-base) 0.28em,
+    var(--skeleton-base) 1.14em,
+    transparent 1.14em,
+    transparent 1.65em
+  );
+  line-height: 1.65;
+}
+
+.sk-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px var(--inset);
+}
+
+.sk-summary > .stack {
+  flex: 1;
+  gap: 5px;
+}
+
+.sk-directory-search {
+  flex: 1 1 180px;
+  width: auto;
+}
+
+.sk-tab {
+  display: flex;
+  align-items: center;
+  flex: none;
+  padding: 13px 1px 14px;
+  border-bottom: 2px solid transparent;
+}
+
+.sk-tab[data-active='true'] {
+  border-bottom-color: var(--line);
+}
+
+.sk-tabs {
+  padding: 0;
+}
+
+.sk-tab .sk-shape {
+  flex-shrink: 0;
+}
+
+.sk-dry-row {
+  padding: 10px 12px;
+  min-height: 38px;
+}
+
+.sk-rod-field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sk-towers {
+  aspect-ratio: 556 / 343;
+}
+
+.sk-try-puzzle {
+  margin-left: auto;
+}
+
+.sk-group .transfer {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+}
+
+.sk-group .hanoi-code .sk-code {
+  margin-block: 14px;
+  background: transparent;
+  padding: 3px 6px;
+  gap: 11px;
+}
+
+.sk-group .hanoi-code > .card:last-child {
+  display: grid;
+  gap: 8px;
+}
+
+.sk-group .hanoi .sk-rod-action {
+  max-width: 100%;
+}
+
+.sk-group .editor-tools .sk-editor-starter {
+  width: 260px;
+  flex: 0 1 260px;
+  margin-right: auto;
+}
+
+.sk-group .sk-player .studio-scale {
+  flex: 1;
+}
+
+@container (max-width: 435px) {
+  .sk-group .hanoi .sk-rod-field > .sk-shape:last-child {
+    width: 100% !important;
+  }
+  .sk-group .hanoi .sk-try-puzzle {
+    grid-column: 1 / -1;
+    width: 100% !important;
+  }
+  .sk-group .hanoi .sk-rod-action {
+    flex: 1 1 0;
+    min-height: 40px;
+  }
+}
+
+@media (max-width: 620px) {
+  .sk-group .transport .sk-play {
+    width: 78px !important;
+    height: 36px !important;
+  }
+  .sk-group .transport {
+    gap: 4px;
+  }
+  .sk-group .transport .sk-playback {
+    gap: 3px;
+  }
+  .sk-group .editor-tools .sk-editor-starter {
+    flex-basis: 100%;
+    width: 100%;
+  }
+  .sk-directory-search {
+    flex-basis: 100%;
+  }
+  .sk-group .insight {
+    flex-wrap: wrap;
+  }
+}
