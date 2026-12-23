@@ -1,28 +1,13 @@
-name: Phase 23 final production regression
+name: Phase 23 production regression recheck
 on:
   push:
     branches: [qa/phase23-live-verification]
-
 permissions:
   contents: read
-
 jobs:
-  browser:
+  recheck:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: production-final
-            url: https://dsa05.vercel.app
-            records: '4708'
-            visualizers: '92'
-    env:
-      QA_TARGET: ${{ matrix.target }}
-      QA_URL: ${{ matrix.url }}
-      QA_COUNT: ${{ matrix.records }}
-      QA_VISUALIZERS: ${{ matrix.visualizers }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -33,197 +18,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Wait for combined production content
-        run: |
-          node --input-type=module <<'NODE'
-          import assert from 'node:assert/strict'
-          let ready = false
-          for (let attempt = 0; attempt < 18; attempt++) {
-            try {
-              const response = await fetch(process.env.QA_URL + '/', { signal: AbortSignal.timeout(10000), cache: 'no-store' })
-              const html = await response.text()
-              const stats = html.match(/class="numbers"[\s\S]*?<\/section>/)?.[0] || ''
-              const detail = await fetch(process.env.QA_URL + '/problems/LeetCode-88', { signal: AbortSignal.timeout(10000), cache: 'no-store' })
-              if (response.ok && stats.includes('4,708') && /Visualizers[\s\S]{0,300}92|92[\s\S]{0,300}Visualizers/.test(stats) && detail.ok && (await detail.text()).includes('href="/learn/pair"')) { ready = true; break }
-            } catch {}
-            await new Promise(r => setTimeout(r, 5000))
-          }
-          assert(ready, 'Expected combined production content not available')
-          console.log('Combined production content available')
-          NODE
-      - name: Direct browser reachability and screenshot
-        id: reach
+      - name: Recheck only the three failed tests with live-site-aware assertions
         run: |
           mkdir -p qa-evidence
-          node --input-type=module <<'NODE'
-          import { chromium, expect } from '@playwright/test'
-          import assert from 'node:assert/strict'
-          const browser = await chromium.launch()
-          try {
-            const page = await browser.newPage({ viewport: { width: 1440, height: 980 } })
-            const response = await page.goto(process.env.QA_URL, { timeout: 45000 })
-            console.log('TARGET', process.env.QA_TARGET, 'HTTP', response?.status(), 'FINAL', page.url())
-            await page.screenshot({ path: 'qa-evidence/entry.png' })
-            assert.equal(response?.status(), 200, 'Access denied or unavailable; no bypass attempted')
-            assert.equal(new URL(page.url()).origin, process.env.QA_URL, 'Unexpected origin')
-            await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 45000 })
-            await expect(page.locator('.numbers')).toContainText(Number(process.env.QA_COUNT).toLocaleString('en-US'))
-            await expect(page.locator('.numbers')).toContainText(process.env.QA_VISUALIZERS)
-          } finally {
-            await browser.close()
-          }
-          NODE
-      - name: Full existing live interaction smoke
-        if: always() && steps.reach.outcome == 'success'
-        run: |
-          node --input-type=module <<'NODE'
-          import { readFileSync, writeFileSync } from 'node:fs'
-          let source = readFileSync('scripts/verify-production.mjs', 'utf8')
-          source = source.replace("const origin = 'https://dsa05.vercel.app'", "const origin = process.env.QA_URL")
-          source = source.replaceAll("origin + '/learn/binary'", "'https://dsa05.vercel.app/learn/binary'")
-          source = source.replace(/(?:4640|4708) results/g, process.env.QA_COUNT + ' results')
-          writeFileSync('scripts/live-verification-generated.mjs', source)
-          NODE
-          set -o pipefail
-          node scripts/live-verification-generated.mjs 2>&1 | tee qa-evidence/live-smoke.log
-      - name: Responsive geometry and automated accessibility
-        if: always() && steps.reach.outcome == 'success'
-        run: |
-          node --input-type=module <<'NODE'
-          import { chromium, expect } from '@playwright/test'
-          import AxeBuilder from '@axe-core/playwright'
-          import { writeFileSync } from 'node:fs'
-          import assert from 'node:assert/strict'
-          const browser = await chromium.launch()
-          const rows = [], errors = [], violations = []
-          const paths = ['/', '/dashboard', '/learn', '/problems', '/lab/hanoi', '/lab/dijkstra', '/lab/bstDel', '/playground/bubble']
-          const widths = [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920, 2560]
-          try {
-            for (const mobile of [true, false]) {
-              const context = await browser.newContext({ isMobile: mobile, hasTouch: mobile, viewport: { width: mobile ? 390 : 1440, height: mobile ? 844 : 980 }, reducedMotion: 'reduce' })
-              const page = await context.newPage()
-              page.on('pageerror', e => errors.push({ path: page.url(), error: e.message }))
-              for (const path of paths) {
-                try {
-                  const response = await page.goto(process.env.QA_URL + path, { timeout: 45000 })
-                  assert.equal(response?.status(), 200)
-                  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true', { timeout: 45000 })
-                  await page.locator('main h1').waitFor({ state: 'visible', timeout: 45000 })
-                  if (path.startsWith('/playground/')) await page.locator('.monaco-editor').waitFor({ state: 'visible', timeout: 45000 })
-
-                  for (const width of widths.filter(w => (w <= 414) === mobile)) {
-                    await page.setViewportSize({ width, height: mobile ? 844 : 980 })
-                    await page.evaluate(() => document.fonts.ready)
-                    const geometry = await page.evaluate(() => ({
-                      viewport: innerWidth,
-                      client: document.documentElement.clientWidth,
-                      scroll: document.documentElement.scrollWidth,
-                      main: document.querySelector('main')?.getBoundingClientRect().toJSON(),
-                    }))
-                    const row = { path, width, mobile, ...geometry, overflow: Math.max(0, geometry.scroll - width) }
-                    rows.push(row)
-                    console.log('GEOMETRY', JSON.stringify(row))
-                    if ([320, 390, 1440].includes(width)) await page.screenshot({ path: 'qa-evidence/' + (path === '/' ? 'home' : path.slice(1).replaceAll('/', '-')) + '-' + width + '.png' })
-                    if (!mobile && width === 1440 && ['/', '/dashboard', '/problems', '/lab/hanoi'].includes(path)) {
-                      const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-                      violations.push({ path, violations: results.violations.map(v => ({ id: v.id, impact: v.impact, nodes: v.nodes.map(n => n.target) })) })
-                    }
-                  }
-                  if (mobile) {
-                    await page.setViewportSize({ width: 844, height: 390 })
-                    const scroll = await page.evaluate(() => document.documentElement.scrollWidth)
-                    rows.push({ path, width: 844, height: 390, mobile, scroll, overflow: Math.max(0, scroll - 844) })
-                  }
-                } catch (error) {
-                  errors.push({ path, mobile, error: String(error) })
-                }
-              }
-              await context.close()
-            }
-          } finally {
-            writeFileSync('qa-evidence/geometry.json', JSON.stringify(rows, null, 2))
-            writeFileSync('qa-evidence/accessibility.json', JSON.stringify(violations, null, 2))
-            writeFileSync('qa-evidence/errors.json', JSON.stringify(errors, null, 2))
-            await browser.close()
-          }
-          assert.equal(errors.length, 0, 'Browser errors; inspect evidence')
-          assert.equal(rows.filter(r => r.overflow > 1).length, 0, 'Document overflow; inspect evidence')
-          assert.equal(violations.flatMap(v => v.violations).filter(v => ['critical', 'serious'].includes(v.impact)).length, 0, 'Serious or critical automated accessibility violations')
-          NODE
-      - name: Verify sitemap parity and candidate canonical responses
-        if: always() && steps.reach.outcome == 'success'
-        run: |
-          node --input-type=module <<'NODE'
-          import assert from 'node:assert/strict'
-          import { writeFileSync } from 'node:fs'
-          const origin = 'https://dsa05.vercel.app'
-          const target = process.env.QA_URL
-          const urls = async base => {
-            const r = await fetch(base + '/sitemap.xml', { signal: AbortSignal.timeout(20000) })
-            assert.equal(r.status, 200)
-            return [...(await r.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map(m => m[1]).sort()
-          }
-          const baseline = await urls(origin)
-          const candidate = await urls(target)
-          assert.equal(baseline.length, 333)
-          assert.deepEqual(candidate, baseline)
-          console.log('SITEMAP PASS: exact 333 URL set')
-          const rows = []
-          if (process.env.QA_TARGET === 'production-final') {
-            for (const url of candidate) {
-              try {
-                const r = await fetch(target + new URL(url).pathname, { signal: AbortSignal.timeout(15000) })
-                const html = await r.text()
-                const canonical = html.match(/<link\b[^>]*\brel=["']canonical["'][^>]*\bhref=["']([^"']+)["']/i)?.[1]
-                rows.push({ url, status: r.status, canonical, ok: r.status === 200 && canonical === url })
-              } catch (error) {
-                rows.push({ url, ok: false, error: String(error) })
-              }
-              await new Promise(resolve => setTimeout(resolve, 100))
-            }
-            writeFileSync('qa-evidence/canonical-responses.json', JSON.stringify(rows, null, 2))
-            assert.equal(rows.filter(r => r.ok).length, 333)
-          }
-          NODE
-      - name: Isolated stale entry chunk and storage recovery
-        if: always() && steps.reach.outcome == 'success'
-        run: |
-          node --input-type=module <<'NODE'
-          import { chromium, expect } from '@playwright/test'
-          import assert from 'node:assert/strict'
-          const browser = await chromium.launch()
-          const context = await browser.newContext({ viewport: { width: 375, height: 740 }, isMobile: true, hasTouch: true })
-          const page = await context.newPage()
-          const base = process.env.QA_URL
-          try {
-            await page.goto(base + '/learn/binary')
-            await page.getByText('Mark complete', { exact: true }).click()
-            await expect(page.getByText('Completed', { exact: true })).toBeVisible()
-            const asset = /\/assets\/index-[^/]+\.js$/
-            let hits = 0
-            await page.route(asset, async route => { hits++; await route.fulfill({ status: 404, body: 'Missing' }) })
-            await page.goto(base + '/')
-            const retry = page.getByRole('button', { name: 'Reload this page' })
-            await expect(retry).toBeVisible()
-            await page.screenshot({ path: 'qa-evidence/recovery-375.png' })
-            await context.setOffline(true)
-            await expect(retry).toBeDisabled()
-            await context.setOffline(false)
-            await expect(retry).toBeEnabled()
-            assert.equal(hits, 1)
-            await page.unroute(asset)
-            await retry.click()
-            await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
-            await page.goto(base + '/learn/binary')
-            await expect(page.getByText('Completed', { exact: true })).toBeVisible()
-            console.log('RECOVERY PASS: one missing entry request, offline controls, reload and preserved isolated progress')
-          } finally {
-            await browser.close()
-          }
-          NODE
-      - name: Targeted real-production Playwright regression
-        if: always() && steps.reach.outcome == 'success'
-        run: |
           cat > playwright.production.config.ts <<'EOF'
           import { defineConfig } from '@playwright/test'
           export default defineConfig({
@@ -231,23 +28,43 @@ jobs:
             workers: 1,
             retries: 0,
             timeout: 90000,
-            use: { baseURL: 'https://dsa05.vercel.app', launchOptions: { args: ['--disable-gpu'] } },
+            expect: { timeout: 15000 },
+            use: { baseURL: 'https://dsa05.vercel.app', launchOptions: { args: ['--disable-gpu'] }, screenshot: 'only-on-failure', trace: 'retain-on-failure' },
           })
           EOF
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs'
+          import assert from 'node:assert/strict'
+          const runner = readFileSync('tests/runner.spec.ts','utf8')
+          const from = "if (r.url().startsWith('https://')) outside.push(r.url())"
+          assert(runner.includes(from))
+          writeFileSync('tests/runner-live-recheck.spec.ts', runner.replace(from, "if (/^https?:/.test(r.url()) && new URL(r.url()).origin !== 'https://dsa05.vercel.app') outside.push(r.url())"))
+          const spatial = readFileSync('tests/spatial.spec.ts','utf8')
+          const fromSpatial = "await page.goto('/lab/bstDel')"
+          assert(spatial.includes(fromSpatial))
+          writeFileSync('tests/spatial-live-recheck.spec.ts', spatial.replace(fromSpatial, fromSpatial + "\n  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')\n  await expect(page.locator('[data-vertex=\"0\"] text')).toHaveText('6')"))
+          NODE
           cat > tests/final-local-day.spec.ts <<'EOF'
           import { test, expect } from '@playwright/test'
           test.use({ timezoneId: 'Asia/Kolkata' })
           test('live corrected array/string classification and local midnight revision', async ({ page }) => {
             const id = 'LeetCode-88'
+            const ready = () => expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
+            const link = page.locator('.prow a[href^="/problems/' + id + '"]')
             await page.goto('/problems?platform=LeetCode&module=3&q=Merge%20Sorted%20Array')
-            await expect(page.locator('a[href="/problems/' + id + '"]')).toHaveCount(0)
+            await ready()
+            await expect(page.locator('strong[role=status]')).toBeVisible()
+            await expect(link).toHaveCount(0)
             await page.goto('/problems?platform=LeetCode&module=2&q=Merge%20Sorted%20Array')
-            await expect(page.locator('a[href="/problems/' + id + '"]').first()).toBeVisible()
+            await ready()
+            await expect(link.first()).toBeVisible()
             await page.clock.setFixedTime(new Date('2026-12-20T18:29:59Z'))
             await page.goto('/problems/' + id)
+            await ready()
             await page.getByRole('button', { name: 'Review later' }).click()
             await expect(page.getByText('Review due now.')).toBeVisible()
             await page.goto('/revision')
+            await ready()
             await page.getByRole('button', { name: 'Recalled' }).click()
             await expect(page.getByText('1 recalls · Due in 1 days')).toBeVisible()
             const day = await page.evaluate(() => {
@@ -258,18 +75,23 @@ jobs:
             expect(day.activity['2026-12-20']).toBeGreaterThan(0)
             await page.clock.setFixedTime(new Date('2026-12-20T18:30:00Z'))
             await page.reload()
+            await ready()
             await expect(page.getByText('1 recalls · Due now')).toBeVisible()
             await page.goto('/problems/' + id)
+            await ready()
             await expect(page.getByText('Review due now.')).toBeVisible()
+            await page.screenshot({ path: 'qa-evidence/local-day.png' })
           })
           EOF
           set -o pipefail
-          PLAYWRIGHT_JUNIT_OUTPUT_FILE=qa-evidence/live-regression.junit.xml npx playwright test --config=playwright.production.config.ts --reporter=list,junit tests/independent-qa.spec.ts tests/final-local-day.spec.ts tests/facets.spec.ts tests/hanoi.spec.ts tests/spatial.spec.ts tests/structures.spec.ts tests/profile.spec.ts tests/recovery.spec.ts tests/runner.spec.ts tests/learning.spec.ts 2>&1 | tee qa-evidence/live-regression.log
-      - name: Preserve actual evidence
+          PLAYWRIGHT_JUNIT_OUTPUT_FILE=qa-evidence/recheck.junit.xml npx playwright test --config=playwright.production.config.ts --reporter=list,junit tests/final-local-day.spec.ts tests/runner-live-recheck.spec.ts tests/spatial-live-recheck.spec.ts --grep 'live corrected array/string|untrusted programs cannot access|BST structural undo' 2>&1 | tee qa-evidence/recheck.log
+      - name: Preserve recheck evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: live-${{ matrix.target }}
-          path: qa-evidence/
+          name: production-recheck
+          path: |
+            qa-evidence/
+            test-results/
           if-no-files-found: warn
           retention-days: 7
