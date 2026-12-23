@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: 6827840c9350b886a4f0920c1a0c20bcb42efd62
+          ref: 204280f58fd31973362321ced180e065b0c03eff
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
@@ -21,7 +21,7 @@ jobs:
       - run: npm ci
       - name: Format exact changed source and report corrections
         run: |
-          npx prettier --write src/components/RouteSkeleton.tsx src/components/loading-view.ts src/components/skeleton.css src/components/route-skeleton.css src/Shell.tsx src/main.tsx src/features/Lab.tsx src/features/session.ts scripts/prerender.tsx tests/skeleton-acceptance.test.tsx tests/skeleton-acceptance.spec.ts
+          npx prettier --write src/components/RouteSkeleton.tsx src/components/loading-view.ts src/components/skeleton.css src/components/route-skeleton.css src/Shell.tsx src/main.tsx src/features/Lab.tsx src/features/session.ts scripts/prerender.tsx tests/skeleton-acceptance.test.tsx tests/skeleton-acceptance.spec.ts tests/static.spec.ts
           node --input-type=module <<'NODE'
           import {execFileSync} from 'node:child_process'
           import {readFileSync} from 'node:fs'
@@ -35,7 +35,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Targeted loading and geometry regression tests
         id: targeted
-        run: SKELETON_RECORD=1 npx playwright test tests/skeleton.spec.ts tests/skeleton-acceptance.spec.ts --reporter=list
+        run: SKELETON_RECORD=1 npx playwright test tests/skeleton.spec.ts tests/skeleton-acceptance.spec.ts tests/static.spec.ts --reporter=list
       - name: Preserve actual targeted screenshots and recordings
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
