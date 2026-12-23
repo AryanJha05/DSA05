@@ -9,7 +9,6 @@ import {
   SkeletonGroup,
   SkeletonText,
 } from './Skeleton'
-import './route-skeleton.css'
 
 export type CanvasFamily = 'array' | 'sorting' | 'list' | 'tree' | 'graph' | 'matrix' | 'hanoi'
 
@@ -31,19 +30,23 @@ export function skeletonRoute(path: string) {
   if (section === 'problems' && detail) return 'problem detail'
   if (section === 'lab') return 'visualization'
   if (section === 'playground') return 'coding playground'
-  return ({
-    dashboard: 'dashboard',
-    roadmap: 'roadmap',
-    learn: 'lesson directory',
-    problems: 'problem library',
-    visualizers: 'visualizer directory',
-    interview: 'interview preparation',
-    revision: 'revision',
-    bookmarks: 'bookmarks',
-    profiles: 'profiles',
-    settings: 'settings',
-    patterns: 'pattern library',
-  } as Record<string, string>)[section] || 'workspace'
+  return (
+    (
+      {
+        dashboard: 'dashboard',
+        roadmap: 'roadmap',
+        learn: 'lesson directory',
+        problems: 'problem library',
+        visualizers: 'visualizer directory',
+        interview: 'interview preparation',
+        revision: 'revision',
+        bookmarks: 'bookmarks',
+        profiles: 'profiles',
+        settings: 'settings',
+        patterns: 'pattern library',
+      } as Record<string, string>
+    )[section] || 'workspace'
+  )
 }
 
 function Heading({ button = false }: { button?: boolean }) {
@@ -96,7 +99,9 @@ export function PracticeStatsSkeleton() {
         {!!solved && (
           <>
             <div className="row wrap">
-              {[0, 1, 2].map((i) => <S key={i} width={68} height={24} radius={12} />)}
+              {[0, 1, 2].map((i) => (
+                <S key={i} width={68} height={24} radius={12} />
+              ))}
             </div>
             <SkeletonChart count={Math.min(solved, 3)} />
           </>
@@ -112,8 +117,16 @@ export function PracticeStatsSkeleton() {
 function DashboardSkeleton() {
   const fresh = useStore((s) => {
     const d = s.data
-    return !(d.recent.length || d.viewed.length || d.done.length || d.attempts.length ||
-      d.solved.length || d.saved.length || Object.keys(d.activity).length || Object.keys(d.review).length)
+    return !(
+      d.recent.length ||
+      d.viewed.length ||
+      d.done.length ||
+      d.attempts.length ||
+      d.solved.length ||
+      d.saved.length ||
+      Object.keys(d.activity).length ||
+      Object.keys(d.review).length
+    )
   })
   return (
     <div className="dash stack page">
@@ -162,7 +175,9 @@ function DashboardSkeleton() {
             <Card>
               <S width="55%" height={22} />
               <div className="heat">
-                {Array.from({ length: 84 }, (_, i) => <span key={i} />)}
+                {Array.from({ length: 84 }, (_, i) => (
+                  <span key={i} />
+                ))}
               </div>
               <S width="76%" height={12} />
             </Card>
@@ -184,7 +199,11 @@ function DashboardSkeleton() {
           </div>
           <S width={180} height={22} />
           <div className="dash-links">
-            {[0, 1, 2].map((i) => <Card key={i}><S width="76%" /></Card>)}
+            {[0, 1, 2].map((i) => (
+              <Card key={i}>
+                <S width="76%" />
+              </Card>
+            ))}
           </div>
         </>
       )}
@@ -203,7 +222,9 @@ function ProblemLibrary() {
         </div>
         <div className="desktop-facets">
           <div className="sk-facets">
-            {Array.from({ length: 7 }, (_, i) => <S key={i} height={38} />)}
+            {Array.from({ length: 7 }, (_, i) => (
+              <S key={i} height={38} />
+            ))}
           </div>
           <S width="74%" height={12} />
         </div>
@@ -228,11 +249,20 @@ function Directory({ visualizers, road }: { visualizers?: boolean; road?: boolea
     <div className="stack page">
       <Heading />
       <Controls count={road ? 5 : 3} />
-      {!visualizers && <div className="course-progress"><S width={130} /><S height={7} /><S width={48} /></div>}
+      {!visualizers && (
+        <div className="course-progress">
+          <S width={130} />
+          <S height={7} />
+          <S width={48} />
+        </div>
+      )}
       {visualizers ? <S width={120} height={13} /> : null}
       {[0, 1, 2].map((i) => (
         <div className="card" key={i}>
-          <div className="cardhead"><S width="52%" height={22} /><S width={50} height={15} /></div>
+          <div className="cardhead">
+            <S width="52%" height={22} />
+            <S width={50} height={15} />
+          </div>
           {(visualizers || i === 0) && <Rows count={visualizers ? 3 : 4} visualizers />}
         </div>
       ))}
@@ -242,24 +272,81 @@ function Directory({ visualizers, road }: { visualizers?: boolean; road?: boolea
 
 function Canvas({ family }: { family: CanvasFamily }) {
   return (
-    <div className={`stage sk-canvas sk-canvas-${family} ${family === 'sorting' ? 'sortstage' : ''}`} data-family={family}>
+    <div
+      className={`stage sk-canvas sk-canvas-${family} ${family === 'sorting' ? 'sortstage' : ''}`}
+      data-family={family}
+    >
       {family === 'sorting' ? (
         <div className="sk-bars">
-          {[35, 64, 45, 83, 57, 73, 29, 61].map((h, i) => <S key={i} height={`${h}%`} />)}
+          {[35, 64, 45, 83, 57, 73, 29, 61].map((h, i) => (
+            <S key={i} height={`${h}%`} />
+          ))}
         </div>
       ) : family === 'tree' || family === 'graph' ? (
         <svg className="sk-network" viewBox="0 0 320 200" aria-hidden="true">
-          {(family === 'tree' ? [[160, 30, 85, 95], [160, 30, 235, 95], [85, 95, 45, 165], [85, 95, 125, 165], [235, 95, 195, 165], [235, 95, 275, 165]] : [[60, 40, 160, 25], [160, 25, 260, 55], [60, 40, 85, 150], [85, 150, 235, 165], [260, 55, 235, 165], [160, 25, 235, 165]]).map(([x1,y1,x2,y2], i) => <line key={i} {...{ x1,y1,x2,y2 }} />)}
-          {(family === 'tree' ? [[160,30],[85,95],[235,95],[45,165],[125,165],[195,165],[275,165]] : [[60,40],[160,25],[260,55],[85,150],[235,165]]).map(([cx,cy], i) => <circle key={i} cx={cx} cy={cy} r={17} />)}
+          {(family === 'tree'
+            ? [
+                [160, 30, 85, 95],
+                [160, 30, 235, 95],
+                [85, 95, 45, 165],
+                [85, 95, 125, 165],
+                [235, 95, 195, 165],
+                [235, 95, 275, 165],
+              ]
+            : [
+                [60, 40, 160, 25],
+                [160, 25, 260, 55],
+                [60, 40, 85, 150],
+                [85, 150, 235, 165],
+                [260, 55, 235, 165],
+                [160, 25, 235, 165],
+              ]
+          ).map(([x1, y1, x2, y2], i) => (
+            <line key={i} {...{ x1, y1, x2, y2 }} />
+          ))}
+          {(family === 'tree'
+            ? [
+                [160, 30],
+                [85, 95],
+                [235, 95],
+                [45, 165],
+                [125, 165],
+                [195, 165],
+                [275, 165],
+              ]
+            : [
+                [60, 40],
+                [160, 25],
+                [260, 55],
+                [85, 150],
+                [235, 165],
+              ]
+          ).map(([cx, cy], i) => (
+            <circle key={i} cx={cx} cy={cy} r={17} />
+          ))}
         </svg>
       ) : family === 'matrix' ? (
-        <div className="sk-matrix">{Array.from({ length: 24 }, (_, i) => <S key={i} aspectRatio="1" height="auto" />)}</div>
+        <div className="sk-matrix">
+          {Array.from({ length: 24 }, (_, i) => (
+            <S key={i} aspectRatio="1" height="auto" />
+          ))}
+        </div>
       ) : family === 'hanoi' ? (
-        <div className="sk-rods">{[0,1,2].map(i => <div key={i}><S width={7} height="78%" /><S height={8} /></div>)}</div>
+        <div className="sk-rods">
+          {[0, 1, 2].map((i) => (
+            <div key={i}>
+              <S width={7} height="78%" />
+              <S height={8} />
+            </div>
+          ))}
+        </div>
       ) : (
         <div className="sk-nodes">
           {Array.from({ length: family === 'list' ? 4 : 6 }, (_, i) => (
-            <div key={i}><S aspectRatio="1" height="auto" />{family === 'list' && i < 3 && <S width={16} height={3} />}</div>
+            <div key={i}>
+              <S aspectRatio="1" height="auto" />
+              {family === 'list' && i < 3 && <S width={16} height={3} />}
+            </div>
           ))}
         </div>
       )}
@@ -271,7 +358,10 @@ export function LessonCodeSkeleton() {
   return (
     <SkeletonGroup label="code example">
       <Card>
-        <div className="row space wrap"><S width="45%" height={22} /><Controls count={2} /></div>
+        <div className="row space wrap">
+          <S width="45%" height={22} />
+          <Controls count={2} />
+        </div>
         <SkeletonCode lines={12} />
         <S width="72%" />
       </Card>
@@ -283,33 +373,85 @@ function LessonOrStudio({ lesson, family }: { lesson: boolean; family: CanvasFam
   return (
     <div className="lab">
       {lesson && <S width={180} height={14} />}
-      <div className="labintro row space wrap"><S width="min(290px, 70%)" height={30} /><S width={38} height={36} /></div>
-      <div className="lead"><SkeletonText widths={['92%', '57%']} /></div>
-      <div className="tabs sk-tabs">{Array.from({ length: 6 }, (_, i) => <S key={i} width={80} height={16} />)}</div>
+      <div className="labintro row space wrap">
+        <S width="min(290px, 70%)" height={30} />
+        <S width={38} height={36} />
+      </div>
+      <div className="lead">
+        <SkeletonText widths={['92%', '57%']} />
+      </div>
+      <div className="tabs sk-tabs">
+        {Array.from({ length: 6 }, (_, i) => (
+          <S key={i} width={80} height={16} />
+        ))}
+      </div>
       {lesson ? (
         <div className="stack">
           <div className="grid2 learn">
-            <Card><S width="45%" height={22} /><SkeletonText /><SkeletonText /><S width="55%" height={20} /><SkeletonText /><S width="65%" /></Card>
-            <Card><S width="55%" height={22} /><SkeletonText /><Controls count={2} /></Card>
+            <Card>
+              <S width="45%" height={22} />
+              <SkeletonText />
+              <SkeletonText />
+              <S width="55%" height={20} />
+              <SkeletonText />
+              <S width="65%" />
+            </Card>
+            <Card>
+              <S width="55%" height={22} />
+              <SkeletonText />
+              <Controls count={2} />
+            </Card>
           </div>
-          <Card><S width="42%" height={22} /><SkeletonCode lines={8} /></Card>
-          <Card><S width="54%" height={22} /><SkeletonText /></Card>
+          <Card>
+            <S width="42%" height={22} />
+            <SkeletonCode lines={8} />
+          </Card>
+          <Card>
+            <S width="54%" height={22} />
+            <SkeletonText />
+          </Card>
         </div>
       ) : (
         <>
-          <div className="split sk-split" style={{ '--size': '62%' } as CSSProperties}>
+          <div className="split sk-split" style={{ '--size': '65%' } as CSSProperties}>
             <div className="card player">
-              <div className="cardhead"><S width="44%" height={20} /><S width={80} height={32} /></div>
+              <div className="cardhead">
+                <S width="44%" height={20} />
+                <S width={80} height={32} />
+              </div>
               <Canvas family={family} />
-              <div className="controls stack"><S height={6} /><Controls count={4} /><SkeletonText widths={['80%', '54%']} /></div>
+              <div className="controls stack">
+                <S height={6} />
+                <Controls count={4} />
+                <SkeletonText widths={['80%', '54%']} />
+              </div>
             </div>
             <div className="sk-divider" />
             <div className="codecol stack">
-              <Card><S width="55%" height={20} /><SkeletonCode lines={8} /></Card>
-              <Card><S width="52%" height={20} /><div className="grid2">{[0,1,2,3].map(i => <S key={i} height={38} />)}</div></Card>
+              <Card>
+                <S width="55%" height={20} />
+                <SkeletonCode lines={8} />
+              </Card>
+              <Card>
+                <S width="52%" height={20} />
+                <div className="grid2">
+                  {[0, 1, 2, 3].map((i) => (
+                    <S key={i} height={38} />
+                  ))}
+                </div>
+              </Card>
             </div>
           </div>
-          <div className="grid2"><Card><S width="48%" height={20} /><SkeletonText /></Card><Card><S width="45%" height={20} /><SkeletonText /></Card></div>
+          <div className="grid2">
+            <Card>
+              <S width="48%" height={20} />
+              <SkeletonText />
+            </Card>
+            <Card>
+              <S width="45%" height={20} />
+              <SkeletonText />
+            </Card>
+          </div>
         </>
       )}
     </div>
@@ -323,13 +465,29 @@ function EditorSkeleton() {
       <Controls count={7} />
       <div className="coding-grid">
         <div className="card">
-          <div className="cardhead filebar"><S width="33%" /><S width="22%" /></div>
-          <div className="editorbox sk-editor-box"><SkeletonCode lines={14} /></div>
-          <div className="editor-foot row wrap space"><S width={150} /><S width="38%" /></div>
+          <div className="cardhead filebar">
+            <S width="33%" />
+            <S width="22%" />
+          </div>
+          <div className="editorbox sk-editor-box">
+            <SkeletonCode lines={14} />
+          </div>
+          <div className="editor-foot row wrap space">
+            <S width={150} />
+            <S width="38%" />
+          </div>
         </div>
         <div className="grid2 run-panels">
-          <Card><S width="58%" height={22} /><S height={82} /><SkeletonText /></Card>
-          <Card><S width="48%" height={22} /><S height={40} /><S height={68} /></Card>
+          <Card>
+            <S width="58%" height={22} />
+            <S height={82} />
+            <SkeletonText />
+          </Card>
+          <Card>
+            <S width="48%" height={22} />
+            <S height={40} />
+            <S height={68} />
+          </Card>
         </div>
       </div>
     </div>
@@ -343,12 +501,28 @@ function Detail() {
       <Controls count={3} />
       <div className="grid2">
         <div className="stack">
-          <Card><S width="53%" height={22} /><SkeletonText /><SkeletonText /><Controls count={1} /><SkeletonText /></Card>
-          <Card><S width="55%" height={22} /><SkeletonText /></Card>
+          <Card>
+            <S width="53%" height={22} />
+            <SkeletonText />
+            <SkeletonText />
+            <Controls count={1} />
+            <SkeletonText />
+          </Card>
+          <Card>
+            <S width="55%" height={22} />
+            <SkeletonText />
+          </Card>
         </div>
         <div className="stack">
-          <Card><S width="52%" height={22} /><Controls count={3} /><SkeletonText /></Card>
-          <Card><S width="60%" height={22} /><S height={130} /></Card>
+          <Card>
+            <S width="52%" height={22} />
+            <Controls count={3} />
+            <SkeletonText />
+          </Card>
+          <Card>
+            <S width="60%" height={22} />
+            <S height={130} />
+          </Card>
         </div>
       </div>
     </div>
@@ -359,10 +533,22 @@ function Personal({ route }: { route: string }) {
   return (
     <div className="stack page">
       <Heading />
-      {route === 'bookmarks' ? <Rows count={3} /> : (
+      {route === 'bookmarks' ? (
+        <Rows count={3} />
+      ) : (
         <div className="grid2">
-          <Card><S width="55%" height={22} /><SkeletonText /><Controls count={2} /><S height={route === 'interview preparation' ? 70 : 48} /></Card>
-          <Card><S width="60%" height={22} /><SkeletonText /><SkeletonText /><Controls count={1} /></Card>
+          <Card>
+            <S width="55%" height={22} />
+            <SkeletonText />
+            <Controls count={2} />
+            <S height={route === 'interview preparation' ? 70 : 48} />
+          </Card>
+          <Card>
+            <S width="60%" height={22} />
+            <SkeletonText />
+            <SkeletonText />
+            <Controls count={1} />
+          </Card>
         </div>
       )}
       {route === 'revision' || route === 'pattern library' ? <Rows count={4} visualizers /> : null}
@@ -375,13 +561,23 @@ export function RouteSkeleton({ path, search = '' }: { path: string; search?: st
   const family = canvasFamily(path.split('/')[2] || 'bubble', search)
   return (
     <SkeletonGroup label={route}>
-      {route === 'dashboard' ? <DashboardSkeleton /> :
-        route === 'problem library' ? <ProblemLibrary /> :
-        route === 'problem detail' ? <Detail /> :
-        route === 'visualizer directory' ? <Directory visualizers /> :
-        route === 'roadmap' || route === 'lesson directory' ? <Directory road={route === 'roadmap'} /> :
-        route === 'lesson' || route === 'visualization' ? <LessonOrStudio lesson={route === 'lesson'} family={family} /> :
-        route === 'coding playground' ? <EditorSkeleton /> : <Personal route={route} />}
+      {route === 'dashboard' ? (
+        <DashboardSkeleton />
+      ) : route === 'problem library' ? (
+        <ProblemLibrary />
+      ) : route === 'problem detail' ? (
+        <Detail />
+      ) : route === 'visualizer directory' ? (
+        <Directory visualizers />
+      ) : route === 'roadmap' || route === 'lesson directory' ? (
+        <Directory road={route === 'roadmap'} />
+      ) : route === 'lesson' || route === 'visualization' ? (
+        <LessonOrStudio lesson={route === 'lesson'} family={family} />
+      ) : route === 'coding playground' ? (
+        <EditorSkeleton />
+      ) : (
+        <Personal route={route} />
+      )}
     </SkeletonGroup>
   )
 }

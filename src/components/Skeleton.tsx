@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from 'react'
-import './skeleton.css'
 
 type SkeletonProps = {
   width?: CSSProperties['width']

@@ -19,7 +19,7 @@ jobs:
       - run: npm ci
       - name: Format candidate and emit exact formatted changes
         run: |
-          npx prettier --write src/components/Skeleton.tsx src/components/RouteSkeleton.tsx src/components/skeleton.css src/components/route-skeleton.css src/Shell.tsx src/features/Dashboard.tsx src/features/Lab.tsx src/workspace.css tests/skeleton.test.tsx tests/skeleton.spec.ts
+          npx prettier --write src/main.tsx src/components/Skeleton.tsx src/components/RouteSkeleton.tsx src/components/skeleton.css src/components/route-skeleton.css src/Shell.tsx src/features/Dashboard.tsx src/features/Lab.tsx src/workspace.css tests/skeleton.test.tsx tests/skeleton.spec.ts
           node --input-type=module <<'NODE'
           import { execFileSync } from 'node:child_process'
           import { readFileSync } from 'node:fs'

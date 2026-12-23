@@ -3,7 +3,9 @@ import AxeBuilder from '@axe-core/playwright'
 
 async function holdChunk(page: Page, chunk: string) {
   let release!: () => void
-  const hold = new Promise<void>((resolve) => { release = resolve })
+  const hold = new Promise<void>((resolve) => {
+    release = resolve
+  })
   const pattern = new RegExp('/assets/' + chunk + '-[^/]+\\.js$')
   await page.route(pattern, async (route) => {
     await hold
@@ -28,62 +30,90 @@ const cases = [
 ] as const
 
 for (const item of cases) {
-  test('cold ' + item.path + ' shows a real route skeleton and resolves without overflow', async ({ page }, info) => {
-    await page.goto('/settings')
-    await ready(page)
-    const release = await holdChunk(page, item.chunk)
-    // Navigate within the hydrated router; no full document reload.
-    await page.getByRole('button', { name: /^Search anything/ }).click()
-    const input = page.getByLabel('Search everything')
-    const search = item.path === '/learn/binary' ? 'Binary Search' :
-      item.path === '/lab/dijkstra' ? 'Dijkstra' :
-      item.path === '/lab/bstDel' ? 'BST Delete' :
-      item.path === '/lab/hanoi' ? 'Tower of Hanoi' :
-      item.path.startsWith('/playground') ? 'Playground' : item.title
-    await input.fill(search)
-    const link = page.locator('.pick a[href="' + (item.path.startsWith('/playground') ? '/playground' : item.path) + '"]')
-    try {
-      // Some catalog titles use a longer display name; direct href is the invariant.
-      if (!(await link.count())) await input.fill('')
-      await link.click()
-      const skeleton = page.locator('[data-skeleton="' + item.name + '"]')
-      await expect(skeleton).toBeVisible()
-      await expect(skeleton.getByRole('region')).toHaveAttribute('aria-busy', 'true')
-      await expect(skeleton.getByRole('status')).toHaveCount(1)
-      await expect(skeleton.locator('button, input, a, [tabindex]')).toHaveCount(0)
-      await expect(page.locator('header')).toBeVisible()
-      if ('family' in item) await expect(skeleton.locator('[data-family]')).toHaveAttribute('data-family', item.family)
-      for (const width of [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920, 2560]) {
-        await page.setViewportSize({ width, height: width <= 414 ? 844 : 980 })
-        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
-        if (width === 390 || width === 1440) await page.screenshot({ path: info.outputPath('loading-' + width + '.png') })
+  test(
+    'cold ' + item.path + ' shows a real route skeleton and resolves without overflow',
+    async ({ page }, info) => {
+      await page.goto('/settings')
+      await ready(page)
+      const release = await holdChunk(page, item.chunk)
+      // Navigate within the hydrated router; no full document reload.
+      await page.getByRole('button', { name: /^Search anything/ }).click()
+      const input = page.getByLabel('Search everything')
+      const search =
+        item.path === '/learn/binary'
+          ? 'Binary Search'
+          : item.path === '/lab/dijkstra'
+            ? 'Dijkstra'
+            : item.path === '/lab/bstDel'
+              ? 'BST Deletion'
+              : item.path === '/lab/hanoi'
+                ? 'Tower of Hanoi'
+                : item.path.startsWith('/playground')
+                  ? 'Playground'
+                  : item.title
+      await input.fill(search)
+      const link = page.locator(
+        '.pick a[href="' + (item.path.startsWith('/playground') ? '/playground' : item.path) + '"]',
+      )
+      try {
+        // Some catalog titles use a longer display name; direct href is the invariant.
+        if (!(await link.count())) await input.fill('')
+        await link.click()
+        const skeleton = page.locator('[data-skeleton="' + item.name + '"]')
+        await expect(skeleton).toBeVisible()
+        await expect(skeleton.getByRole('region')).toHaveAttribute('aria-busy', 'true')
+        await expect(skeleton.getByRole('status')).toHaveCount(1)
+        await expect(skeleton.locator('button, input, a, [tabindex]')).toHaveCount(0)
+        await expect(page.locator('header')).toBeVisible()
+        if ('family' in item)
+          await expect(skeleton.locator('[data-family]')).toHaveAttribute('data-family', item.family)
+        for (const width of [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920, 2560]) {
+          await page.setViewportSize({ width, height: width <= 414 ? 844 : 980 })
+          expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+            width,
+          )
+          if (width === 390 || width === 1440)
+            await page.screenshot({ path: info.outputPath('loading-' + width + '.png') })
+        }
+        await page.setViewportSize({ width: 844, height: 390 })
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(844)
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        expect(
+          await skeleton
+            .locator('.sk-shape')
+            .first()
+            .evaluate((el) => getComputedStyle(el, '::after').animationName),
+        ).toBe('none')
+        await page.getByLabel('Toggle theme').click()
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+        await page.screenshot({ path: info.outputPath('loading-light-reduced.png') })
+        if (item.name === 'dashboard') {
+          const report = await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+            .analyze()
+          expect(report.violations).toEqual([])
+        }
+      } finally {
+        release()
       }
-      await page.setViewportSize({ width: 844, height: 390 })
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(844)
-      await page.setViewportSize({ width: 390, height: 844 })
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      expect(await skeleton.locator('.sk-shape').first().evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('none')
-      await page.getByLabel('Toggle theme').click()
-      await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-      await page.screenshot({ path: info.outputPath('loading-light-reduced.png') })
-      if (item.name === 'dashboard') {
-        const report = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze()
-        expect(report.violations).toEqual([])
-      }
-    } finally {
-      release()
-    }
-    await expect(page.locator('[data-skeleton="' + item.name + '"]')).toHaveCount(0)
-    await ready(page)
-    await expect(page.locator('main h1')).toContainText(item.title)
-    if (item.name === 'coding playground') await expect(page.locator('.monaco-editor')).toBeVisible()
+      await expect(page.locator('[data-skeleton="' + item.name + '"]')).toHaveCount(0)
+      await ready(page)
+      await expect(page.locator('main h1')).toContainText(item.title)
+      if (item.name === 'coding playground') await expect(page.locator('.monaco-editor')).toBeVisible()
+      await page.screenshot({ path: info.outputPath('complete-light-reduced.png') })
+    await page.getByLabel('Toggle theme').click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
     await page.screenshot({ path: info.outputPath('complete-390.png') })
-    await page.setViewportSize({ width: 1440, height: 980 })
-    await page.screenshot({ path: info.outputPath('complete-1440.png') })
-  })
+      await page.setViewportSize({ width: 1440, height: 980 })
+      await page.screenshot({ path: info.outputPath('complete-1440.png') })
+    },
+  )
 }
 
-test('cached route navigation leaves no skeleton and failed lazy loading clears busy state', async ({ page }) => {
+test('cached route navigation leaves no skeleton and failed lazy loading clears busy state', async ({
+  page,
+}) => {
   await page.goto('/settings')
   await ready(page)
   const nav = page.getByRole('link', { name: 'Dashboard', exact: true })
@@ -101,7 +131,7 @@ test('cached route navigation leaves no skeleton and failed lazy loading clears 
   await nav.click()
   await expect(page.locator('main h1')).toHaveText('Dashboard')
   await expect(page.locator('main')).not.toHaveAttribute('data-skeleton-flash', 'true')
-  await page.route('**/assets/Problems-*.js', route => route.abort())
+  await page.route('**/assets/Problems-*.js', (route) => route.abort())
   await page.getByRole('link', { name: 'Problem Library', exact: true }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'Workspace unavailable' })).toBeVisible()
   await expect(page.locator('[data-skeleton], [aria-busy="true"]')).toHaveCount(0)

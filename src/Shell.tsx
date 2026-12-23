@@ -414,9 +414,7 @@ export function Shell({ ready = {} }: { ready?: Ready }) {
         <main id="content" tabIndex={-1}>
           {warning && <p role="alert">{warning}</p>}
           <Boundary key={location.pathname + (section === 'profiles' ? '' : activeId)}>
-            <Suspense
-              fallback={<RouteSkeleton path={path} search={location.search} />}
-            >
+            <Suspense fallback={<RouteSkeleton path={path} search={location.search} />}>
               <RouteReady />
               <Routes>
                 <Route path="dashboard" element={<Dashboard />} />
