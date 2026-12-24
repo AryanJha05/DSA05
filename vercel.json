@@ -29,5 +29,11 @@
       ]
     }
   ],
-  "trailingSlash": false
+  "trailingSlash": false,
+  "functions": {
+    "api/ai/chat.ts": {
+      "maxDuration": 45,
+      "supportsCancellation": true
+    }
+  }
 }

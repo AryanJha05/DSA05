@@ -41,7 +41,8 @@ export function saveHistory(profile: string, history: History, storage?: Pick<St
   try {
     const raw = JSON.stringify(history)
     if (raw.length > 1000000) return false
-    (storage ?? localStorage).setItem(historyKey(profile), raw)
+    const target = storage ?? localStorage
+    target.setItem(historyKey(profile), raw)
     return true
   } catch { return false }
 }
