@@ -55,7 +55,13 @@ export async function handleChat(
 ): Promise<Response> {
   if (request.method === 'GET') {
     let ready = configured(env)
-    if (ready) { try { knowledge() } catch { ready = false } }
+    if (ready) {
+      try {
+        knowledge()
+      } catch {
+        ready = false
+      }
+    }
     return json({ configured: ready })
   }
   if (request.method !== 'POST')
@@ -78,7 +84,11 @@ export async function handleChat(
   if (!data.success) return json({ error: 'Invalid or oversized request' }, 400)
   const input = data.data
   let index: ReturnType<typeof knowledge>
-  try { index = knowledge() } catch { return json({ error: 'Aryan knowledge base unavailable.' }, 503) }
+  try {
+    index = knowledge()
+  } catch {
+    return json({ error: 'Aryan knowledge base unavailable.' }, 503)
+  }
   const local = direct(index, input.message)
   const classification = scopeMessages(input)
   const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
@@ -87,67 +97,142 @@ export async function handleChat(
   const tokens = local ? 1 : bytes(classification) + 256 + 256
   const config = quotaConfig(env)!
   if (tokens > config.tpm)
-    return json({ error: 'This message is too large for the current AI budget. Try a shorter question or new chat.' }, 400)
+    return json(
+      {
+        error:
+          'This message is too large for the current AI budget. Try a shorter question or new chat.',
+      },
+      400,
+    )
   let quota: Awaited<ReturnType<typeof reserveQuota>>
-  try { quota = await reserveQuota(request, config, tokens, transport) }
-  catch { return json({ error: 'Quota protection unavailable. AI access is paused.' }, 503) }
-  if (request.signal.aborted) { await quota.release(); return json({ error: 'Request cancelled' }, 499) }
-  if (!quota.allowed) return json({ error: 'AI quota or concurrency limit reached. Try again later.' }, 429, {'Retry-After':'60'})
+  try {
+    quota = await reserveQuota(request, config, tokens, transport)
+  } catch {
+    return json({ error: 'Quota protection unavailable. AI access is paused.' }, 503)
+  }
+  if (request.signal.aborted) {
+    await quota.release()
+    return json({ error: 'Request cancelled' }, 499)
+  }
+  if (!quota.allowed)
+    return json({ error: 'AI quota or concurrency limit reached. Try again later.' }, 429, {
+      'Retry-After': '60',
+    })
   const timeout = AbortSignal.timeout(30000)
   const cancel = new AbortController()
   const signal = AbortSignal.any([request.signal, timeout, cancel.signal])
-  const streamHeaders = { ...headers, 'Content-Type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' }
+  const streamHeaders = {
+    ...headers,
+    'Content-Type': 'application/x-ndjson; charset=utf-8',
+    'X-Accel-Buffering': 'no',
+  }
   async function localAnswer(text: string, entries: Entry[] = []) {
     await quota.release()
-    const events: ChatEvent[] = [{ type:'delta', text }, {type:'sources', sources:references(index,entries)}, {type:'done'}]
-    return new Response(events.map(e=>JSON.stringify(e)).join('\n')+'\n', {headers:streamHeaders})
+    const events: ChatEvent[] = [
+      { type: 'delta', text },
+      { type: 'sources', sources: references(index, entries) },
+      { type: 'done' },
+    ]
+    return new Response(events.map((e) => JSON.stringify(e)).join('\n') + '\n', {
+      headers: streamHeaders,
+    })
   }
-  if (local) return localAnswer(local.entries.length || !local.text.startsWith('Matching') ? local.text : INSUFFICIENT, local.entries)
+  if (local)
+    return localAnswer(
+      local.entries.length || !local.text.startsWith('Matching') ? local.text : INSUFFICIENT,
+      local.entries,
+    )
   let decision: Awaited<ReturnType<typeof classify>>
-  try { decision = await classify(classification, env, signal, transport) }
-  catch (e) { await quota.release(); return json({ error: 'Aryan could not verify the question scope. Try again.' }, e instanceof Error && e.message === 'Scope rate limited' ? 429 : 503) }
+  try {
+    decision = await classify(classification, env, signal, transport)
+  } catch (e) {
+    await quota.release()
+    return json(
+      { error: 'Aryan could not verify the question scope. Try again.' },
+      e instanceof Error && e.message === 'Scope rate limited' ? 429 : 503,
+    )
+  }
   if (decision.intent === 'unsupported') return localAnswer(REFUSAL)
-  if (decision.intent === 'greeting') return localAnswer('I am Aryan, the DSA05 AI assistant created by Aryan Jha, not the human creator. How can I help with DSA?')
-  const kind = decision.intent === 'problem' ? 'problem' : decision.intent === 'visualization' ? 'visualization' : decision.intent === 'lesson' ? 'lesson' : decision.intent === 'recommendation' ? 'roadmap' : undefined
-  const count = Math.min(6, Number(/\b([1-6])\s+(?:\w+\s+){0,3}(?:problems|questions)\b/i.exec(decision.query)?.[1] || 5))
+  if (decision.intent === 'greeting')
+    return localAnswer(
+      'I am Aryan, the DSA05 AI assistant created by Aryan Jha, not the human creator. How can I help with DSA?',
+    )
+  const kind =
+    decision.intent === 'problem'
+      ? 'problem'
+      : decision.intent === 'visualization'
+        ? 'visualization'
+        : decision.intent === 'lesson'
+          ? 'lesson'
+          : decision.intent === 'recommendation'
+            ? 'roadmap'
+            : undefined
+  const count = Math.min(
+    6,
+    Number(/\b([1-6])\s+(?:\w+\s+){0,3}(?:problems|questions)\b/i.exec(decision.query)?.[1] || 5),
+  )
   const resolved = direct(index, 'open ' + decision.query)
   const matches = search(index, decision.query, kind, count)
-  const isSearch = ['problem','lesson','visualization','navigation'].includes(decision.intent)
+  const isSearch = ['problem', 'lesson', 'visualization', 'navigation'].includes(decision.intent)
   if (isSearch) {
-    const exact = resolved?.entries.filter(e=>!kind||e.kind===kind) || []
+    const exact = resolved?.entries.filter((e) => !kind || e.kind === kind) || []
     const found = exact.length ? exact : matches
     return localAnswer(found.length ? 'Here are the matching DSA05 resources:' : INSUFFICIENT, found)
   }
   if (!matches.length) return localAnswer(INSUFFICIENT)
-  const educational = matches.filter(e => e.kind !== 'visualization')
+  const educational = matches.filter((e) => e.kind !== 'visualization')
   if (!educational.length) return localAnswer(INSUFFICIENT)
-  const selected = educational.slice(0,2)
-  const context: { id:string; title:string; kind:string; content:string }[] = []
+  const selected = educational.slice(0, 2)
+  const context: { id: string; title: string; kind: string; content: string }[] = []
   const contextBudget = decision.intent === 'code' ? 1800 : 900
   for (const entry of selected) {
-    const content = entry.content + (decision.intent === 'code' && entry.java ? '\nJava example:\n'+entry.java : '')
+    const content =
+      entry.content + (decision.intent === 'code' && entry.java ? '\nJava example:\n' + entry.java : '')
     const remaining = contextBudget - 50 - bytes(context)
     if (remaining < 200) break
     // Bound UTF-8 bytes including JSON framing, not just character count.
     let excerpt = content.slice(0, Math.min(content.length, remaining - 100))
-    while (excerpt && bytes([...context,{id:entry.id,title:entry.title,kind:entry.kind,content:excerpt}]) > contextBudget) excerpt=excerpt.slice(0,-32)
-    if (excerpt) context.push({id:entry.id,title:entry.title,kind:entry.kind,content:excerpt})
+    while (
+      excerpt &&
+      bytes([...context, { id: entry.id, title: entry.title, kind: entry.kind, content: excerpt }]) >
+        contextBudget
+    )
+      excerpt = excerpt.slice(0, -32)
+    if (excerpt) context.push({ id: entry.id, title: entry.title, kind: entry.kind, content: excerpt })
   }
   if (!context.length) return localAnswer(INSUFFICIENT)
-  const grounded = selected.filter(e=>context.some(c=>c.id===e.id))
-  const sources = references(index, [...grounded, ...grounded.flatMap(e => (e.related || []).map(id => index.entries.find(x=>x.id===id)).filter((x): x is Entry=>!!x)), ...search(index,decision.query,'problem',2)])
+  const grounded = selected.filter((e) => context.some((c) => c.id === e.id))
+  const sources = references(index, [
+    ...grounded,
+    ...grounded.flatMap((e) =>
+      (e.related || [])
+        .map((id) => index.entries.find((x) => x.id === id))
+        .filter((x): x is Entry => !!x),
+    ),
+    ...search(index, decision.query, 'problem', 2),
+  ])
   const messages = [
-    {role:'system', content:SYSTEM_PROMPT},
-    {role:'user', content:JSON.stringify({approvedQuestion:decision.query,records:context})},
+    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'user', content: JSON.stringify({ approvedQuestion: decision.query, records: context }) },
   ]
   await quota.release()
   const generationTokens = bytes(messages) + 256 + MAX_OUTPUT_TOKENS
-  if (generationTokens > config.tpm) return json({error:'Question exceeds the safe AI context budget.'},400)
-  if (signal.aborted) return json({error:'Request cancelled'},499)
-  try { quota = await reserveQuota(request, config, generationTokens, transport, 1, false) }
-  catch { return json({error:'Quota protection unavailable. AI access is paused.'},503) }
-  if (!quota.allowed) return json({error:'AI quota or concurrency limit reached. Try again later.'},429,{'Retry-After':'60'})
-  if (signal.aborted) { await quota.release(); return json({error:'Request cancelled'},499) }
+  if (generationTokens > config.tpm)
+    return json({ error: 'Question exceeds the safe AI context budget.' }, 400)
+  if (signal.aborted) return json({ error: 'Request cancelled' }, 499)
+  try {
+    quota = await reserveQuota(request, config, generationTokens, transport, 1, false)
+  } catch {
+    return json({ error: 'Quota protection unavailable. AI access is paused.' }, 503)
+  }
+  if (!quota.allowed)
+    return json({ error: 'AI quota or concurrency limit reached. Try again later.' }, 429, {
+      'Retry-After': '60',
+    })
+  if (signal.aborted) {
+    await quota.release()
+    return json({ error: 'Request cancelled' }, 499)
+  }
   let upstream: Response
   try {
     upstream = await transport('https://api.groq.com/openai/v1/chat/completions', {

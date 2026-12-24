@@ -37,7 +37,12 @@ function mockTransport(
     calls.push({ url, body })
     if (url.includes('upstash.io'))
       return Response.json({ result: body.includes('"EVAL"') ? allowed : 1 })
-    if (JSON.parse(body).stream === false) return Response.json({choices:[{message:{content:JSON.stringify({intent:'educational',query:'Binary Search'})}}]})
+    if (JSON.parse(body).stream === false)
+      return Response.json({
+        choices: [
+          { message: { content: JSON.stringify({ intent: 'educational', query: 'Binary Search' }) } },
+        ],
+      })
     return new Response(sse, {
       status: providerStatus,
       headers: { 'Content-Type': 'text/event-stream' },

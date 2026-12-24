@@ -95,7 +95,11 @@ test('widget is lazy, responsive, theme-native and does not shift underlying mai
 })
 test('send and follow up naturally without consent or private page context', async ({ page }, info) => {
   const bodies = await setup(page, '/learn/binary')
-  await expect(page.getByText("Hi! I'm Aryan, your DSA05 AI assistant. Ask me about algorithms, coding problems, visualizations, or finding your way around DSA05.")).toBeVisible()
+  await expect(
+    page.getByText(
+      "Hi! I'm Aryan, your DSA05 AI assistant. Ask me about algorithms, coding problems, visualizations, or finding your way around DSA05.",
+    ),
+  ).toBeVisible()
   await expect(
     page.locator('.ai-panel input[type=checkbox], .ai-panel select, .ai-panel input[type=file]'),
   ).toHaveCount(0)
@@ -188,19 +192,36 @@ test('new chat leaves learner vault and legacy AI history untouched; profile swi
 test('verified source navigation keeps the SPA and conversation', async ({ page }) => {
   await setup(page, '/learn/binary')
   await page.unroute('**/api/ai/chat')
-  await page.route('**/api/ai/chat', r => r.fulfill({
-    contentType: 'application/x-ndjson',
-    body: [
-      { type:'delta', text:'Open the visualizer.' },
-      { type:'sources', sources:[{id:'visual:binary',title:'Binary Search · Visualization',detail:'Easy',route:'/lab/binary'}] },
-      { type:'done' },
-    ].map(x=>JSON.stringify(x)).join('\n')+'\n',
-  }))
-  await page.evaluate(()=>{ document.documentElement.dataset.aiNavigationMarker='same-document' })
+  await page.route('**/api/ai/chat', (r) =>
+    r.fulfill({
+      contentType: 'application/x-ndjson',
+      body:
+        [
+          { type: 'delta', text: 'Open the visualizer.' },
+          {
+            type: 'sources',
+            sources: [
+              {
+                id: 'visual:binary',
+                title: 'Binary Search · Visualization',
+                detail: 'Easy',
+                route: '/lab/binary',
+              },
+            ],
+          },
+          { type: 'done' },
+        ]
+          .map((x) => JSON.stringify(x))
+          .join('\n') + '\n',
+    }),
+  )
+  await page.evaluate(() => {
+    document.documentElement.dataset.aiNavigationMarker = 'same-document'
+  })
   await input(page).fill('Show me Binary Search visualization')
   await input(page).press('Enter')
-  await page.getByRole('link',{name:/Binary Search · Visualization/}).click()
+  await page.getByRole('link', { name: /Binary Search · Visualization/ }).click()
   await expect(page).toHaveURL(/\/lab\/binary$/)
-  await expect(page.locator('html')).toHaveAttribute('data-ai-navigation-marker','same-document')
+  await expect(page.locator('html')).toHaveAttribute('data-ai-navigation-marker', 'same-document')
   await expect(page.locator('.ai-user')).toContainText('Show me Binary Search visualization')
 })
