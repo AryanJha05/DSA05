@@ -53,7 +53,11 @@ export async function handleChat(
   env: NodeJS.ProcessEnv = process.env,
   transport: typeof fetch = fetch,
 ): Promise<Response> {
-  if (request.method === 'GET') return json({ configured: configured(env) })
+  if (request.method === 'GET') {
+    let ready = configured(env)
+    if (ready) { try { knowledge() } catch { ready = false } }
+    return json({ configured: ready })
+  }
   if (request.method !== 'POST')
     return json({ error: 'Method not allowed' }, 405, { Allow: 'GET, POST' })
   if (
@@ -115,10 +119,10 @@ export async function handleChat(
     return localAnswer(found.length ? 'Here are the matching DSA05 resources:' : INSUFFICIENT, found)
   }
   if (!matches.length) return localAnswer(INSUFFICIENT)
-  const educational = matches.filter(e => e.kind !== 'page' && e.kind !== 'visualization')
-  if (!educational.length && decision.intent !== 'interview') return localAnswer(INSUFFICIENT)
-  const selected = (educational.length ? educational : matches).slice(0,2)
-  const context: { title:string; kind:string; content:string }[] = []
+  const educational = matches.filter(e => e.kind !== 'visualization')
+  if (!educational.length) return localAnswer(INSUFFICIENT)
+  const selected = educational.slice(0,2)
+  const context: { id:string; title:string; kind:string; content:string }[] = []
   const contextBudget = decision.intent === 'code' ? 1800 : 900
   for (const entry of selected) {
     const content = entry.content + (decision.intent === 'code' && entry.java ? '\nJava example:\n'+entry.java : '')
@@ -126,11 +130,11 @@ export async function handleChat(
     if (remaining < 200) break
     // Bound UTF-8 bytes including JSON framing, not just character count.
     let excerpt = content.slice(0, Math.min(content.length, remaining - 100))
-    while (excerpt && bytes([...context,{title:entry.title,kind:entry.kind,content:excerpt}]) > contextBudget) excerpt=excerpt.slice(0,-32)
-    if (excerpt) context.push({title:entry.title,kind:entry.kind,content:excerpt})
+    while (excerpt && bytes([...context,{id:entry.id,title:entry.title,kind:entry.kind,content:excerpt}]) > contextBudget) excerpt=excerpt.slice(0,-32)
+    if (excerpt) context.push({id:entry.id,title:entry.title,kind:entry.kind,content:excerpt})
   }
   if (!context.length) return localAnswer(INSUFFICIENT)
-  const grounded = selected.filter(e=>context.some(c=>c.title===e.title && c.kind===e.kind))
+  const grounded = selected.filter(e=>context.some(c=>c.id===e.id))
   const sources = references(index, [...grounded, ...grounded.flatMap(e => (e.related || []).map(id => index.entries.find(x=>x.id===id)).filter((x): x is Entry=>!!x)), ...search(index,decision.query,'problem',2)])
   const messages = [
     {role:'system', content:SYSTEM_PROMPT},

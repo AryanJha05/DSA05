@@ -36,13 +36,21 @@ function near(a: string, b: string) {
   return edits+a.length-i+b.length-j<=1
 }
 export function search(index: Index, query: string, kind?: Entry['kind'], limit=5): Entry[] {
-  const q=normalize(query), words=[...new Set(tokens(query))]
+  const q=normalize(query), words=[...new Set(tokens(query).filter(w=>!/^\d+$/.test(w)))]
   const number=/\b(leetcode|codeforces|codechef|hackerrank|geeksforgeeks|cses|atcoder)\s*(?:question |problem )?(\d+[a-z]?)\b/.exec(q)
   if(number) return index.entries.filter(e=>e.kind==='problem' && normalize(e.platform||'')===number[1] && normalize(e.number||'')===number[2]).slice(0,limit)
   const level=/\b(easy|medium|hard|beginners?)\b/.exec(q)?.[1]
   const band=level?.startsWith('beginner')?'easy':level
   const platform=['leetcode','codeforces','codechef','hackerrank','geeksforgeeks','cses','atcoder'].find(p=>q.includes(p))
-  const records=index.entries.filter(e=>(!kind||e.kind===kind)&&(!band||e.kind!=='problem'||e.level?.toLowerCase()===band)&&(!platform||e.kind!=='problem'||normalize(e.platform||'')===platform))
+  const topicAliases: Record<string, number[]> = {
+    graph: [17], tree: [13, 14], 'dynamic programming': [19], array: [2], sorting: [5],
+    'binary search': [6], 'linked list': [10], stack: [11], queue: [12],
+    hashing: [4], string: [3], recursion: [8], backtracking: [9],
+  }
+  const requestedTopic = kind === 'problem' && /\b(problems|questions|practice|easy|medium|hard|beginner|beginners)\b/.test(q)
+    ? Object.entries(topicAliases).sort((a,b)=>b[0].length-a[0].length).find(([name])=>(' '+q+' ').includes(' '+name+' '))?.[1]
+    : undefined
+  const records=index.entries.filter(e=>(!kind||e.kind===kind)&&(!requestedTopic||e.topics?.some(t=>requestedTopic.includes(t)))&&(!band||e.kind!=='problem'||e.level?.toLowerCase()===band)&&(!platform||e.kind!=='problem'||normalize(e.platform||'')===platform))
   const rows=records.map(e=>({e,title:normalize(e.title),key:normalize(e.keywords),ts:tokens(e.title),ks:tokens(e.keywords)}))
   const dfs=new Map(words.map(w=>[w,rows.filter(r=>r.ks.includes(w)).length]))
   return rows.map(({e,title,key,ts,ks})=>{
@@ -58,7 +66,7 @@ export function search(index: Index, query: string, kind?: Entry['kind'], limit=
     if(key===q)score+=25
     if(e.kind==='lesson')score+=matched?3:0
     if(e.kind==='visualization' && !kind)score-=matched?2:0
-    if(!matched && score===0 && kind==='problem' && (band||platform) && words.every(w=>w===platform))score=1
+    if(!matched && score===0 && kind==='problem' && (band||platform||requestedTopic) && words.every(w=>w===platform||/^\d+$/.test(w)))score=1
     return {e,score,matched}
   }).filter(x=>x.score>0 && (words.length<3||x.matched>=Math.ceil(words.length/2)||x.score>=30))
     .sort((a,b)=>b.score-a.score||a.e.id.localeCompare(b.e.id)).slice(0,limit).map(x=>x.e)
@@ -103,6 +111,11 @@ export function direct(index:Index, message:string) {
   const vis=/^(.+) visualization$/.exec(target)
   const group = index.entries.find(e=>e.kind==='module' && normalize(e.title)===target)
   if(group) return {text:'Explore this DSA05 module:',entries:[group]}
+  const list = /^(?:(?:[1-6]|one|two|three|four|five|six) )?(?:(easy|medium|hard|beginner) )?(graph|tree|dynamic programming|binary search|array|sorting|linked list|stack|queue|hashing|recursion|backtracking)(?: questions| problems| practice problems| questions for beginners)?$/.exec(target)
+  if (list && (/questions|problems|practice/.test(q))) {
+    const hits = search(index,target + ' problems','problem',Number(/^[1-6]/.exec(target)?.[0] || 5))
+    return {text:'Matching DSA05 practice records:',entries:hits}
+  }
   if(vis){
     const hits=index.entries.filter(e=>e.kind==='visualization' && (normalize(e.title)===vis[1] || normalize(e.id.replace('visual:',''))===vis[1])).slice(0,3)
     if(hits.length)return {text:'Matching DSA05 visualizations:',entries:hits}
