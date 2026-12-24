@@ -95,7 +95,7 @@ test('widget is lazy, responsive, theme-native and does not shift underlying mai
 })
 test('send and follow up naturally without consent or private page context', async ({ page }, info) => {
   const bodies = await setup(page, '/learn/binary')
-  await expect(page.getByText('Hi! I'm Aryan, your DSA05 AI assistant. Ask me about algorithms, coding problems, visualizations, or finding your way around DSA05.')).toBeVisible()
+  await expect(page.getByText("Hi! I'm Aryan, your DSA05 AI assistant. Ask me about algorithms, coding problems, visualizations, or finding your way around DSA05.")).toBeVisible()
   await expect(
     page.locator('.ai-panel input[type=checkbox], .ai-panel select, .ai-panel input[type=file]'),
   ).toHaveCount(0)
