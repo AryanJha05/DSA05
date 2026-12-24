@@ -13,7 +13,7 @@ class TutorBoundary extends Component<{ children: ReactNode; close: () => void }
   render() {
     return this.state.failed ? (
       <div className="ai-load" role="alert">
-        <p>AI Tutor could not load. Reload to retry; your workspace is unaffected.</p>
+        <p>AI could not load. Reload to retry; your workspace is unaffected.</p>
         <button onClick={this.props.close}>Close</button>
       </div>
     ) : (
@@ -55,24 +55,25 @@ export function AiLauncher() {
         }}
       >
         {open ? <X /> : <Sparkles />}
-        <span>Ask DSA05 AI</span>
       </button>
       {loaded && (
-        <div hidden={!open} className="ai-host">
+        <div className="ai-host">
           <TutorBoundary key={profile} close={close}>
             <Suspense
               fallback={
-                <div className="ai-load">
-                  <div className="row space">
-                    <strong>DSA05 AI Tutor</strong>
-                    <button aria-label="Close AI Tutor" onClick={close}>
-                      <X />
-                    </button>
+                open ? (
+                  <div className="ai-load">
+                    <div className="row space">
+                      <strong>DSA05 AI</strong>
+                      <button aria-label="Close AI" onClick={close}>
+                        <X />
+                      </button>
+                    </div>
+                    <SkeletonGroup label="AI">
+                      <SkeletonText widths={['90%', '70%', '80%']} />
+                    </SkeletonGroup>
                   </div>
-                  <SkeletonGroup label="AI Tutor">
-                    <SkeletonText widths={['90%', '70%', '80%']} />
-                  </SkeletonGroup>
-                </div>
+                ) : null
               }
             >
               <Tutor profile={profile} open={open} close={close} />

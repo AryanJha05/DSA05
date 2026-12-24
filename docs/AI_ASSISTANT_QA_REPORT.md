@@ -39,3 +39,8 @@ Final exact-head full regression, actual authorized Groq credentials/model bench
 ## Full-regression release correction
 
 Quality run [51473886905](https://github.com/AryanJha05/DSA05/actions/runs/51473886905) completed 124/126 browser tests; both failures were WCAG label-content-name mismatch on the launcher (visible label AI Tutor, accessible name Ask DSA05 AI). Corrected visible label to match accessible name without weakening either accessibility test. Re-run exact-head Quality. No Groq or Redis environment variables are configured in the Vercel project; live inference remains fail-closed until actual provider and quota account verification.
+
+
+## Simple chat hotfix (supersedes previous optional-context UI)
+
+Based on production merge 3e4961268cae626f7cef1d3e16e2769f80383027. Root cause of configured:false: AI_ENABLED=false, missing GROQ_MODEL and redundant quota verification flags. This change removes mode/context/attachment/history controls, uses one session chat with bounded follow-ups, retains safe Markdown, cancellation and persistent quota enforcement, and defines conservative defaults. No previously stored AI or learner data is transmitted or deleted by the hotfix. Existing history is not exposed in the new UI. Focused typecheck, lint and 14/14 AI unit tests passed on the isolated Hobby sandbox before commit. Exact-head CI and genuine deployed-provider verification are required before enabling production.

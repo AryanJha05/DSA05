@@ -1,18 +1,13 @@
 import { z } from 'zod'
 
-export const modes = ['Tutor', 'Hint', 'Debug', 'Dry run', 'Complexity', 'Interview'] as const
-export type Mode = (typeof modes)[number]
 export const MAX_MESSAGE = 3000
-export const MAX_CONTEXT = 8000
-export const MAX_ATTACHMENT = 5000
+export const MAX_HISTORY = 2000
 export const MAX_RESPONSE = 16000
 export const MAX_REQUEST_BYTES = 24576
 export const MAX_OUTPUT_TOKENS = 768
 export const chatRequest = z
   .strictObject({
-    mode: z.enum(modes),
     message: z.string().trim().min(1).max(MAX_MESSAGE),
-    context: z.string().max(MAX_CONTEXT).optional(),
     history: z
       .array(
         z.strictObject({
@@ -23,7 +18,7 @@ export const chatRequest = z
       .max(6)
       .optional(),
   })
-  .refine((v) => (v.history || []).reduce((n, m) => n + m.content.length, 0) <= 6000)
+  .refine((v) => (v.history || []).reduce((n, m) => n + m.content.length, 0) <= MAX_HISTORY)
 export type ChatRequest = z.infer<typeof chatRequest>
 export type ChatEvent =
   | { type: 'delta'; text: string }

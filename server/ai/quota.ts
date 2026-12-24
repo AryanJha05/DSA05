@@ -32,13 +32,7 @@ redis.call('EXPIRE',KEYS[6],90)
 return 1
 `
 export function quotaConfig(env: NodeJS.ProcessEnv): QuotaConfig | undefined {
-  if (
-    env.AI_QUOTA_VERIFIED !== 'true' ||
-    !env.UPSTASH_REDIS_REST_URL ||
-    !env.UPSTASH_REDIS_REST_TOKEN ||
-    (env.AI_IP_SALT || '').length < 32
-  )
-    return
+  if (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN) return
   let url: URL
   try {
     url = new URL(env.UPSTASH_REDIS_REST_URL)
@@ -56,22 +50,18 @@ export function quotaConfig(env: NodeJS.ProcessEnv): QuotaConfig | undefined {
     url.hash
   )
     return
-  const limits = [
-    env.AI_MAX_RPM,
-    env.AI_MAX_RPD,
-    env.AI_MAX_TPM,
-    env.AI_MAX_TPD,
-    env.AI_MAX_CONCURRENT,
-  ].map(Number)
-  if (!limits.every((x) => Number.isSafeInteger(x) && x > 0)) return
+  // Defaults are deliberately below the published GPT-OSS 20B free-plan limits.
+  // Overrides may only lower these application budgets, never increase them.
+  const defaults = [4, 40, 7000, 80000, 2]
+  const values = [env.AI_MAX_RPM, env.AI_MAX_RPD, env.AI_MAX_TPM, env.AI_MAX_TPD, env.AI_MAX_CONCURRENT]
+  const limits = values.map((value, i) => (value === undefined ? defaults[i] : Number(value)))
+  if (!limits.every((x, i) => Number.isSafeInteger(x) && x > 0 && x <= defaults[i])) return
   const [rpm, rpd, tpm, tpd, concurrent] = limits
-  // Independent application safety ceilings, NOT Groq plan limits.
-  if (rpm > 15 || rpd > 300 || tpm > 30000 || tpd > 1000000 || concurrent > 3 || rpm > rpd || tpm > tpd)
-    return
+  if (rpm > rpd || tpm > tpd) return
   return {
     redisUrl: url.origin,
     redisToken: env.UPSTASH_REDIS_REST_TOKEN,
-    salt: env.AI_IP_SALT!,
+    salt: createHmac('sha256', env.UPSTASH_REDIS_REST_TOKEN).update('dsa05-ai-ip-v1').digest('hex'),
     rpm,
     rpd,
     tpm,
