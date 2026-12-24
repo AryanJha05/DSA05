@@ -37,8 +37,11 @@ function near(a: string, b: string) {
 }
 export function search(index: Index, query: string, kind?: Entry['kind'], limit=5): Entry[] {
   const q=normalize(query), words=[...new Set(tokens(query).filter(w=>!/^\d+$/.test(w)))]
-  const number=/\b(leetcode|codeforces|codechef|hackerrank|geeksforgeeks|cses|atcoder)\s*(?:question |problem )?(\d+[a-z]?)\b/.exec(q)
-  if(number) return index.entries.filter(e=>e.kind==='problem' && normalize(e.platform||'')===number[1] && normalize(e.number||'')===number[2]).slice(0,limit)
+  const number=/\b(leetcode|codeforces|codechef|hackerrank|geeksforgeeks|cses|atcoder)\s+(?:question |problem )?(.+)$/.exec(q)
+  if (number) {
+    const exact = index.entries.filter(e=>e.kind==='problem' && normalize(e.platform||'')===number[1] && normalize(e.number||'')===number[2])
+    if (exact.length || /^(?:\d+[a-z]?|[a-z]+\d+[a-z]?(?: [a-z0-9]+)?)$/.test(number[2])) return exact.slice(0,limit)
+  }
   const level=/\b(easy|medium|hard|beginners?)\b/.exec(q)?.[1]
   const band=level?.startsWith('beginner')?'easy':level
   const platform=['leetcode','codeforces','codechef','hackerrank','geeksforgeeks','cses','atcoder'].find(p=>q.includes(p))
@@ -102,15 +105,18 @@ export function direct(index:Index, message:string) {
   const page=Object.hasOwn(pages,target)?pages[target]:undefined
   if(page)return {text:'Open this DSA05 resource:',entries:index.entries.filter(e=>e.id==='page:'+page)}
   const exact=index.entries.filter(e=>normalize(e.title)===target && (e.kind==='lesson'||e.kind==='problem'||e.kind==='visualization'))
-  const id=/^(leetcode|codeforces|codechef|hackerrank|geeksforgeeks|cses|atcoder) (?:question |problem )?\d+[a-z]?$/.test(target)
-  if(id)return {text:'Matching DSA05 practice records:',entries:search(index,target,'problem',5)}
+  const provider = /^(leetcode|codeforces|codechef|hackerrank|geeksforgeeks|cses|atcoder) (?:question |problem )?(.+)$/.exec(target)
+  if(provider){
+    const hits=index.entries.filter(e=>e.kind==='problem'&&normalize(e.platform||'')===provider[1]&&normalize(e.number||'')===provider[2])
+    if(hits.length || /^(?:\d+[a-z]?|[a-z]+\d+[a-z]?(?: [a-z0-9]+)?)$/.test(provider[2]))return {text:'Matching DSA05 practice records:',entries:hits.slice(0,5)}
+  }
   if(exact.length){
     const chosen=nav[0].startsWith('find')?exact.filter(e=>e.kind==='problem'):exact.filter(e=>e.kind==='lesson'||e.kind==='visualization')
     return {text:'Matching DSA05 resources:',entries:(chosen.length?chosen:exact).slice(0,6)}
   }
   const vis=/^(.+) visualization$/.exec(target)
   const group = index.entries.find(e=>e.kind==='module' && normalize(e.title)===target)
-  if(group) return {text:'Explore this DSA05 module:',entries:[group]}
+  if(group && !q.startsWith('where can i practice ')) return {text:'Explore this DSA05 module:',entries:[group]}
   const list = /^(?:(?:[1-6]|one|two|three|four|five|six) )?(?:(easy|medium|hard|beginner) )?(graph|tree|dynamic programming|binary search|array|sorting|linked list|stack|queue|hashing|recursion|backtracking)(?: questions| problems| practice problems| questions for beginners)?$/.exec(target)
   if (list && (/questions|problems|practice/.test(q))) {
     const hits = search(index,target + ' problems','problem',Number(/^[1-6]/.exec(target)?.[0] || 5))

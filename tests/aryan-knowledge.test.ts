@@ -16,6 +16,8 @@ describe('Aryan authoritative retrieval', () => {
   })
   it('resolves exact IDs and titles, including navigation and typo-tolerant search', () => {
     expect(direct(index,'Find LeetCode question 88')?.entries[0].id).toBe('problem:LeetCode-88')
+    expect(direct(index,'Open CodeChef FLOW004')?.entries[0].id).toBe('problem:CodeChef-FLOW004')
+    expect(direct(index,'Open AtCoder abc200_a')?.entries[0].id).toBe('problem:AtCoder-abc200_a')
     expect(direct(index,'Find Two Sum')?.entries.some(e=>e.id==='problem:LeetCode-1')).toBe(true)
     expect(direct(index,'Take me to the playground')?.entries[0].route).toBe('/playground')
     expect(direct(index,'Open Tower of Hanoi')?.entries.some(e=>e.route==='/lab/hanoi')).toBe(true)
