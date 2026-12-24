@@ -133,7 +133,9 @@ test('rate limits retain draft and cancellation stops generation', async ({ page
   await page.unroute('**/api/ai/chat')
   let release!: () => void
   const hold = new Promise<void>((r) => (release = r))
+  let sends = 0
   await page.route('**/api/ai/chat', async (r) => {
+    sends++
     await hold
     await r.fulfill({ body: response, contentType: 'application/x-ndjson' }).catch(() => {})
   })
@@ -143,6 +145,7 @@ test('rate limits retain draft and cancellation stops generation', async ({ page
     await page.getByRole('button', { name: 'Stop generation' }).click()
     await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible()
     await expect(input(page)).toHaveValue('help me')
+    expect(sends).toBe(1)
   } finally {
     release()
   }

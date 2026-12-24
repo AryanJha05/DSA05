@@ -352,21 +352,27 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
             />
             {pending ? (
               <button
+                key="stop"
                 type="button"
                 className="ai-icon"
                 aria-label="Stop generation"
                 title="Stop generation"
-                onClick={stop}
+                onClick={(e) => {
+                  e.preventDefault()
+                  stop()
+                }}
               >
                 <Square />
               </button>
             ) : (
               <button
-                type="submit"
+                key="send"
+                type="button"
                 className="ai-icon"
                 aria-label="Send message"
                 title="Send message"
                 disabled={!draft.trim() || !online}
+                onClick={() => void send()}
               >
                 <Send />
               </button>
