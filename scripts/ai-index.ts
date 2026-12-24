@@ -10,18 +10,30 @@ import { paths } from '../src/data/paths'
 import { exercises, exerciseUrl } from '../src/data/exercises'
 import { exerciseCode } from '../src/data/exerciseCode'
 import { basicRoutes, metadata } from '../src/seo'
-import type { Entry, Index } from '../server/ai/knowledge-types'
+import type { Entry, Index, Section } from '../server/ai/knowledge-types'
 
 export function buildIndex(): Index {
   const entries: Entry[] = []
   for (const d of catalog) {
+    const program = programs[d.id]
+    const info = teaching[d.module - 1]
+    const sections: Section[] = ([
+      ['concept', d.concept],
+      ['steps', d.lines.join('\n')],
+      ['complexity', 'Time: ' + d.time + '; Space: ' + d.space + ' (catalog implementation).'],
+      ['mistake', d.tip],
+      ['example', program ? 'Example input: ' + program.input + '\nExpected output: ' + program.expected : ''],
+      ['approach', info.question + '\n' + info.answer + '\n' + info.extra],
+      ['code', program?.code[0] || ''],
+    ] as [Section['type'], string][]).filter(([, content]) => !!content).map(([type,content])=>({id:'lesson:'+d.id+':'+type,parent:'lesson:'+d.id,type,content}))
     const common = {
       title: d.title,
       module: d.module,
       level: d.level,
       keywords: d.title + ' ' + unit(d.module).title + ' ' + d.id,
       content: [d.concept, 'Time: ' + d.time, 'Space: ' + d.space, d.tip, d.lines.join('; ')].join('\n'),
-      java: programs[d.id]?.code[0],
+      java: program?.code[0],
+      sections,
     }
     entries.push({
       ...common,
@@ -36,6 +48,7 @@ export function buildIndex(): Index {
       kind: 'visualization',
       route: '/lab/' + d.id,
       related: ['lesson:' + d.id],
+      sections: undefined,
     })
   }
   for (const d of exercises) {
@@ -80,6 +93,7 @@ export function buildIndex(): Index {
       route: '/learn?q=' + encodeURIComponent(m.title),
       keywords: [m.title, ...m.topics].join(' '),
       content: [n.intro, n.question, n.answer, n.extra, 'Syllabus: ' + m.topics.join(', ')].join('\n'),
+      sections: ([['concept',n.intro],['approach',n.question+'\n'+n.answer+'\n'+n.extra]] as [Section['type'],string][]).map(([type,content])=>({id:'module:'+m.id+':'+type,parent:'module:'+m.id,type,content})),
     })
   }
   for (const p of patterns)

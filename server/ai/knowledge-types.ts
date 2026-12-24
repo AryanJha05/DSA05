@@ -1,3 +1,4 @@
+export type Section = { id: string; parent: string; type: 'concept' | 'steps' | 'complexity' | 'mistake' | 'example' | 'approach' | 'code'; content: string }
 export type Entry = {
   id: string
   title: string
@@ -13,5 +14,6 @@ export type Entry = {
   tags?: string[]
   related?: string[]
   java?: string
+  sections?: Section[]
 }
 export type Index = { version: 1; entries: Entry[] }

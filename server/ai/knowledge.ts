@@ -39,7 +39,7 @@ function tokens(s: string) {
     .split(' ')
     .filter((x) => x.length > 1 && !stop.has(x))
 }
-function near(a: string, b: string) {
+export function near(a: string, b: string) {
   if (a === b) return true
   if (a.length === b.length && a.length >= 5) {
     const diffs = [...a].map((c, i) => (c === b[i] ? -1 : i)).filter((i) => i >= 0)
