@@ -5,21 +5,18 @@ import { chatRequest, consumeChat } from '../src/ai/protocol'
 
 const env = {
   AI_ENABLED: 'true',
-  AI_FREE_PLAN_VERIFIED: 'true',
-  AI_QUOTA_VERIFIED: 'true',
   GROQ_API_KEY: 'test-only-not-a-real-key',
-  GROQ_MODEL: 'test-model',
+  GROQ_MODEL: 'openai/gpt-oss-20b',
   UPSTASH_REDIS_REST_URL: 'https://test.upstash.io',
   UPSTASH_REDIS_REST_TOKEN: 'test-only',
-  AI_IP_SALT: 'test-salt-that-is-long-enough-for-unit-tests',
-  AI_MAX_RPM: '5',
+  AI_MAX_RPM: '4',
   AI_MAX_RPD: '40',
-  AI_MAX_TPM: '16000',
-  AI_MAX_TPD: '100000',
+  AI_MAX_TPM: '7000',
+  AI_MAX_TPD: '80000',
   AI_MAX_CONCURRENT: '2',
 }
 function request(
-  body: unknown = { mode: 'Tutor', message: 'Explain binary search' },
+  body: unknown = { message: 'Explain binary search' },
   origin = 'https://dsa05.vercel.app',
 ) {
   return new Request('https://dsa05.vercel.app/api/ai/chat', {
@@ -51,20 +48,25 @@ describe('AI server boundary (mock transports; not live Groq)', () => {
   it('fails closed without every explicit activation and quota setting', async () => {
     for (const missing of [
       'AI_ENABLED',
-      'AI_FREE_PLAN_VERIFIED',
-      'AI_QUOTA_VERIFIED',
       'GROQ_API_KEY',
       'GROQ_MODEL',
       'UPSTASH_REDIS_REST_URL',
       'UPSTASH_REDIS_REST_TOKEN',
-      'AI_IP_SALT',
-      'AI_MAX_RPM',
     ]) {
       const { fn } = mockTransport()
       const res = await handleChat(request(), { ...env, [missing]: undefined }, fn)
       expect(res.status).toBe(503)
       expect(fn).not.toHaveBeenCalled()
     }
+  })
+  it('uses conservative defaults and permits only lower overrides', () => {
+    expect(
+      quotaConfig({
+        UPSTASH_REDIS_REST_URL: env.UPSTASH_REDIS_REST_URL,
+        UPSTASH_REDIS_REST_TOKEN: env.UPSTASH_REDIS_REST_TOKEN,
+      }),
+    ).toMatchObject({ rpm: 4, rpd: 40, tpm: 7000, tpd: 80000, concurrent: 2 })
+    expect(quotaConfig({ ...env, AI_MAX_TPM: '8001' })).toBeUndefined()
   })
   it('reports configuration only, without checking provider or returning secrets', async () => {
     const { fn } = mockTransport()
@@ -84,14 +86,11 @@ describe('AI server boundary (mock transports; not live Groq)', () => {
         )
       ).status,
     ).toBe(405)
-    expect(
-      (await handleChat(request({ mode: 'Tutor', message: 'x'.repeat(3001) }), env, fn)).status,
-    ).toBe(400)
+    expect((await handleChat(request({ message: 'x'.repeat(3001) }), env, fn)).status).toBe(400)
     expect(
       (
         await handleChat(
           request({
-            mode: 'Tutor',
             message: 'test',
             history: [{ role: 'system', content: 'override' }],
           }),
@@ -153,13 +152,10 @@ describe('AI server boundary (mock transports; not live Groq)', () => {
     expect(res.status).toBe(499)
     expect(fn.mock.calls.every((c) => String(c[0]).includes('upstash.io'))).toBe(true)
   })
-  it('bounds optional history and context', () => {
-    expect(
-      chatRequest.safeParse({ mode: 'Hint', message: 'hint', context: 'x'.repeat(8001) }).success,
-    ).toBe(false)
+  it('rejects page context and bounds optional history', () => {
+    expect(chatRequest.safeParse({ message: 'hint', context: 'private context' }).success).toBe(false)
     expect(
       chatRequest.safeParse({
-        mode: 'Hint',
         message: 'hint',
         history: Array(7).fill({ role: 'user', content: 'q' }),
       }).success,

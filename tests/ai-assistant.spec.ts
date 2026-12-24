@@ -23,12 +23,10 @@ async function setup(page: Page, path = '/settings') {
   await page.goto(path)
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
   await page.getByRole('button', { name: 'Ask DSA05 AI' }).click()
-  await expect(page.getByRole('dialog', { name: 'DSA05 AI Tutor' })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'DSA05 AI' })).toBeVisible()
   return bodies
 }
-const input = (page: Page) => page.getByRole('textbox', { name: 'Ask anything about DSA' })
-const consent = (page: Page) =>
-  page.getByLabel('Send my message and approved context to Groq for processing')
+const input = (page: Page) => page.getByRole('textbox', { name: 'Type your question' })
 test('widget is lazy, responsive, theme-native and does not shift underlying main', async ({
   page,
 }, info) => {
@@ -38,8 +36,22 @@ test('widget is lazy, responsive, theme-native and does not shift underlying mai
   const before = await page.locator('main').boundingBox()
   await expect(page.locator('.ai-panel')).toHaveCount(0)
   await page.getByRole('button', { name: 'Ask DSA05 AI' }).click()
-  const panel = page.getByRole('dialog', { name: 'DSA05 AI Tutor' })
+  const panel = page.getByRole('dialog', { name: 'DSA05 AI' })
   await expect(panel).toBeVisible()
+  await expect(panel).toHaveCSS('width', '380px')
+  await expect(panel).toHaveCSS('height', '500px')
+  await expect(panel.locator('.ai-feed')).toHaveCSS('opacity', '1')
+  await expect(panel.locator('.ai-feed')).toHaveCSS('pointer-events', 'auto')
+  await expect(panel.locator('.ai-feed')).toHaveCSS('overflow-y', 'auto')
+  await expect(panel.locator('.ai-composer')).toHaveCSS('display', 'grid')
+  await expect(panel.locator('.ai-input-row')).toHaveCSS('display', 'flex')
+  await expect
+    .poll(async () => {
+      const outer = await panel.boundingBox()
+      const composer = await panel.locator('.ai-composer').boundingBox()
+      return !!outer && !!composer && Math.abs(outer.y + outer.height - composer.y - composer.height) < 3
+    })
+    .toBe(true)
   expect(await page.locator('main').boundingBox()).toEqual(before)
   await page.setViewportSize({ width: 1440, height: 980 })
   await expect.poll(() => panel.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1)
@@ -77,75 +89,69 @@ test('widget is lazy, responsive, theme-native and does not shift underlying mai
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze()
   expect(axe.violations).toEqual([])
-  await page.getByRole('button', { name: 'Close AI Tutor' }).click()
+  await page.getByRole('button', { name: 'Close AI' }).click()
   await expect(panel).toBeHidden()
   await expect(page.getByRole('button', { name: 'Ask DSA05 AI' })).toBeFocused()
 })
-test('mocked response, consent, markdown, local draft and history restoration', async ({
-  page,
-}, info) => {
+test('send and follow up naturally without consent or private page context', async ({ page }, info) => {
   const bodies = await setup(page, '/learn/binary')
-  await expect(page.locator('.ai-context-label')).toContainText('Binary Search')
-  await input(page).fill('Explain midpoint')
+  await expect(page.getByText('Hi! How can I help you today?')).toBeVisible()
+  await expect(
+    page.locator('.ai-panel input[type=checkbox], .ai-panel select, .ai-panel input[type=file]'),
+  ).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Send message' })).toBeDisabled()
-  await consent(page).check()
+  await input(page).fill('Explain midpoint')
   await page.getByRole('button', { name: 'Send message' }).click()
-  await expect(page.locator('.ai-assistant')).toContainText('halves the sorted search range')
+  await expect(page.locator('.ai-assistant').last()).toContainText('halves the sorted search range')
   await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible()
-  expect(bodies).toEqual([{ mode: 'Tutor', message: 'Explain midpoint' }])
+  expect(bodies[0]).toEqual({ message: 'Explain midpoint' })
   await expect(page.locator('.ai-assistant img')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Copy code' })).toBeVisible()
+  await expect(page.locator('.ai-feed')).toHaveCSS('opacity', '1')
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.getByRole('button', { name: 'Copy code' }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('int mid')
+  await input(page).fill('Why?')
+  await input(page).press('Enter')
+  await expect(page.locator('.ai-user')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible()
+  expect(bodies[1]).toMatchObject({
+    message: 'Why?',
+    history: [
+      { role: 'user', content: 'Explain midpoint' },
+      { role: 'assistant', content: expect.stringContaining('Binary Search') },
+    ],
+  })
   await page.screenshot({ path: info.outputPath('mock-response.png') })
   await input(page).fill('unsent draft')
-  await page.getByRole('button', { name: 'Minimize AI Tutor' }).click()
+  await page.getByRole('button', { name: 'Close AI' }).click()
+  await expect(page.getByRole('dialog', { name: 'DSA05 AI' })).toBeHidden()
   await page.getByRole('button', { name: 'Ask DSA05 AI' }).click()
   await expect(input(page)).toHaveValue('unsent draft')
-  await page.reload()
-  await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
-  await page.getByRole('button', { name: 'Ask DSA05 AI' }).click()
-  await expect(input(page)).toHaveValue('unsent draft')
-  await expect(page.locator('.ai-assistant')).toContainText('Binary Search')
   await page.getByRole('button', { name: 'New chat' }).click()
-  await page.getByRole('button', { name: 'Conversation history' }).click()
-  await page.getByRole('textbox', { name: 'Search conversations' }).fill('Explain midpoint')
-  await page.getByRole('button', { name: /^Explain midpoint/ }).click()
-  await expect(input(page)).toHaveValue('unsent draft')
+  await expect(input(page)).toHaveValue('')
+  await expect(page.locator('.ai-user')).toHaveCount(0)
+  await input(page).fill('New question')
+  await input(page).press('Enter')
+  await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible()
+  expect(bodies[2]).toEqual({ message: 'New question' })
 })
-test('code snapshot is only transmitted after explicit attachment and consent', async ({ page }) => {
-  const bodies = await setup(page, '/playground/bubble')
-  await expect(page.locator('.monaco-editor')).toBeVisible()
-  await page.getByRole('button', { name: 'Share current code' }).click()
-  await expect(page.locator('.ai-chip')).toContainText('Java')
-  await expect(page.locator('.ai-inspect pre')).toBeVisible()
-  await input(page).fill('Review this code')
-  await consent(page).check()
-  await page.getByRole('button', { name: 'Send message' }).click()
-  await expect(page.locator('.ai-assistant')).toContainText('Binary Search')
-  expect(bodies).toHaveLength(1)
-  expect(JSON.stringify(bodies[0])).toContain('Bubble Sort')
-  expect(JSON.stringify(bodies[0])).not.toContain('drafts')
-})
-test('rate limits retain draft, text attachment rejects images, and cancellation stops generation', async ({
-  page,
-}) => {
+test('rate limits retain draft and cancellation stops generation', async ({ page }) => {
   await setup(page)
   await page.unroute('**/api/ai/chat')
   await page.route('**/api/ai/chat', (r) =>
     r.fulfill({ status: 429, json: { error: 'AI quota reached' } }),
   )
   await input(page).fill('help me')
-  await consent(page).check()
   await page.getByRole('button', { name: 'Send message' }).click()
   await expect(page.getByRole('alert')).toContainText('quota reached')
   await expect(input(page)).toHaveValue('help me')
-  await page
-    .locator('.ai-panel input[type=file]')
-    .setInputFiles({ name: 'image.png', mimeType: 'image/png', buffer: Buffer.from([1, 2, 3]) })
-  await expect(page.getByRole('alert')).toContainText('Only supported')
   await page.unroute('**/api/ai/chat')
   let release!: () => void
   const hold = new Promise<void>((r) => (release = r))
+  let sends = 0
   await page.route('**/api/ai/chat', async (r) => {
+    sends++
     await hold
     await r.fulfill({ body: response, contentType: 'application/x-ndjson' }).catch(() => {})
   })
@@ -155,26 +161,26 @@ test('rate limits retain draft, text attachment rejects images, and cancellation
     await page.getByRole('button', { name: 'Stop generation' }).click()
     await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible()
     await expect(input(page)).toHaveValue('help me')
+    expect(sends).toBe(1)
   } finally {
     release()
   }
 })
-test('profile isolation and clearing history do not delete learner progress', async ({ page }) => {
+test('new chat leaves learner vault and legacy AI history untouched; profile switch isolates session', async ({
+  page,
+}) => {
   await setup(page, '/profiles')
+  await page.evaluate(() => localStorage.setItem('dsa05.ai.v1.guest', 'legacy history'))
   await input(page).fill('guest private question')
-  await page.getByRole('button', { name: 'Close AI Tutor' }).click()
+  const before = await page.evaluate(() => localStorage.getItem('yuktie.profiles.v2'))
+  await page.getByRole('button', { name: 'New chat' }).click()
+  expect(await page.evaluate(() => localStorage.getItem('yuktie.profiles.v2'))).toBe(before)
+  expect(await page.evaluate(() => localStorage.getItem('dsa05.ai.v1.guest'))).toBe('legacy history')
+  await input(page).fill('guest question')
+  await page.getByRole('button', { name: 'Close AI' }).click()
+  await expect(page.getByRole('dialog', { name: 'DSA05 AI' })).toBeHidden()
   await page.getByPlaceholder('Enter a new name').fill('QA Learner')
   await page.getByRole('button', { name: 'Create profile' }).click()
   await page.getByRole('button', { name: 'Ask DSA05 AI' }).click()
   await expect(input(page)).toHaveValue('')
-  await input(page).fill('separate question')
-  const before = await page.evaluate(() => localStorage.getItem('yuktie.profiles.v2'))
-  await page.getByRole('button', { name: 'Conversation history' }).click()
-  page.once('dialog', (d) => d.accept())
-  await page.getByRole('button', { name: 'Clear AI history' }).click()
-  expect(await page.evaluate(() => localStorage.getItem('yuktie.profiles.v2'))).toBe(before)
-  await page.getByRole('button', { name: 'Close AI Tutor' }).click()
-  await page.getByRole('button', { name: 'Guest · default' }).click()
-  await page.getByRole('button', { name: 'Ask DSA05 AI' }).click()
-  await expect(input(page)).toHaveValue('guest private question')
 })

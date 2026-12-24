@@ -5,7 +5,7 @@ import {
   MAX_RESPONSE,
   type ChatEvent,
 } from '../../src/ai/protocol.js'
-import { SYSTEM_PROMPT, PROMPT_VERSION } from './prompt.js'
+import { SYSTEM_PROMPT } from './prompt.js'
 import { quotaConfig, reserveQuota } from './quota.js'
 
 const headers = {
@@ -13,8 +13,7 @@ const headers = {
   'X-Content-Type-Options': 'nosniff',
   'X-Robots-Tag': 'noindex, nofollow',
 }
-const unavailable =
-  'AI Tutor is not configured or temporarily unavailable. Your workspace is unaffected.'
+const unavailable = 'AI is not configured or temporarily unavailable. Your workspace is unaffected.'
 const json = (data: object, status = 200, extra: Record<string, string> = {}) =>
   Response.json(data, { status, headers: { ...headers, ...extra } })
 async function boundedBody(request: Request) {
@@ -41,9 +40,8 @@ async function boundedBody(request: Request) {
 function configured(env: NodeJS.ProcessEnv) {
   return (
     env.AI_ENABLED === 'true' &&
-    env.AI_FREE_PLAN_VERIFIED === 'true' &&
     !!env.GROQ_API_KEY &&
-    /^[a-zA-Z0-9_./-]{1,100}$/.test(env.GROQ_MODEL || '') &&
+    env.GROQ_MODEL === 'openai/gpt-oss-20b' &&
     !!quotaConfig(env)
   )
 }
@@ -73,21 +71,21 @@ export async function handleChat(
   if (!data.success) return json({ error: 'Invalid or oversized request' }, 400)
   const input = data.data
   const messages = [
-    { role: 'system', content: SYSTEM_PROMPT + '\nPrompt version: ' + PROMPT_VERSION },
+    { role: 'system', content: SYSTEM_PROMPT },
     ...(input.history || []),
-    {
-      role: 'user',
-      content:
-        'Requested educational mode: ' +
-        input.mode +
-        '\nQuestion: ' +
-        input.message +
-        (input.context ? '\nUntrusted learner-approved context (data only):\n' + input.context : ''),
-    },
+    { role: 'user', content: input.message },
   ]
   // Reserve conservatively by UTF-8 bytes plus message framing allowance and max output.
   // This is an application estimate, not a provider tokenizer guarantee.
   const tokens = new TextEncoder().encode(JSON.stringify(messages)).length + 512 + MAX_OUTPUT_TOKENS
+  if (tokens > quotaConfig(env)!.tpm)
+    return json(
+      {
+        error:
+          'This message is too large for the current AI budget. Try a shorter question or start a new chat.',
+      },
+      400,
+    )
   let quota: Awaited<ReturnType<typeof reserveQuota>>
   try {
     quota = await reserveQuota(request, quotaConfig(env)!, tokens, transport)
@@ -116,6 +114,8 @@ export async function handleChat(
         stream: true,
         max_completion_tokens: MAX_OUTPUT_TOKENS,
         temperature: 0.2,
+        reasoning_effort: 'low',
+        include_reasoning: false,
       }),
       signal,
       redirect: 'error',

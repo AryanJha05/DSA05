@@ -1,4 +1,3 @@
-import { registerAIContext } from '../ai/bridge'
 import { parseResult, type Result } from '../runner/schema'
 import TracePanel from './TracePanel'
 import 'monaco-editor/esm/vs/basic-languages/typescript/typescript.contribution'
@@ -44,15 +43,6 @@ export default function Editor() {
     ])
     editor.current.revealLineInCenterIfOutsideViewport(line)
   }, [])
-  useEffect(
-    () =>
-      registerAIContext('code', () =>
-        editor.current
-          ? { kind: 'code', title: d.title + ' · ' + language, text: editor.current.getValue() }
-          : undefined,
-      ),
-    [d.title, language],
-  )
   const [height, Height] = useState(48)
   useEffect(() => {
     function leave(event: KeyboardEvent) {

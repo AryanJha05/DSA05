@@ -4,7 +4,9 @@
   right: max(20px, env(safe-area-inset-right));
   bottom: max(20px, env(safe-area-inset-bottom));
   height: 54px;
-  padding: 0 16px;
+  width: 54px;
+  padding: 0;
+  justify-content: center;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -33,7 +35,7 @@
   z-index: 71;
   right: max(20px, env(safe-area-inset-right));
   bottom: 86px;
-  width: min(400px, calc(100vw - 32px));
+  width: min(380px, calc(100vw - 32px));
   padding: 20px;
   background: var(--surface);
   border: 1px solid var(--line);

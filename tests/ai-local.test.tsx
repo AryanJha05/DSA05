@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import Markdown from '../src/ai/Markdown'
 import { emptyHistory, historyKey, loadHistory, saveHistory, titleFrom } from '../src/ai/history'
-import { registerAIContext, readAIContext } from '../src/ai/bridge'
 
 afterEach(() => {
   cleanup()
@@ -37,18 +36,6 @@ describe('AI local data and safe rendering', () => {
     localStorage.setItem(historyKey('guest'), '{bad json')
     expect(loadHistory('guest').chats).toHaveLength(1)
     expect(titleFrom('   hello    DSA   ')).toBe('hello DSA')
-  })
-  it('does not collect bridge data until explicitly read', () => {
-    let calls = 0
-    const unregister = registerAIContext('code', () => {
-      calls++
-      return { title: 'Java', kind: 'code', text: 'class Main {}' }
-    })
-    expect(calls).toBe(0)
-    expect(readAIContext('code')?.text).toBe('class Main {}')
-    expect(calls).toBe(1)
-    unregister()
-    expect(readAIContext('code')).toBeUndefined()
   })
   it('renders code and tables without executing raw HTML or loading remote images', () => {
     const text =
