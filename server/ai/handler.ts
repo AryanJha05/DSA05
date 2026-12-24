@@ -17,7 +17,8 @@ import {
   search,
 } from './knowledge.js'
 import type { Entry } from './knowledge-types.js'
-import { quotaConfig, reserveQuota } from './quota.js'
+import { localDecision, partialEvidence } from './local.js'
+import { quotaConfig, reserveQuota, protectLocal } from './quota.js'
 
 const headers = {
   'Cache-Control': 'no-store, private',
@@ -50,7 +51,6 @@ async function boundedBody(request: Request) {
 }
 function configured(env: NodeJS.ProcessEnv) {
   return (
-    env.AI_ENABLED === 'true' &&
     !!env.GROQ_API_KEY &&
     env.GROQ_MODEL === 'openai/gpt-oss-20b' &&
     !!quotaConfig(env)
@@ -62,7 +62,7 @@ export async function handleChat(
   transport: typeof fetch = fetch,
 ): Promise<Response> {
   if (request.method === 'GET') {
-    let ready = configured(env)
+    let ready = env.AI_ENABLED === 'true'
     if (ready) {
       try {
         knowledge()
@@ -81,7 +81,7 @@ export async function handleChat(
     return json({ error: 'Request origin not allowed' }, 403)
   if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('content-type') || ''))
     return json({ error: 'Expected JSON' }, 415)
-  if (!configured(env)) return json({ error: unavailable }, 503)
+  if (env.AI_ENABLED !== 'true') return json({ error: unavailable }, 503)
   let parsed: unknown
   try {
     parsed = await boundedBody(request)
@@ -97,7 +97,8 @@ export async function handleChat(
   } catch {
     return json({ error: 'Aryan knowledge base unavailable.' }, 503)
   }
-  const local = direct(index, input.message)
+  const local = localDecision(index, input)
+  const diag = (event: string, category?: string) => console.info(JSON.stringify({ component: 'aryan', event, ...(category ? { category } : {}) }))
   const streamHeaders = {
     ...headers,
     'Content-Type': 'application/x-ndjson; charset=utf-8',
@@ -114,40 +115,35 @@ export async function handleChat(
     })
   }
   if (request.signal.aborted) return json({ error: 'Request cancelled' }, 499)
-  // Deterministic public catalog answers do not call a model or consume its quota.
-  if (local)
-    return answer(
-      local.entries.length || !local.text.startsWith('Matching') ? local.text : INSUFFICIENT,
-      references(index, local.entries),
-    )
+  const protection = await protectLocal(request, env, transport)
+  if (request.signal.aborted) return json({ error: 'Request cancelled' }, 499)
+  if (!protection.allowed) {
+    diag('local_limit')
+    return json({error:'Too many requests. Please try again later.'},429)
+  }
+  diag('retrieval',local.confidence)
+  if (local.text) {
+    diag('local_answer',local.confidence)
+    return answer(local.text, references(index,local.entries))
+  }
+  const safeFallback = (entries: Entry[] = local.entries) => {
+    diag('local_fallback',entries.length?'partial':'none')
+    return answer(entries.length ? partialEvidence(entries) : REFUSAL, references(index,entries))
+  }
+  if (!protection.redis || !configured(env)) return safeFallback()
   const classification = scopeMessages(input)
   const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
-  // First reserve the actual classifier input plus completion budget. The second
-  // provider call is independently reserved before generation, under the same limits.
   const tokens = bytes(classification) + 256 + 256
   const config = quotaConfig(env)!
-  if (tokens > config.tpm)
-    return json(
-      {
-        error:
-          'This message is too large for the current AI budget. Try a shorter question or new chat.',
-      },
-      400,
-    )
+  if (tokens > config.tpm) return safeFallback()
   let quota: Awaited<ReturnType<typeof reserveQuota>>
-  try {
-    quota = await reserveQuota(request, config, tokens, transport)
-  } catch {
-    return json({ error: 'Quota protection unavailable. AI access is paused.' }, 503)
-  }
-  if (request.signal.aborted) {
-    await quota.release()
-    return json({ error: 'Request cancelled' }, 499)
-  }
-  if (!quota.allowed)
-    return json({ error: 'AI quota or concurrency limit reached. Try again later.' }, 429, {
-      'Retry-After': '60',
-    })
+  try { quota = await reserveQuota(request, config, tokens, transport) }
+  catch { diag('redis_unavailable'); return safeFallback() }
+  if (request.signal.aborted) { await quota.release(); return json({error:'Request cancelled'},499) }
+  // A denied Groq reservation does not spend its allowance. Eligible private
+  // alternate provider can reserve independently, subject to shared ceilings.
+  if (!quota.allowed) diag('application_quota',quota.reason)
+  if (!quota.allowed && !geminiAvailable(env)) return safeFallback()
   const timeout = AbortSignal.timeout(30000)
   const cancel = new AbortController()
   const signal = AbortSignal.any([request.signal, timeout, cancel.signal])
@@ -172,7 +168,7 @@ export async function handleChat(
   ) {
     if (!geminiAvailable(env) || signal.aborted) throw Error('AI fallback unavailable')
     await quota.release()
-    quota = await reserveQuota(request, config, budget, transport, 1, false)
+    quota = await reserveQuota(request, config, budget, transport, 1, false, 'gemini')
     if (!quota.allowed || signal.aborted) {
       await quota.release()
       throw Error('AI fallback unavailable')
@@ -182,6 +178,8 @@ export async function handleChat(
 
   let decision: Awaited<ReturnType<typeof classify>>
   try {
+    diag('classification_required')
+    if (!quota.allowed) throw Error('Scope rate limited')
     decision = await classify(classification, env, signal, transport)
   } catch (e) {
     try {
@@ -198,13 +196,13 @@ export async function handleChat(
         throw Error('Invalid scope verdict')
     } catch {
       await quota.release()
-      return json(
-        { error: 'Aryan could not verify the question scope. Try again.' },
-        e instanceof Error && e.message === 'Scope rate limited' ? 429 : 503,
-      )
+      diag(e instanceof Error && e.message === 'Scope rate limited' ? 'provider_or_application_limit' : signal.aborted ? 'provider_timeout' : 'classification_unavailable')
+      return safeFallback()
     }
   }
   if (decision.intent === 'unsupported') return localAnswer(REFUSAL)
+  const approvedLocal = localDecision(index,{message:decision.query})
+  if (approvedLocal.text && approvedLocal.confidence !== 'unsupported') return localAnswer(approvedLocal.text,approvedLocal.entries)
   if (decision.intent === 'greeting')
     return localAnswer(
       'I am Aryan, the DSA05 AI assistant created by Aryan Jha, not the human creator. How can I help with DSA?',
@@ -237,8 +235,7 @@ export async function handleChat(
   const context: { id: string; title: string; kind: string; content: string }[] = []
   const contextBudget = decision.intent === 'code' ? 1800 : 900
   for (const entry of selected) {
-    const content =
-      entry.content + (decision.intent === 'code' && entry.java ? '\nJava example:\n' + entry.java : '')
+    const content = entry.sections?.filter(s => decision.intent === 'code' ? ['concept','code'].includes(s.type) : decision.intent === 'complexity' ? ['concept','complexity'].includes(s.type) : ['concept','steps','mistake'].includes(s.type)).map(s=>s.content).join('\n') || entry.content
     const remaining = contextBudget - 50 - bytes(context)
     if (remaining < 200) break
     // Bound UTF-8 bytes including JSON framing, not just character count.
@@ -269,23 +266,31 @@ export async function handleChat(
   await quota.release()
   const generationTokens = bytes(messages) + 256 + MAX_OUTPUT_TOKENS
   if (generationTokens > config.tpm)
-    return json({ error: 'Question exceeds the safe AI context budget.' }, 400)
+    return safeFallback(grounded)
   if (signal.aborted) return json({ error: 'Request cancelled' }, 499)
   try {
     quota = await reserveQuota(request, config, generationTokens, transport, 1, false)
   } catch {
-    return json({ error: 'Quota protection unavailable. AI access is paused.' }, 503)
+    diag('redis_unavailable')
+    return safeFallback(grounded)
   }
-  if (!quota.allowed)
-    return json({ error: 'AI quota or concurrency limit reached. Try again later.' }, 429, {
-      'Retry-After': '60',
-    })
+  if (!quota.allowed) {
+    diag('application_quota',quota.reason)
+    if (geminiAvailable(env)) {
+      try {
+        const result = await fallback(messages,MAX_OUTPUT_TOKENS,generationTokens)
+        return completedAnswer(result.text,sources,result.truncated)
+      } catch { await quota.release() }
+    }
+    return safeFallback(grounded)
+  }
   if (signal.aborted) {
     await quota.release()
     return json({ error: 'Request cancelled' }, 499)
   }
   let upstream: Response
   try {
+    diag('generation_required')
     upstream = await transport('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + env.GROQ_API_KEY, 'Content-Type': 'application/json' },
@@ -304,7 +309,8 @@ export async function handleChat(
     })
   } catch {
     await quota.release()
-    return json({ error: 'AI connection failed or timed out. Try again.' }, 503)
+    diag(signal.aborted ? 'provider_timeout' : 'provider_unavailable')
+    return safeFallback(grounded)
   }
   if (!upstream.ok || !upstream.body) {
     await upstream.body?.cancel().catch(() => {})
@@ -317,14 +323,13 @@ export async function handleChat(
       }
     }
     await quota.release()
-    if (upstream.status === 429)
-      return json({ error: 'AI rate limit reached. Try again later.' }, 429, { 'Retry-After': '60' })
-    return json({ error: unavailable }, 503)
+    diag(upstream.status === 429 ? 'provider_quota' : 'provider_unavailable')
+    return safeFallback(grounded)
   }
   if (!upstream.headers.get('content-type')?.includes('text/event-stream')) {
     await upstream.body.cancel().catch(() => {})
     await quota.release()
-    return json({ error: unavailable }, 503)
+    return safeFallback(grounded)
   }
   const reader = upstream.body.getReader(),
     decoder = new TextDecoder(),
@@ -345,9 +350,11 @@ export async function handleChat(
         }
         const data = JSON.parse(payload) as {
           error?: unknown
+          usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
           choices?: { delta?: { content?: unknown }; finish_reason?: string }[]
         }
         if (data.error) throw Error('Provider stream failed')
+        if (Number.isSafeInteger(data.usage?.total_tokens)) console.info(JSON.stringify({component:'aryan',event:'usage',total:data.usage?.total_tokens,reserved:generationTokens}))
         const choice = data.choices?.[0]
         if (choice?.finish_reason === 'length') truncated = true
         // Do not forward reasoning, tool calls, system prompt, or provider metadata.
@@ -384,7 +391,12 @@ export async function handleChat(
       } catch {
         if (!signal.aborted || timeout.aborted) {
           try {
-            emit({
+            if (!length) {
+              diag('local_fallback','stream_failure')
+              emit({type:'delta',text:partialEvidence(grounded)})
+              emit({type:'sources',sources})
+              emit({type:'done'})
+            } else emit({
               type: 'error',
               message: 'AI response interrupted or timed out. Retry your question.',
             })

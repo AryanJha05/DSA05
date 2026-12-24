@@ -11,7 +11,8 @@ export type QuotaConfig = {
   tpd: number
   concurrent: number
 }
-export type QuotaResult = { allowed: boolean; release: () => Promise<void> }
+export type QuotaResult = { allowed: boolean; reason?: string; release: () => Promise<void> }
+export type Provider = 'groq' | 'gemini'
 // Shared keys across all preview/production instances using this database.
 // A fixed lease expires even if the function is killed. Reservations are never refunded.
 export const reserveScript = `
@@ -22,7 +23,17 @@ local requests = tonumber(ARGV[9] or '1')
 local client = tonumber(ARGV[10] or '1')
 redis.call('ZREMRANGEBYSCORE', KEYS[6], '-inf', now)
 local counts = { tonumber(redis.call('GET',KEYS[1]) or '0'), tonumber(redis.call('GET',KEYS[2]) or '0'), tonumber(redis.call('GET',KEYS[3]) or '0'), tonumber(redis.call('GET',KEYS[4]) or '0'), tonumber(redis.call('GET',KEYS[5]) or '0') }
-if counts[1]+requests > tonumber(ARGV[4]) or counts[2]+requests > tonumber(ARGV[5]) or counts[3]+reserve > tonumber(ARGV[6]) or counts[4]+reserve > tonumber(ARGV[7]) or counts[5]+client > 3 or redis.call('ZCARD',KEYS[6]) >= tonumber(ARGV[8]) then return 0 end
+if counts[1]+requests > tonumber(ARGV[4]) then return 2 end
+if counts[2]+requests > tonumber(ARGV[5]) then return 3 end
+if counts[3]+reserve > tonumber(ARGV[6]) then return 4 end
+if counts[4]+reserve > tonumber(ARGV[7]) then return 5 end
+if counts[5]+client > 3 then return 6 end
+if redis.call('ZCARD',KEYS[6]) >= tonumber(ARGV[8]) then return 7 end
+-- Provider-specific keys share a single application ceiling and lease set.
+if #KEYS >= 10 then
+  local extra = { tonumber(redis.call('GET',KEYS[7]) or '0'), tonumber(redis.call('GET',KEYS[8]) or '0'), tonumber(redis.call('GET',KEYS[9]) or '0'), tonumber(redis.call('GET',KEYS[10]) or '0') }
+  if counts[1]+extra[1]+requests > 5 or counts[2]+extra[2]+requests > 45 or counts[3]+extra[3]+reserve > 10000 or counts[4]+extra[4]+reserve > 95000 then return 8 end
+end
 for i=1,5 do
   local increment=1
   if i==1 or i==2 then increment=requests end
@@ -98,6 +109,7 @@ export async function reserveQuota(
   transport: typeof fetch = fetch,
   requests = 1,
   chargeClient = true,
+  provider: Provider = 'groq',
 ): Promise<QuotaResult> {
   if (!Number.isInteger(requests) || requests < 1 || requests > 2) throw Error('Invalid request budget')
   const raw = request.headers.get('x-forwarded-for')?.trim() || ''
@@ -109,13 +121,19 @@ export async function reserveQuota(
     day = Math.floor(now / 86400000),
     lease = randomUUID()
   const prefix = 'dsa05:{ai-v1}:'
+  const p = provider === 'groq' ? prefix : prefix + 'gemini:'
+  const other = provider === 'groq' ? prefix + 'gemini:' : prefix
   const keys = [
-    prefix + 'rpm:' + minute,
-    prefix + 'rpd:' + day,
-    prefix + 'tpm:' + minute,
-    prefix + 'tpd:' + day,
+    p + 'rpm:' + minute,
+    p + 'rpd:' + day,
+    p + 'tpm:' + minute,
+    p + 'tpd:' + day,
     prefix + 'ip:' + ip + ':' + minute,
     prefix + 'active',
+    other + 'rpm:' + minute,
+    other + 'rpd:' + day,
+    other + 'tpm:' + minute,
+    other + 'tpd:' + day,
   ]
   const allowed = await redis(
     config,
@@ -127,21 +145,63 @@ export async function reserveQuota(
       now,
       lease,
       tokens,
-      config.rpm,
-      config.rpd,
-      config.tpm,
-      config.tpd,
+      provider === 'groq' ? config.rpm : 1,
+      provider === 'groq' ? config.rpd : 5,
+      provider === 'groq' ? config.tpm : 3000,
+      provider === 'groq' ? config.tpd : 15000,
       config.concurrent,
       requests,
       chargeClient ? 1 : 0,
     ],
     transport,
   )
-  if (allowed !== 0 && allowed !== 1) throw Error('Invalid quota result')
+  if (!Number.isInteger(allowed) || allowed < 0 || allowed > 8) throw Error('Invalid quota result')
+  const reasons = ['budget', '', 'rpm', 'rpd', 'tpm', 'tpd', 'client', 'concurrency', 'application']
   return {
     allowed: allowed === 1,
+    reason: allowed === 1 ? undefined : reasons[allowed],
     release: async () => {
       if (allowed === 1) await redis(config, ['ZREM', keys[5], lease], transport).catch(() => {})
     },
   }
+}
+
+const localScript = `
+local client=tonumber(redis.call('GET',KEYS[1]) or '0')
+local global=tonumber(redis.call('GET',KEYS[2]) or '0')
+local daily=tonumber(redis.call('GET',KEYS[3]) or '0')
+if client>=20 or global>=120 or daily>=3000 then return 0 end
+for i=1,3 do
+  redis.call('INCR',KEYS[i])
+  redis.call('EXPIRE',KEYS[i],i==3 and 172800 or 120)
+end
+return 1
+`
+// Only public, deterministic answers may degrade to a bounded per-instance guard.
+// Inference always requires a successful atomic Redis reservation.
+let windowMinute = -1, count = 0
+const clients = new Map<string,number>()
+function emergencyLocal(ip:string) {
+  const minute=Math.floor(Date.now()/60000)
+  if(minute!==windowMinute){windowMinute=minute;count=0;clients.clear()}
+  const n=clients.get(ip)||0
+  if(count>=120||n>=20||(!clients.has(ip)&&clients.size>=120))return false
+  count++;clients.set(ip,n+1);return true
+}
+export async function protectLocal(request:Request,env:NodeJS.ProcessEnv,transport:typeof fetch) {
+  const ip=request.headers.get('x-forwarded-for')?.trim()||''
+  if(!isIP(ip))return {allowed:false,redis:false}
+  // Invalid inference settings must not prevent independent local protection.
+  const config=quotaConfig({...env,AI_MAX_RPM:undefined,AI_MAX_RPD:undefined,AI_MAX_TPM:undefined,AI_MAX_TPD:undefined,AI_MAX_CONCURRENT:undefined})
+  if(config){
+    const minute=Math.floor(Date.now()/60000),day=Math.floor(Date.now()/86400000)
+    const hash=createHmac('sha256',config.salt).update(ip).digest('hex')
+    const p='dsa05:{ai-local-v1}:'
+    try{
+      const result=await redis(config,['EVAL',localScript,3,p+'ip:'+hash+':'+minute,p+'minute:'+minute,p+'day:'+day],transport)
+      if(result!==0&&result!==1)throw Error('Invalid local quota')
+      return {allowed:result===1,redis:true}
+    }catch{/* Local-only degraded mode; no provider requests. */}
+  }
+  return {allowed:emergencyLocal(ip),redis:false}
 }
