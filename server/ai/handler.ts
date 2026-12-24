@@ -6,7 +6,8 @@ import {
   type ChatEvent,
 } from '../../src/ai/protocol.js'
 import { SYSTEM_PROMPT, REFUSAL, INSUFFICIENT } from './prompt.js'
-import { classify, scopeMessages } from './scope.js'
+import { classify, scopeMessages, verdict } from './scope.js'
+import { geminiAvailable, geminiText } from './gemini.js'
 import {
   direct,
   educationalSearch,
@@ -133,17 +134,34 @@ export async function handleChat(
     'Content-Type': 'application/x-ndjson; charset=utf-8',
     'X-Accel-Buffering': 'no',
   }
-  async function localAnswer(text: string, entries: Entry[] = []) {
+  async function completedAnswer(text: string, sources: ReturnType<typeof references>, truncated = false) {
     await quota.release()
     const events: ChatEvent[] = [
-      { type: 'delta', text },
-      { type: 'sources', sources: references(index, entries) },
-      { type: 'done' },
+      { type: 'delta', text: text.slice(0, MAX_RESPONSE) },
+      { type: 'sources', sources },
+      { type: 'done', truncated: truncated || text.length > MAX_RESPONSE },
     ]
     return new Response(events.map((e) => JSON.stringify(e)).join('\n') + '\n', {
       headers: streamHeaders,
     })
   }
+  function localAnswer(text: string, entries: Entry[] = []) {
+    return completedAnswer(text, references(index, entries))
+  }
+
+  // Each attempted provider request consumes its own reservation; failed calls are
+  // never refunded. The shared application limits still apply to both providers.
+  async function fallback(messages: { role: string; content: string }[], maxTokens: number, budget: number) {
+    if (!geminiAvailable(env) || signal.aborted) throw Error('AI fallback unavailable')
+    await quota.release()
+    quota = await reserveQuota(request, config, budget, transport, 1, false)
+    if (!quota.allowed || signal.aborted) {
+      await quota.release()
+      throw Error('AI fallback unavailable')
+    }
+    return geminiText(messages, maxTokens, env, signal, transport)
+  }
+
   if (local)
     return localAnswer(
       local.entries.length || !local.text.startsWith('Matching') ? local.text : INSUFFICIENT,
@@ -153,11 +171,22 @@ export async function handleChat(
   try {
     decision = await classify(classification, env, signal, transport)
   } catch (e) {
-    await quota.release()
-    return json(
-      { error: 'Aryan could not verify the question scope. Try again.' },
-      e instanceof Error && e.message === 'Scope rate limited' ? 429 : 503,
-    )
+    try {
+      // Never use another provider to reinterpret a successful refusal or invalid verdict.
+      if (!(e instanceof Error) || !['Scope rate limited', 'Scope check unavailable'].includes(e.message))
+        throw Error('Scope fallback unavailable')
+      const alternate = await fallback(classification, 256, tokens)
+      if (alternate.truncated) throw Error('Incomplete scope verdict')
+      decision = verdict.parse(JSON.parse(alternate.text))
+      if (decision.intent !== 'unsupported' && !decision.query.trim())
+        throw Error('Invalid scope verdict')
+    } catch {
+      await quota.release()
+      return json(
+        { error: 'Aryan could not verify the question scope. Try again.' },
+        e instanceof Error && e.message === 'Scope rate limited' ? 429 : 503,
+      )
+    }
   }
   if (decision.intent === 'unsupported') return localAnswer(REFUSAL)
   if (decision.intent === 'greeting')
@@ -263,9 +292,17 @@ export async function handleChat(
   }
   if (!upstream.ok || !upstream.body) {
     await upstream.body?.cancel().catch(() => {})
+    if ([429, 500, 502, 503, 504].includes(upstream.status) && geminiAvailable(env) && !signal.aborted) {
+      try {
+        const result = await fallback(messages, MAX_OUTPUT_TOKENS, generationTokens)
+        return completedAnswer(result.text, sources, result.truncated)
+      } catch {
+        // Never expose raw upstream details or start another retry.
+      }
+    }
     await quota.release()
     if (upstream.status === 429)
-      return json({ error: 'Groq rate limit reached. Try again later.' }, 429, { 'Retry-After': '60' })
+      return json({ error: 'AI rate limit reached. Try again later.' }, 429, { 'Retry-After': '60' })
     return json({ error: unavailable }, 503)
   }
   if (!upstream.headers.get('content-type')?.includes('text/event-stream')) {

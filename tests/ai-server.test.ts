@@ -171,3 +171,65 @@ describe('AI server boundary (mock transports; not live Groq)', () => {
     ).toBe(false)
   })
 })
+
+describe('private alternate provider evaluation (mocked)', () => {
+  const preview = {
+    ...env,
+    VERCEL_ENV: 'preview',
+    GEMINI_ENABLED: 'true',
+    GEMINI_EVALUATION_APPROVED: 'true',
+    GEMINI_API_KEY: 'test-only',
+    GEMINI_MODEL: 'gemini-4-hydrogen',
+  }
+  function alternate(denyFallback = false) {
+    let reservations = 0
+    const calls: string[] = []
+    const fn = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      const body = JSON.parse(String(init?.body))
+      calls.push(url)
+      if (url.includes('upstash.io')) {
+        if (body[0] === 'EVAL') reservations++
+        return Response.json({ result: denyFallback && reservations === 2 ? 0 : 1 })
+      }
+      if (url.includes('api.groq.com')) return new Response('quota', { status: 429 })
+      expect(url).toBe('https://generativelanguage.googleapis.com/v1beta/interactions')
+      expect(body.store).toBe(false)
+      expect(body.stream).toBe(false)
+      expect(body.system_instruction).toBeTruthy()
+      expect(body.generation_config.max_output_tokens).toBeLessThanOrEqual(768)
+      const text = body.generation_config.max_output_tokens === 256
+        ? JSON.stringify({ intent: 'educational', query: 'Binary Search' })
+        : 'Search a sorted range.'
+      return Response.json({
+        status: 'completed',
+        steps: [
+          { type: 'thought', content: [{ type: 'text', text: 'private reasoning' }] },
+          { type: 'model_output', content: [{ type: 'text', text }] },
+        ],
+      })
+    })
+    return { fn, calls }
+  }
+  it('never uses the alternate provider in production even with flags set', async () => {
+    const { fn, calls } = alternate()
+    const res = await handleChat(request(), { ...preview, VERCEL_ENV: 'production' }, fn)
+    expect(res.status).toBe(429)
+    expect(calls.some((url) => url.includes('googleapis.com'))).toBe(false)
+  })
+  it('requires another persistent reservation before alternate provider access', async () => {
+    const { fn, calls } = alternate(true)
+    const res = await handleChat(request(), preview, fn)
+    expect(res.status).toBe(429)
+    expect(calls.some((url) => url.includes('googleapis.com'))).toBe(false)
+  })
+  it('keeps the scope check and retrieved references when using the alternate provider', async () => {
+    const { fn, calls } = alternate()
+    const res = await handleChat(request(), preview, fn)
+    let answer = ''
+    const result = await consumeChat(res, (text) => (answer += text))
+    expect(answer).toBe('Search a sorted range.')
+    expect(result.sources.some((s) => s.route === '/learn/binary')).toBe(true)
+    expect(calls.filter((url) => url.includes('googleapis.com'))).toHaveLength(2)
+  })
+})
