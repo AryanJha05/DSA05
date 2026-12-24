@@ -402,8 +402,8 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
             )}
           </div>
           <small className="ai-footnote">
-            Messages and recent chat turns are sent to Groq. Avoid sensitive information. AI may make
-            mistakes.
+            AI requests may send messages and recent chat turns to an external AI service. Avoid
+            sensitive information. AI may make mistakes.
           </small>
         </form>
       </div>

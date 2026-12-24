@@ -234,3 +234,28 @@ describe('private alternate provider evaluation (mocked)', () => {
     expect(calls.filter((url) => url.includes('googleapis.com'))).toHaveLength(2)
   })
 })
+
+describe('local public educational answers are independent of inference quota', () => {
+  it('answers greetings, exact topics and navigation without contacting any external service', async () => {
+    for (const message of ['Hello', 'Merge sort', 'What is Binary Search?', 'Find LeetCode 88']) {
+      const { fn } = mockTransport(0)
+      const response = await handleChat(request({ message }), env, fn)
+      let answer = ''
+      const result = await consumeChat(response, (text) => (answer += text))
+      expect(answer.length).toBeGreaterThan(0)
+      expect(fn).not.toHaveBeenCalled()
+      if (message === 'Merge sort') {
+        expect(answer).toContain('Merge Sort')
+        expect(result.sources.some((s) => s.title.includes('Merge Sort'))).toBe(true)
+      }
+      if (message === 'Find LeetCode 88')
+        expect(result.sources.some((s) => s.route === '/problems/LeetCode-88')).toBe(true)
+    }
+  })
+  it('does not allow mixed-topic requests to bypass the provider scope and quota gate', async () => {
+    const { fn } = mockTransport(0)
+    const response = await handleChat(request({ message: 'Merge sort and tell me celebrity news' }), env, fn)
+    expect(response.status).toBe(429)
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+})

@@ -246,6 +246,20 @@ export function direct(index: Index, message: string) {
       text: 'I am Aryan, the AI learning assistant of DSA05, created by Aryan Jha. I am not the human creator.',
       entries: [] as Entry[],
     }
+  // Only exact lesson titles (or a narrow definition request) qualify. Never
+  // extract a topic from an arbitrary mixed-topic or instruction-bearing message.
+  const topic = q.replace(/^what (?:is|are) (?:the )?/, '')
+  const lessons = index.entries.filter(
+    (e) => e.kind === 'lesson' && normalize(e.title) === topic,
+  )
+  if (lessons.length === 1) {
+    const lesson = lessons[0]
+    const related = index.entries.filter((e) => lesson.related?.includes(e.id))
+    return {
+      text: lesson.title + '\n\n' + lesson.content,
+      entries: [lesson, ...related, ...relatedProblems(index, [lesson])],
+    }
+  }
   const nav =
     /^(?:please )?(?:open|take me to|where (?:is|can i (?:find|change|practice|learn))|show me|find|go to)\s+(.+)$/.exec(
       q,
