@@ -134,7 +134,11 @@ export async function handleChat(
     'Content-Type': 'application/x-ndjson; charset=utf-8',
     'X-Accel-Buffering': 'no',
   }
-  async function completedAnswer(text: string, sources: ReturnType<typeof references>, truncated = false) {
+  async function completedAnswer(
+    text: string,
+    sources: ReturnType<typeof references>,
+    truncated = false,
+  ) {
     await quota.release()
     const events: ChatEvent[] = [
       { type: 'delta', text: text.slice(0, MAX_RESPONSE) },
@@ -151,7 +155,11 @@ export async function handleChat(
 
   // Each attempted provider request consumes its own reservation; failed calls are
   // never refunded. The shared application limits still apply to both providers.
-  async function fallback(messages: { role: string; content: string }[], maxTokens: number, budget: number) {
+  async function fallback(
+    messages: { role: string; content: string }[],
+    maxTokens: number,
+    budget: number,
+  ) {
     if (!geminiAvailable(env) || signal.aborted) throw Error('AI fallback unavailable')
     await quota.release()
     quota = await reserveQuota(request, config, budget, transport, 1, false)
@@ -173,7 +181,10 @@ export async function handleChat(
   } catch (e) {
     try {
       // Never use another provider to reinterpret a successful refusal or invalid verdict.
-      if (!(e instanceof Error) || !['Scope rate limited', 'Scope check unavailable'].includes(e.message))
+      if (
+        !(e instanceof Error) ||
+        !['Scope rate limited', 'Scope check unavailable'].includes(e.message)
+      )
         throw Error('Scope fallback unavailable')
       const alternate = await fallback(classification, 256, tokens)
       if (alternate.truncated) throw Error('Incomplete scope verdict')

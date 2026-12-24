@@ -14,10 +14,14 @@ export function geminiAvailable(env: NodeJS.ProcessEnv) {
 const interaction = z.object({
   status: z.enum(['completed', 'incomplete']),
   steps: z.array(
-    z.object({
-      type: z.string(),
-      content: z.array(z.object({ type: z.string(), text: z.string().optional() }).passthrough()).optional(),
-    }).passthrough(),
+    z
+      .object({
+        type: z.string(),
+        content: z
+          .array(z.object({ type: z.string(), text: z.string().optional() }).passthrough())
+          .optional(),
+      })
+      .passthrough(),
   ),
 })
 
@@ -54,7 +58,8 @@ export async function geminiText(
   }
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
-  let raw = '', size = 0
+  let raw = '',
+    size = 0
   try {
     while (true) {
       const next = await reader.read()

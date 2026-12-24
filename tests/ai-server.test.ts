@@ -198,9 +198,10 @@ describe('private alternate provider evaluation (mocked)', () => {
       expect(body.stream).toBe(false)
       expect(body.system_instruction).toBeTruthy()
       expect(body.generation_config.max_output_tokens).toBeLessThanOrEqual(768)
-      const text = body.generation_config.max_output_tokens === 256
-        ? JSON.stringify({ intent: 'educational', query: 'Binary Search' })
-        : 'Search a sorted range.'
+      const text =
+        body.generation_config.max_output_tokens === 256
+          ? JSON.stringify({ intent: 'educational', query: 'Binary Search' })
+          : 'Search a sorted range.'
       return Response.json({
         status: 'completed',
         steps: [
