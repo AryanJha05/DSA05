@@ -27,9 +27,9 @@ export function emptyHistory(): History {
   const chat = newChat()
   return { version: 1, active: chat.id, chats: [chat] }
 }
-export function loadHistory(profile: string, storage: Pick<Storage, 'getItem'> = localStorage): History {
+export function loadHistory(profile: string, storage?: Pick<Storage, 'getItem'>): History {
   try {
-    const raw = storage.getItem(historyKey(profile))
+    const raw = (storage ?? localStorage).getItem(historyKey(profile))
     if (raw && raw.length <= 1000000) {
       const v = vault.parse(JSON.parse(raw))
       if (v.chats.some(c => c.id === v.active)) return v
@@ -37,11 +37,11 @@ export function loadHistory(profile: string, storage: Pick<Storage, 'getItem'> =
   } catch { /* Local history is optional. */ }
   return emptyHistory()
 }
-export function saveHistory(profile: string, history: History, storage: Pick<Storage, 'setItem'> = localStorage) {
+export function saveHistory(profile: string, history: History, storage?: Pick<Storage, 'setItem'>) {
   try {
     const raw = JSON.stringify(history)
     if (raw.length > 1000000) return false
-    storage.setItem(historyKey(profile), raw)
+    (storage ?? localStorage).setItem(historyKey(profile), raw)
     return true
   } catch { return false }
 }
