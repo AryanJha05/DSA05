@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { catalog, modules, unit } from '../src/data/catalog'
 import { problems } from '../src/data/problems'
@@ -67,10 +67,18 @@ export function buildIndex(): Index {
     '/settings': 'settings preferences backup', '/roadmap': 'roadmap study plan',
     '/patterns': 'patterns library', '/bookmarks': 'bookmarks saved', '/dashboard': 'dashboard progress',
   }
+  // Index only selected, public learning and feature sections of README, not repository
+  // operations, contribution instructions, private data or arbitrary files.
+  const readme = readFileSync('README.md','utf8')
+  const publicSections = ['Learn, demonstrate or contribute', 'A first study session', 'Keep your progress']
+  const platformFacts = publicSections.map(section => {
+    const text = readme.split('## ' + section + '\n')[1]?.split('\n## ')[0] || ''
+    return text.replace(/!\[[^\]]*\]\([^)]*\)/g,'').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').trim()
+  })
   for (const route of basicRoutes.filter(x => x !== '/404')) {
     const m = metadata(route)
-    entries.push({ id: 'page:' + route, title: m.title, kind: 'page', route,
-      keywords: aliases[route] || route.slice(1), content: m.description })
+    entries.push({ id: 'page:' + route, title: m.title.replace(/ \| DSA05$/, ''), kind: 'page', route,
+      keywords: aliases[route] || route.slice(1), content: m.description + (route === '/about' ? '\n' + platformFacts.slice(0,2).join('\n') : ['/profiles','/settings','/privacy'].includes(route) ? '\n' + platformFacts[2] : '') })
   }
   const ids = new Set(entries.map(e => e.id))
   assert.equal(ids.size, entries.length)

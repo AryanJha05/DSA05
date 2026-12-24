@@ -22,6 +22,10 @@ Topics include arrays, strings, complexity, search, sorting, hashing, linked str
 
 ![Three independent sorting traces on a shared input](docs/studio/compare.webp)
 
+## Aryan AI assistant
+
+Aryan is DSA05's AI learning assistant, created by Aryan Jha. It uses the public DSA05 educational index, a restricted scope and verified internal links. The optional chat sends the question and bounded recent conversation context to Groq; learner storage and editor drafts are not transmitted. See [assistant architecture](docs/ARYAN_AI.md).
+
 ## A first study session
 
 **Start Learning** opens your [dashboard](https://dsa05.vercel.app/dashboard) as a guest. A new profile can choose a path immediately. Returning learners see recorded activity, due reviews and next actions. Solves on external platforms are recorded manually.

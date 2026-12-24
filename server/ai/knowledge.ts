@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { sourceSchema } from '../../src/ai/protocol.js'
 import type { Entry, Index } from './knowledge-types.js'
 
 let cached: Index | undefined
@@ -20,6 +21,10 @@ export function normalize(s: string) {
 function tokens(s: string) { return normalize(s).split(' ').filter(x => x.length > 1 && !stop.has(x)) }
 function near(a: string, b: string) {
   if (a === b) return true
+  if (a.length === b.length && a.length >= 5) {
+    const diffs = [...a].map((c,i)=>c===b[i]?-1:i).filter(i=>i>=0)
+    if(diffs.length===2 && diffs[1]===diffs[0]+1 && a[diffs[0]]===b[diffs[1]] && a[diffs[1]]===b[diffs[0]])return true
+  }
   if (a.length < 5 || Math.abs(a.length - b.length) > 1) return false
   let i=0,j=0,edits=0
   while(i<a.length && j<b.length) {
@@ -38,9 +43,9 @@ export function search(index: Index, query: string, kind?: Entry['kind'], limit=
   const band=level?.startsWith('beginner')?'easy':level
   const platform=['leetcode','codeforces','codechef','hackerrank','geeksforgeeks','cses','atcoder'].find(p=>q.includes(p))
   const records=index.entries.filter(e=>(!kind||e.kind===kind)&&(!band||e.kind!=='problem'||e.level?.toLowerCase()===band)&&(!platform||e.kind!=='problem'||normalize(e.platform||'')===platform))
-  const dfs=new Map(words.map(w=>[w,records.filter(e=>tokens(e.keywords).includes(w)).length]))
-  return records.map(e=>{
-    const title=normalize(e.title), key=normalize(e.keywords), ts=tokens(e.title), ks=tokens(e.keywords)
+  const rows=records.map(e=>({e,title:normalize(e.title),key:normalize(e.keywords),ts:tokens(e.title),ks:tokens(e.keywords)}))
+  const dfs=new Map(words.map(w=>[w,rows.filter(r=>r.ks.includes(w)).length]))
+  return rows.map(({e,title,key,ts,ks})=>{
     let score=0, matched=0
     for(const w of words){
       const weight=1+Math.log((records.length+1)/((dfs.get(w)||0)+1))
@@ -48,25 +53,29 @@ export function search(index: Index, query: string, kind?: Entry['kind'], limit=
       else if(ks.includes(w)){score+=2*weight;matched++}
       else if(ts.some(t=>near(w,t))){score+=2*weight;matched++}
     }
-    if(title && (q===title || (' '+q+' ').includes(' '+title+' ')))score+=30
+    if(title && q===title)score+=100
+    else if(title && (' '+q+' ').includes(' '+title+' '))score+=30
     if(key===q)score+=25
-    if(e.kind==='lesson')score+=matched?2:0
+    if(e.kind==='lesson')score+=matched?3:0
+    if(e.kind==='visualization' && !kind)score-=matched?2:0
     if(!matched && score===0 && kind==='problem' && (band||platform) && words.every(w=>w===platform))score=1
     return {e,score,matched}
-  }).filter(x=>x.score>0 && (words.length<3||x.matched>=Math.ceil(words.length/3)||x.score>=30))
+  }).filter(x=>x.score>0 && (words.length<3||x.matched>=Math.ceil(words.length/2)||x.score>=30))
     .sort((a,b)=>b.score-a.score||a.e.id.localeCompare(b.e.id)).slice(0,limit).map(x=>x.e)
 }
 export function references(index: Index, selected: Entry[]) {
   const ids = new Set<string>()
   const result: {id:string;title:string;route:string;detail:string}[]=[]
-  for(const e of selected) {
+  for(const candidate of selected) {
+    const e = index.entries.find(x => x.id === candidate.id)
+    if (!e) continue
     if(ids.has(e.id)||result.length>=6)continue
     ids.add(e.id)
     result.push({id:e.id,title:e.title+(e.kind==='visualization'?' · Visualization':e.kind==='lesson'?' · Lesson':''),route:e.route,
       detail:[e.platform,e.number,e.level,e.kind==='problem'?e.tags?.slice(0,3).join(', '):undefined].filter(Boolean).join(' · ')})
   }
   // Resolve only IDs from the authoritative index; no model URLs are accepted.
-  return result.filter(r=>index.entries.some(e=>e.id===r.id&&e.route===r.route))
+  return result.filter(r=>sourceSchema.safeParse(r).success)
 }
 export function direct(index:Index, message:string) {
   const q=normalize(message)
@@ -82,7 +91,7 @@ export function direct(index:Index, message:string) {
     'my profile':'/profiles', profile:'/profiles', profiles:'/profiles', settings:'/settings', dashboard:'/dashboard',
     roadmap:'/roadmap', bookmarks:'/bookmarks', 'problem library':'/problems', visualizers:'/visualizers'
   }
-  const page=pages[target]
+  const page=Object.hasOwn(pages,target)?pages[target]:undefined
   if(page)return {text:'Open this DSA05 resource:',entries:index.entries.filter(e=>e.id==='page:'+page)}
   const exact=index.entries.filter(e=>normalize(e.title)===target && (e.kind==='lesson'||e.kind==='problem'||e.kind==='visualization'))
   const id=/^(leetcode|codeforces|codechef|hackerrank|geeksforgeeks|cses|atcoder) (?:question |problem )?\d+[a-z]?$/.test(target)
@@ -92,8 +101,10 @@ export function direct(index:Index, message:string) {
     return {text:'Matching DSA05 resources:',entries:(chosen.length?chosen:exact).slice(0,6)}
   }
   const vis=/^(.+) visualization$/.exec(target)
+  const group = index.entries.find(e=>e.kind==='module' && normalize(e.title)===target)
+  if(group) return {text:'Explore this DSA05 module:',entries:[group]}
   if(vis){
-    const hits=search(index,vis[1],'visualization',3).filter(e=>normalize(e.title).includes(vis[1])||normalize(e.keywords).split(' ').includes(vis[1]))
+    const hits=index.entries.filter(e=>e.kind==='visualization' && (normalize(e.title)===vis[1] || normalize(e.id.replace('visual:',''))===vis[1])).slice(0,3)
     if(hits.length)return {text:'Matching DSA05 visualizations:',entries:hits}
   }
 }

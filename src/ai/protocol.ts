@@ -22,7 +22,7 @@ export const chatRequest = z
 export type ChatRequest = z.infer<typeof chatRequest>
 export const sourceSchema = z.strictObject({
   id: z.string().max(200), title: z.string().min(1).max(250), detail: z.string().max(400),
-  route: z.string().max(500).regex(/^\/(?:[a-zA-Z0-9_-]+\/?)*(?:\?(?:q|path|exercise|view)=[a-zA-Z0-9_%.-]+)?$/),
+  route: z.string().max(500).refine(r => !r.startsWith('//')).pipe(z.string().regex(/^\/(?:[a-zA-Z0-9_-]+\/?)*(?:\?(?:q|path|exercise|view)=[a-zA-Z0-9_%.-]+)?$/)),
 })
 export type ChatSource = z.infer<typeof sourceSchema>
 export type ChatEvent =

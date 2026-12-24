@@ -19,12 +19,14 @@ local now = tonumber(ARGV[1])
 local lease = ARGV[2]
 local reserve = tonumber(ARGV[3])
 local requests = tonumber(ARGV[9] or '1')
+local client = tonumber(ARGV[10] or '1')
 redis.call('ZREMRANGEBYSCORE', KEYS[6], '-inf', now)
 local counts = { tonumber(redis.call('GET',KEYS[1]) or '0'), tonumber(redis.call('GET',KEYS[2]) or '0'), tonumber(redis.call('GET',KEYS[3]) or '0'), tonumber(redis.call('GET',KEYS[4]) or '0'), tonumber(redis.call('GET',KEYS[5]) or '0') }
-if counts[1]+requests > tonumber(ARGV[4]) or counts[2]+requests > tonumber(ARGV[5]) or counts[3]+reserve > tonumber(ARGV[6]) or counts[4]+reserve > tonumber(ARGV[7]) or counts[5]+1 > 3 or redis.call('ZCARD',KEYS[6]) >= tonumber(ARGV[8]) then return 0 end
+if counts[1]+requests > tonumber(ARGV[4]) or counts[2]+requests > tonumber(ARGV[5]) or counts[3]+reserve > tonumber(ARGV[6]) or counts[4]+reserve > tonumber(ARGV[7]) or counts[5]+client > 3 or redis.call('ZCARD',KEYS[6]) >= tonumber(ARGV[8]) then return 0 end
 for i=1,5 do
   local increment=1
   if i==1 or i==2 then increment=requests end
+  if i==5 then increment=client end
   if i==3 or i==4 then increment=reserve end
   redis.call('INCRBY', KEYS[i],increment)
   if i==2 or i==4 then redis.call('EXPIRE',KEYS[i],172800) else redis.call('EXPIRE',KEYS[i],120) end
@@ -95,6 +97,7 @@ export async function reserveQuota(
   tokens: number,
   transport: typeof fetch = fetch,
   requests = 1,
+  chargeClient = true,
 ): Promise<QuotaResult> {
   if (!Number.isInteger(requests) || requests < 1 || requests > 2) throw Error('Invalid request budget')
   const raw = request.headers.get('x-forwarded-for')?.trim() || ''
@@ -130,6 +133,7 @@ export async function reserveQuota(
       config.tpd,
       config.concurrent,
       requests,
+      chargeClient ? 1 : 0,
     ],
     transport,
   )

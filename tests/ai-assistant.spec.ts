@@ -184,3 +184,23 @@ test('new chat leaves learner vault and legacy AI history untouched; profile swi
   await page.getByRole('button', { name: 'Ask Aryan' }).click()
   await expect(input(page)).toHaveValue('')
 })
+
+test('verified source navigation keeps the SPA and conversation', async ({ page }) => {
+  await setup(page, '/learn/binary')
+  await page.unroute('**/api/ai/chat')
+  await page.route('**/api/ai/chat', r => r.fulfill({
+    contentType: 'application/x-ndjson',
+    body: [
+      { type:'delta', text:'Open the visualizer.' },
+      { type:'sources', sources:[{id:'visual:binary',title:'Binary Search · Visualization',detail:'Easy',route:'/lab/binary'}] },
+      { type:'done' },
+    ].map(x=>JSON.stringify(x)).join('\n')+'\n',
+  }))
+  await page.evaluate(()=>{ document.documentElement.dataset.aiNavigationMarker='same-document' })
+  await input(page).fill('Show me Binary Search visualization')
+  await input(page).press('Enter')
+  await page.getByRole('link',{name:/Binary Search · Visualization/}).click()
+  await expect(page).toHaveURL(/\/lab\/binary$/)
+  await expect(page.locator('html')).toHaveAttribute('data-ai-navigation-marker','same-document')
+  await expect(page.locator('.ai-user')).toContainText('Show me Binary Search visualization')
+})

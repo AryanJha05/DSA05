@@ -112,8 +112,10 @@ describe('AI server boundary (mock transports; not live Groq)', () => {
     expect(calls[0].body).not.toContain('203.0.113.5')
     expect(calls[1].url).toBe('https://api.groq.com/openai/v1/chat/completions')
     expect(JSON.parse(calls[1].body).stream).toBe(false)
-    expect(JSON.parse(calls[2].body).max_completion_tokens).toBe(768)
-    expect(calls[3].body).toContain('ZREM')
+    expect(calls[2].body).toContain('ZREM')
+    expect(calls[3].body).toContain('EVAL')
+    expect(JSON.parse(calls[4].body).max_completion_tokens).toBe(768)
+    expect(calls[5].body).toContain('ZREM')
   })
   it('does not call provider when persistent quota denies or fails', async () => {
     const { fn } = mockTransport(0)

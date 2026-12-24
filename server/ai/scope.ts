@@ -24,7 +24,7 @@ export async function classify(messages: ReturnType<typeof scopeMessages>, env: 
     }),
     signal, redirect: 'error', cache: 'no-store',
   })
-  if (!response.ok) { await response.body?.cancel().catch(() => {}); throw Error('Scope check unavailable') }
+  if (!response.ok) { await response.body?.cancel().catch(() => {}); throw Error(response.status === 429 ? 'Scope rate limited' : 'Scope check unavailable') }
   const raw = await response.text()
   if (raw.length > 30000) throw Error('Invalid scope response')
   const result = verdict.safeParse(JSON.parse(JSON.parse(raw).choices[0].message.content))
