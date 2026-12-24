@@ -13,7 +13,9 @@ export default function Profiles() {
       if (
         type === 'delete' &&
         !confirm(
-          'Permanently delete ' + active.name + ' and all their progress, drafts and AI conversations from this browser?',
+          'Permanently delete ' +
+            active.name +
+            ' and all their progress, drafts and AI conversations from this browser?',
         )
       )
         return

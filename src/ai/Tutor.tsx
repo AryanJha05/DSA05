@@ -156,7 +156,10 @@ export default function Tutor({
     const el = dialog.current!
     function resize() {
       el.style.setProperty('--ai-visual-height', viewport!.height + 'px')
-      el.style.setProperty('--ai-keyboard-offset', Math.max(0, window.innerHeight - viewport!.height - viewport!.offsetTop) + 'px')
+      el.style.setProperty(
+        '--ai-keyboard-offset',
+        Math.max(0, window.innerHeight - viewport!.height - viewport!.offsetTop) + 'px',
+      )
     }
     resize()
     viewport.addEventListener('resize', resize)

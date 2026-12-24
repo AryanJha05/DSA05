@@ -10,6 +10,28 @@ Status: draft feature PR #11. Production remains the previously released skeleto
 
 Initial preview deployment returned 500 on GET /api/ai/chat. Runtime logs identified ERR_MODULE_NOT_FOUND on extensionless server import in Node ESM. Fixed explicit .js imports in cb35ac3. Corrected preview returned HTTP 200 with {"configured":false}. No genuine Groq response was requested or claimed. The next correction d9e7935 adds labelled hidden file input, theme-native controls, welcome feed scroll reset, visualViewport sizing, profile deletion cleanup and screenshot settling.
 
+## Corrected candidate results
+
+[Run 51473001196](https://github.com/AryanJha05/DSA05/actions/runs/51473001196) built d9e793502556931db953966eda39e4e91c4f055b with the exact emitted formatting corrections. All 362 unit/component tests, typecheck, lint, 5/5 targeted browser scenarios and build passed. Actual isolated Redis Lua test verified shared requests/token budgets, per-client cap, concurrency lease release/expiry. This is a real local Redis engine, not a provisioned Upstash account. Browser tests verified 11 widths, landscape, light/dark, reduced motion, main rectangle parity, axe, local history, explicit code sharing, mocked response Markdown, rate limit and cancellation. [Evidence archive](https://github.com/AryanJha05/DSA05/actions/runs/51473001196/artifacts/17721448516): five PNG, six WebM and four Lighthouse JSON reports, SHA-256 3c638843e2f607545a57e9388767b4b90fe71549ad5d5869d4b38d02ed6e911b. Inspected corrected mobile and desktop screenshots. No real model inference in these tests.
+
+| Paired homepage metric (one lab run per configuration) | Released baseline | Corrected candidate |
+| --- | ---: | ---: |
+| Mobile Lighthouse performance | 96 | 96 |
+| Desktop performance | 100 | 100 |
+| Accessibility / best practices / SEO | 100 / 100 / 100 | 100 / 100 / 100 |
+| Mobile LCP | 2305 ms | 2308 ms |
+| Desktop LCP | 501 ms | 542 ms |
+| Mobile TBT | 72.5 ms | 80.5 ms |
+| Homepage CLS | 0 | 0 |
+| Initial JS gzip | 156012 B | 156569 B |
+| Initial CSS gzip | 18375 B | 18654 B |
+| Lazy Tutor JS gzip | — | 8776 B |
+| Lazy Tutor CSS gzip | — | 2212 B |
+
+The entry adds 557 compressed JS bytes and 279 compressed CSS bytes; single-run performance figures are observations, not field guarantees. Build preserved 5239 routes, 333 canonical URLs, and the existing inventory tests passed. Server prompt and credential-variable names absent from browser JS/CSS; no AI history in dashboard prerender.
+
+Corrected exact preview at d9e7935: dpl_Cwcp1sY9WqXdHw7hfAzjKUKKZx61 READY; authenticated GET /api/ai/chat HTTP 200 {"configured":false}; dashboard static placeholder, public educational heading, 333 sitemap URLs, robots.txt and Google verification returned 200. Protected interactive browser access not established. No credentials or protection changed.
+
 ## Outstanding verification
 
-Final exact-head full regression, final targeted browser and paired performance results, actual authorized Groq credentials/model benchmark/stream/cancellation, actual free-tier Redis account and live quota test, protected preview interactive browser testing and independent acceptance. Real mobile software keyboard behavior, exact launcher overlap across all page/control combinations and long-session/multi-tab behavior require further independent review. No image capability claimed. The QA-only branch is not a merge candidate.
+Final exact-head full regression, actual authorized Groq credentials/model benchmark/stream/cancellation, actual free-tier Redis account and live quota test, protected preview interactive browser testing and independent acceptance. Real mobile software keyboard behavior, exact launcher overlap across all page/control combinations and long-session/multi-tab behavior require further independent review. No image capability claimed. The QA-only branch is not a merge candidate.

@@ -42,11 +42,15 @@ test('widget is lazy, responsive, theme-native and does not shift underlying mai
   await expect(panel).toBeVisible()
   expect(await page.locator('main').boundingBox()).toEqual(before)
   await page.setViewportSize({ width: 1440, height: 980 })
-  await expect.poll(() => panel.evaluate(el => Number(getComputedStyle(el).opacity))).toBe(1)
+  await expect.poll(() => panel.evaluate((el) => Number(getComputedStyle(el).opacity))).toBe(1)
   await page.screenshot({ path: info.outputPath('desktop-dark.png'), animations: 'disabled' })
   await page.getByLabel('Toggle theme').click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
-  await page.locator('.ai-panel').evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished.catch(() => {}))))
+  await page
+    .locator('.ai-panel')
+    .evaluate((el) =>
+      Promise.all(el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))),
+    )
   await page.screenshot({ path: info.outputPath('desktop-light.png'), animations: 'disabled' })
   for (const width of [320, 360, 375, 390, 414, 768, 1024, 1280, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: width <= 414 ? 844 : 980 })
