@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
+import { studyView } from '../components/loading-view'
 import { Sparkles, History as HistoryIcon, Plus, Maximize2, Minimize2, X, Send, Square, Paperclip, ChevronDown, ArrowDown, Pencil, Trash2, RefreshCcw, Code2, BookOpen } from 'lucide-react'
 import { readAIContext, type Attachment } from './bridge'
 import { pageContext, progressAttachment, textAttachment, type PageContext } from './context'
@@ -85,7 +86,7 @@ export default function Tutor({ profile, open, close }: { profile: string; open:
   },[])
   useEffect(()=>{
     let valid=true
-    ContextAllowed(false); Inspect(false)
+    ContextAllowed(false); Inspect(false); Consent(false)
     Context({label:'General DSA',text:'',prompts:['Ask a DSA question']})
     void pageContext(location.pathname,location.search).then(c=>{if(valid)Context(c)}).catch(()=>{})
     return ()=>{valid=false}
@@ -121,7 +122,7 @@ export default function Tutor({ profile, open, close }: { profile: string; open:
     if(value.text.length>MAX_ATTACHMENT){ErrorText('Context exceeds 5,000 characters. Select a smaller text file or paste an excerpt.');return}
     const next=[...attachments.filter(a=>a.kind!==value.kind || value.kind==='text'),value]
     if(next.length>3 || next.reduce((n,a)=>n+a.text.length,0)>MAX_CONTEXT-1000){ErrorText('Attachment limit reached. Remove an attachment first.');return}
-    Attachments(next);Inspect(true);ErrorText('')
+    Attachments(next);Inspect(true);Consent(false);ErrorText('')
   }
   async function send(question=current.draft) {
     if(aborter.current || !question.trim())return
@@ -150,7 +151,7 @@ export default function Tutor({ profile, open, close }: { profile: string; open:
           const label=[contextAllowed?context.label:'',...attachments.map(a=>a.title)].filter(Boolean).join(' · ').slice(0,200)
           const messages:Message[]=[{id:crypto.randomUUID(),role:'user',text:question,context:label||undefined},{id:crypto.randomUUID(),role:'assistant',text:output,stopped:stopped||limited}]
           change(v=>updateChat(v,chatId,c=>({...c,title:c.messages.length?c.title:titleFrom(question),draft:c.draft===question?'':c.draft,updated:Date.now(),messages:[...c.messages,...messages].slice(-60)})))
-          Attachments([]);RecentAllowed(false)
+          Attachments([]);RecentAllowed(false);Consent(false)
         }
         if(stopped)Announce('Generation stopped')
         else Announce(complete?'Response complete':'Response failed')
@@ -159,7 +160,7 @@ export default function Tutor({ profile, open, close }: { profile: string; open:
       aborter.current=null
     }
   }
-  function prompt(text:string){draft(text);if(context.text && context.label!=='General DSA')ContextAllowed(true);composer.current?.focus()}
+  function prompt(text:string){draft(text);composer.current?.focus()}
   return <dialog ref={dialog} className={'ai-panel'+(wide?' ai-wide':'')} aria-label="DSA05 AI Tutor" onCancel={e=>{e.preventDefault();close()}} onClick={e=>{if(e.target===dialog.current && matchMedia('(max-width: 620px)').matches)close()}}>
     <div className="ai-inner">
       <div className="ai-header">
@@ -184,7 +185,7 @@ export default function Tutor({ profile, open, close }: { profile: string; open:
         <button onClick={()=>{if(confirm('Clear all AI conversations for this learner? Progress and drafts will not be changed.')){change(()=>emptyHistory());resetSharing();ShowHistory(false)}}}>Clear AI history</button>
       </div> : <>
         <div className="ai-context">
-          <label><input type="checkbox" checked={contextAllowed} disabled={!!pending||!context.text} onChange={e=>ContextAllowed(e.target.checked)} /> Share page context</label>
+          <label><input type="checkbox" checked={contextAllowed} disabled={!!pending||!context.text} onChange={e=>{ContextAllowed(e.target.checked);Consent(false);if(e.target.checked)Inspect(true)}} /> Share page context</label>
           <button className="ai-context-label" onClick={()=>Inspect(!inspect)} aria-expanded={inspect}>{context.label}<ChevronDown /></button>
         </div>
         {inspect&&<div className="ai-inspect"><small>Only checked page context and attached snapshots are sent. Review them before sending.</small>{contextAllowed&&<pre>{context.text}</pre>}{attachments.map((a,i)=><div key={i}><strong>{a.title}</strong><pre>{a.text}</pre></div>)}<button disabled={!!pending} onClick={()=>{ContextAllowed(false);Attachments([]);Inspect(false)}}>Use general DSA context</button></div>}
@@ -203,13 +204,13 @@ export default function Tutor({ profile, open, close }: { profile: string; open:
           <div className="ai-options"><select aria-label="Tutor mode" value={mode} disabled={!!pending} onChange={e=>Mode(e.target.value as Mode)}>{modes.map(m=><option key={m}>{m}</option>)}</select>
             <IconButton label="Attach text file" disabled={!!pending} onClick={()=>file.current?.click()}><Paperclip /></IconButton>
             {location.pathname.startsWith('/playground')&&<button disabled={!!pending} onClick={()=>attach(readAIContext('code'))}><Code2 /> Share current code</button>}
-            {/^\/(learn\/|lab)/.test(location.pathname)&&<button disabled={!!pending} onClick={()=>attach(readAIContext('visualization'))}>Share current step</button>}
+            {/^\/(learn\/|lab)/.test(location.pathname)&&studyView(location.search,location.pathname.startsWith('/learn/'))==='Visualization'&&<button disabled={!!pending} onClick={()=>attach(readAIContext('visualization'))}>Share current step</button>}
             {location.pathname==='/dashboard'&&<button disabled={!!pending} onClick={()=>attach(progressAttachment())}>Share progress summary</button>}
             {!!current.messages.length&&<button disabled={!!pending} onClick={()=>{const last=[...current.messages].reverse().find(m=>m.role==='user');if(last)draft(last.text)}} title="Review and resend last question"><RefreshCcw /> Regenerate</button>}
           </div>
           <input ref={file} type="file" hidden accept=".txt,.java,.js,.ts,.py,.cpp,.c,.md" onChange={async e=>{const f=e.target.files?.[0];e.target.value='';if(f)try{attach(await textAttachment(f))}catch(err){ErrorText((err as Error).message)}}}/>
           {!!attachments.length&&<div className="ai-attachments">{attachments.map((a,i)=><div className="ai-chip" key={i}><span>{a.title} · {a.kind} · {new TextEncoder().encode(a.text).length} B</span><IconButton label={'Remove '+a.title} disabled={!!pending} onClick={()=>Attachments(v=>v.filter((_,j)=>i!==j))}><X /></IconButton></div>)}</div>}
-          <label className="ai-consent"><input type="checkbox" checked={recentAllowed} disabled={!!pending} onChange={e=>RecentAllowed(e.target.checked)}/> Include up to six recent messages in this request</label>
+          <label className="ai-consent"><input type="checkbox" checked={recentAllowed} disabled={!!pending} onChange={e=>{RecentAllowed(e.target.checked);Consent(false)}}/> Include up to six recent messages in this request</label>
           <label className="ai-consent"><input type="checkbox" checked={consent} disabled={!!pending} onChange={e=>Consent(e.target.checked)}/> Send my message and approved context to Groq for processing</label>
           <div className="ai-input-row"><textarea ref={composer} aria-label="Ask anything about DSA" placeholder="Ask anything about DSA..." rows={1} maxLength={MAX_MESSAGE} value={current.draft} onChange={e=>draft(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();void send()}}}/>
           {pending?<IconButton label="Stop generation" onClick={()=>aborter.current?.abort()}><Square /></IconButton>:<IconButton label="Send message" disabled={!current.draft.trim()||!consent||!online} onClick={()=>void send()}><Send /></IconButton>}</div>

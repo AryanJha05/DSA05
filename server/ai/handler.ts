@@ -40,6 +40,7 @@ export async function handleChat(request:Request, env:NodeJS.ProcessEnv=process.
   const tokens=new TextEncoder().encode(JSON.stringify(messages)).length+512+MAX_OUTPUT_TOKENS
   let quota: Awaited<ReturnType<typeof reserveQuota>>
   try {quota=await reserveQuota(request,quotaConfig(env)!,tokens,transport)}catch{return json({error:'Quota protection unavailable. AI access is paused.'},503)}
+  if(request.signal.aborted){await quota.release();return json({error:'Request cancelled'},499)}
   if(!quota.allowed)return json({error:'AI quota or concurrency limit reached. Try again later.'},429,{'Retry-After':'60'})
   const timeout=AbortSignal.timeout(30000)
   const cancel=new AbortController()

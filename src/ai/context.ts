@@ -9,7 +9,7 @@ export type PageContext = { label: string; text: string; prompts: string[] }
 const general = ['Explain an algorithm', 'Give me a progressive hint', 'Analyze time and space complexity', 'Prepare me for an interview']
 export async function pageContext(path: string, search: string): Promise<PageContext> {
   const [, section, id] = path.split('/')
-  if (['lab', 'learn', 'playground'].includes(section) && (id || section === 'lab')) {
+  if (['lab', 'learn', 'playground'].includes(section) && (id || section === 'lab' || section === 'playground')) {
     const d = resolveTopic(id || 'bubble')
     if (d) {
       const view = section === 'playground' ? 'Editor' : studyView(search, section === 'learn')
