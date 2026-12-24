@@ -107,14 +107,12 @@ export function buildIndex(): Index {
       related: p.labs.map((x) => 'lesson:' + x),
       content: [p.platform + ' ' + p.num, p.level, p.tags, ...(guide ? guide.slice(1) : [])].join('\n'),
       sections: guide
-        ? guide
-            .slice(1)
-            .map((content, n) => ({
-              id: 'problem:' + p.id + ':coaching-' + n,
-              parent: 'problem:' + p.id,
-              type: n === 0 ? 'concept' : n === 1 ? 'approach' : 'steps',
-              content,
-            }))
+        ? guide.slice(1).map((content, n) => ({
+            id: 'problem:' + p.id + ':coaching-' + n,
+            parent: 'problem:' + p.id,
+            type: n === 0 ? 'concept' : n === 1 ? 'approach' : 'steps',
+            content,
+          }))
         : undefined,
     })
   }
