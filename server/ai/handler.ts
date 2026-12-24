@@ -1,6 +1,6 @@
-import { chatRequest, MAX_REQUEST_BYTES, MAX_OUTPUT_TOKENS, MAX_RESPONSE, type ChatEvent } from '../../src/ai/protocol'
-import { SYSTEM_PROMPT, PROMPT_VERSION } from './prompt'
-import { quotaConfig, reserveQuota } from './quota'
+import { chatRequest, MAX_REQUEST_BYTES, MAX_OUTPUT_TOKENS, MAX_RESPONSE, type ChatEvent } from '../../src/ai/protocol.js'
+import { SYSTEM_PROMPT, PROMPT_VERSION } from './prompt.js'
+import { quotaConfig, reserveQuota } from './quota.js'
 
 const headers={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'}
 const unavailable='AI Tutor is not configured or temporarily unavailable. Your workspace is unaffected.'
