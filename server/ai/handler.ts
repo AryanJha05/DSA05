@@ -269,7 +269,8 @@ export async function handleChat(
     { role: 'user', content: JSON.stringify({ approvedQuestion: decision.query, records: context }) },
   ]
   await quota.release()
-  const generationTokens = bytes(messages) + 256 + MAX_OUTPUT_TOKENS
+  const outputBudget = decision.intent === 'code' ? MAX_OUTPUT_TOKENS : 512
+  const generationTokens = bytes(messages) + 256 + outputBudget
   if (generationTokens > config.tpm)
     return safeFallback(grounded)
   if (signal.aborted) return json({ error: 'Request cancelled' }, 499)
@@ -283,7 +284,7 @@ export async function handleChat(
     diag('application_quota',quota.reason)
     if (geminiAvailable(env) && ['rpm','rpd','tpm','tpd','budget'].includes(quota.reason||'')) {
       try {
-        const result = await fallback(messages,MAX_OUTPUT_TOKENS,generationTokens,trustedPartial)
+        const result = await fallback(messages,outputBudget,generationTokens,trustedPartial)
         return completedAnswer(result.text,sources,result.truncated)
       } catch { await quota.release() }
     }
@@ -303,7 +304,7 @@ export async function handleChat(
         model: env.GROQ_MODEL,
         messages,
         stream: true,
-        max_completion_tokens: MAX_OUTPUT_TOKENS,
+        max_completion_tokens: outputBudget,
         temperature: 0.2,
         reasoning_effort: 'low',
         include_reasoning: false,
@@ -321,7 +322,7 @@ export async function handleChat(
     await upstream.body?.cancel().catch(() => {})
     if ([429, 500, 502, 503, 504].includes(upstream.status) && geminiAvailable(env) && !signal.aborted) {
       try {
-        const result = await fallback(messages, MAX_OUTPUT_TOKENS, generationTokens)
+        const result = await fallback(messages, outputBudget, generationTokens)
         return completedAnswer(result.text, sources, result.truncated)
       } catch {
         // Never expose raw upstream details or start another retry.

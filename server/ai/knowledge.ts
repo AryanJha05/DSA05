@@ -259,11 +259,12 @@ export function direct(index: Index, message: string) {
     }
   }
   const nav =
-    /^(?:please )?(?:open|take me to|where (?:is|can i (?:find|change|practice|learn))|show me|find|go to)\s+(.+)$/.exec(
+    /^(?:please )?(?:open|take me to|where (?:is|can i (?:find|change|practice|learn))|show(?: me)?|find|go to)\s+(.+)$/.exec(
       q,
     )
   if (!nav) return
   const target = nav[1]
+    .replace(/\b(easy|medium|hard) difficulty\b/g, '$1')
     .replace(/^the /, '')
     .replace(/\bpage$/, '')
     .trim()
@@ -322,7 +323,9 @@ export function direct(index: Index, message: string) {
       target,
     )
   if (list && /questions|problems|practice/.test(q)) {
-    const hits = search(index, target + ' problems', 'problem', Number(/^[1-6]/.exec(target)?.[0] || 5))
+    const countWords: Record<string,number> = {one:1,two:2,three:3,four:4,five:5,six:6}
+    const first = target.split(' ')[0]
+    const hits = search(index, target + ' problems', 'problem', /^[1-6]$/.test(first) ? Number(first) : countWords[first] || 5)
     return { text: 'Matching DSA05 practice records:', entries: hits }
   }
   if (vis) {

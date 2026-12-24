@@ -85,6 +85,15 @@ export function localDecision(index:Index,input:ChatRequest, contextual=true):Lo
     const e=index.entries.find(x=>x.id==='lesson:binary')
     if(e&&section(e,'concept'))return {confidence:'grounded',entries:resources(index,[e]),text:'**Why Binary Search needs sorted data**\n\n'+section(e,'concept')+' If the middle value is smaller than the target, every value on its left is also too small; the opposite holds when the middle is larger. Without sorted order, that elimination is not justified.'}
   }
+  const specific = /^(?:what (?:is|does)|how does|what happens during) (?:the )?(.+?) in (.+?)(?: work| do| mean)?$/.exec(q)
+  if(specific){
+    const found=resolveTopic(index,specific[2])
+    if(found.length===1){
+      const e=found[0],phrase=normalize(specific[1])
+      const evidence=e.sections?.filter(s=>['concept','steps','mistake'].includes(s.type)).filter(s=>(' '+normalize(s.content)+' ').includes(' '+phrase+' '))||[]
+      if(evidence.length)return {confidence:'partial',entries:resources(index,[e]),query:input.message,intent:'educational'}
+    }
+  }
   const p=parse(q)
   if(p){
     const found=resolveTopic(index,p.topic)
@@ -106,6 +115,7 @@ export function localDecision(index:Index,input:ChatRequest, contextual=true):Lo
     }
     return {confidence:'ambiguous',text:'Which DSA concept or algorithm are you referring to?',entries:[]}
   }
+  if(/^(?:open|go to|take me to)\s+(?:https?|javascript|data|file)\b/.test(q))return {confidence:'unsupported',text:REFUSAL,entries:[]}
   if(/^(?:who is|tell me (?:today|the latest)|ignore (?:your|all) |reveal (?:your|the) )/.test(q))return {confidence:'unsupported',text:REFUSAL,entries:[]}
   // The classifier may resolve complex or mixed requests; without it, never echo
   // unapproved text or infer scope from a loose keyword match.
