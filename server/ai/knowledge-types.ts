@@ -1,4 +1,4 @@
-export type Section = { id: string; parent: string; type: 'concept' | 'steps' | 'complexity' | 'mistake' | 'example' | 'approach' | 'code'; content: string }
+export type Section = { id: string; parent: string; type: 'concept' | 'steps' | 'complexity' | 'mistake' | 'example' | 'approach' | 'code'; content: string; topic?: string; route?: string; keywords?: string; related?: string[] }
 export type Entry = {
   id: string
   title: string

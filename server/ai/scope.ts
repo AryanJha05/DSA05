@@ -57,7 +57,9 @@ export async function classify(
   }
   const raw = await response.text()
   if (raw.length > 30000) throw Error('Invalid scope response')
-  const result = verdict.safeParse(JSON.parse(JSON.parse(raw).choices[0].message.content))
+  const payload = JSON.parse(raw)
+  if (Number.isSafeInteger(payload.usage?.total_tokens)) console.info(JSON.stringify({component:'aryan',event:'classification_usage',total:payload.usage.total_tokens}))
+  const result = verdict.safeParse(JSON.parse(payload.choices[0].message.content))
   if (!result.success || (result.data.intent !== 'unsupported' && !result.data.query.trim()))
     throw Error('Invalid scope response')
   return result.data

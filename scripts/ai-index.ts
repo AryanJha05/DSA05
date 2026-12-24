@@ -20,9 +20,9 @@ export function buildIndex(): Index {
     const sections: Section[] = ([
       ['concept', d.concept],
       ['steps', d.lines.join('\n')],
-      ['complexity', 'Time: ' + d.time + '; Space: ' + d.space + ' (catalog implementation).'],
+      ['complexity', 'Time: ' + d.time + '; Space: ' + d.space + ' (bounds for the catalog implementation, not necessarily a single operation).'],
       ['mistake', d.tip],
-      ['example', program ? 'Example input: ' + program.input + '\nExpected output: ' + program.expected : ''],
+      ['example', program ? 'Example input: ' + program.input + '\nExpected output: ' + program.expected + (program.note ? '\n' + program.note : '') : ''],
       ['approach', info.question + '\n' + info.answer + '\n' + info.extra],
       ['code', program?.code[0] || ''],
     ] as [Section['type'], string][]).filter(([, content]) => !!content).map(([type,content])=>({id:'lesson:'+d.id+':'+type,parent:'lesson:'+d.id,type,content}))
@@ -81,6 +81,7 @@ export function buildIndex(): Index {
       tags: [...p.patterns, ...p.subtopics],
       related: p.labs.map((x) => 'lesson:' + x),
       content: [p.platform + ' ' + p.num, p.level, p.tags, ...(guide ? guide.slice(1) : [])].join('\n'),
+      sections: guide ? guide.slice(1).map((content,n)=>({id:'problem:'+p.id+':coaching-'+n,parent:'problem:'+p.id,type:n===0?'concept':n===1?'approach':'steps',content})) : undefined,
     })
   }
   for (const m of modules) {
@@ -179,7 +180,12 @@ export function buildIndex(): Index {
   for (const e of entries) {
     assert(routes.has(e.route.split('?')[0]), e.route)
     e.related = e.related?.filter((id) => ids.has(id))
+    e.sections = e.sections?.map(s=>({...s,topic:e.title,route:e.route,keywords:e.keywords,related:e.related||[]}))
   }
+  const chunks=entries.flatMap(e=>e.sections||[])
+  assert.equal(new Set(chunks.map(s=>s.id)).size,chunks.length)
+  assert(chunks.every(s=>ids.has(s.parent)&&routes.has(s.route!.split('?')[0])))
+  console.log('Aryan section count:',chunks.length)
   return { version: 1, entries }
 }
 const index = buildIndex()
