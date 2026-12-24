@@ -32,6 +32,19 @@ jobs:
           assert.deepEqual(await check.json(),{configured:true})
           const browser=await chromium.launch({headless:true})
           const context=await browser.newContext({viewport:{width:1440,height:960},recordVideo:{dir:'test-results/live'}})
+          await context.addInitScript(() => {
+            const original=window.fetch.bind(window)
+            window.__aiEvidence=[]
+            window.fetch=async (...args)=>{
+              const res=await original(...args)
+              if(String(args[0]).endsWith('/api/ai/chat')&&args[1]?.method==='POST'&&window.__aiEvidence.length<2){
+                const item={status:res.status,contentType:res.headers.get('content-type'),body:null,error:null}
+                window.__aiEvidence.push(item)
+                res.clone().text().then(s=>item.body=s).catch(e=>item.error=String(e))
+              }
+              return res
+            }
+          })
           const page=await context.newPage()
           const results={origin,configured:true,requests:[],checks:{}}
           const apiRequests=[]
@@ -55,9 +68,12 @@ jobs:
               const response=page.waitForResponse(r=>r.url()===origin+'/api/ai/chat'&&r.request().method()==='POST')
               await page.getByRole('button',{name:'Send message'}).click()
               const res=await response
-              const body=await res.text()
+              const idx=results.requests.length
+              await page.waitForFunction(i=>window.__aiEvidence[i]?.body!==null && !!window.__aiEvidence[i],idx,{timeout:35000})
+              const capture=await page.evaluate(i=>window.__aiEvidence[i],idx)
+              const body=capture.body
               assert.equal(res.status(),200,body.slice(0,250))
-              assert.match(res.headers()['content-type'],/application\/x-ndjson/)
+              assert.match(capture.contentType,/application\/x-ndjson/)
               const events=body.trim().split('\n').map(JSON.parse)
               const deltas=events.filter(e=>e.type==='delta')
               const answer=deltas.map(e=>e.text).join('')
