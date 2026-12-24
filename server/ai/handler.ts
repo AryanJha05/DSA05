@@ -98,11 +98,33 @@ export async function handleChat(
     return json({ error: 'Aryan knowledge base unavailable.' }, 503)
   }
   const local = direct(index, input.message)
+  const streamHeaders = {
+    ...headers,
+    'Content-Type': 'application/x-ndjson; charset=utf-8',
+    'X-Accel-Buffering': 'no',
+  }
+  function answer(text: string, sources: ReturnType<typeof references>, truncated = false) {
+    const events: ChatEvent[] = [
+      { type: 'delta', text: text.slice(0, MAX_RESPONSE) },
+      { type: 'sources', sources },
+      { type: 'done', truncated: truncated || text.length > MAX_RESPONSE },
+    ]
+    return new Response(events.map((e) => JSON.stringify(e)).join('\n') + '\n', {
+      headers: streamHeaders,
+    })
+  }
+  if (request.signal.aborted) return json({ error: 'Request cancelled' }, 499)
+  // Deterministic public catalog answers do not call a model or consume its quota.
+  if (local)
+    return answer(
+      local.entries.length || !local.text.startsWith('Matching') ? local.text : INSUFFICIENT,
+      references(index, local.entries),
+    )
   const classification = scopeMessages(input)
   const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
   // First reserve the actual classifier input plus completion budget. The second
   // provider call is independently reserved before generation, under the same limits.
-  const tokens = local ? 1 : bytes(classification) + 256 + 256
+  const tokens = bytes(classification) + 256 + 256
   const config = quotaConfig(env)!
   if (tokens > config.tpm)
     return json(
@@ -129,25 +151,13 @@ export async function handleChat(
   const timeout = AbortSignal.timeout(30000)
   const cancel = new AbortController()
   const signal = AbortSignal.any([request.signal, timeout, cancel.signal])
-  const streamHeaders = {
-    ...headers,
-    'Content-Type': 'application/x-ndjson; charset=utf-8',
-    'X-Accel-Buffering': 'no',
-  }
   async function completedAnswer(
     text: string,
     sources: ReturnType<typeof references>,
     truncated = false,
   ) {
     await quota.release()
-    const events: ChatEvent[] = [
-      { type: 'delta', text: text.slice(0, MAX_RESPONSE) },
-      { type: 'sources', sources },
-      { type: 'done', truncated: truncated || text.length > MAX_RESPONSE },
-    ]
-    return new Response(events.map((e) => JSON.stringify(e)).join('\n') + '\n', {
-      headers: streamHeaders,
-    })
+    return answer(text, sources, truncated)
   }
   function localAnswer(text: string, entries: Entry[] = []) {
     return completedAnswer(text, references(index, entries))
@@ -170,11 +180,6 @@ export async function handleChat(
     return geminiText(messages, maxTokens, env, signal, transport)
   }
 
-  if (local)
-    return localAnswer(
-      local.entries.length || !local.text.startsWith('Matching') ? local.text : INSUFFICIENT,
-      local.entries,
-    )
   let decision: Awaited<ReturnType<typeof classify>>
   try {
     decision = await classify(classification, env, signal, transport)
