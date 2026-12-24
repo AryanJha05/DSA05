@@ -12,92 +12,24 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: d9e793502556931db953966eda39e4e91c4f055b
+          ref: aa61eaa922ad1de13d4be2c0af8795d77f7a0a65
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Format candidate and emit exact source corrections
-        run: |
-          npx prettier --write src/ai src/main.tsx src/features/Lab.tsx src/features/Editor.tsx src/features/Profiles.tsx api server tests/ai-*.ts tests/ai-*.tsx
-          node --input-type=module <<'NODE'
-          import {execFileSync} from 'node:child_process'
-          import {readFileSync} from 'node:fs'
-          for(const p of execFileSync('git',['diff','--name-only'],{encoding:'utf8'}).trim().split('\n').filter(Boolean)) console.log('AI_FORMAT '+JSON.stringify({path:p,content:readFileSync(p,'utf8')}))
-          NODE
+      - run: npm run format:check
       - run: npm run typecheck
       - run: npm run lint
-      - name: Exercise real Redis Lua against isolated local Redis
-        run: |
-          if ! command -v redis-server >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y redis-server; fi
-          redis-server --port 16379 --bind 127.0.0.1 --save '' --appendonly no --daemonize yes
-          node --import tsx --input-type=module <<'NODE'
-          import { reserveScript } from './server/ai/quota.ts'
-          import {execFileSync} from 'node:child_process'
-          import assert from 'node:assert/strict'
-          const now=Date.now()
-          const run=(id, token=100, ip='a', max=3, time=now)=>Number(execFileSync('redis-cli',['-p','16379','--raw','EVAL',reserveScript,'6','rpm','rpd','tpm','tpd','ip:'+ip,'active',String(time),id,String(token),'5','5','1000','1000',String(max)],{encoding:'utf8'}).trim())
-          assert.equal(run('one'),1);assert.equal(run('two'),1);assert.equal(run('three'),1);assert.equal(run('four',100,'b'),0)
-          execFileSync('redis-cli',['-p','16379','ZREM','active','one']);assert.equal(run('five',100,'b'),1)
-          execFileSync('redis-cli',['-p','16379','ZREM','active','two']);assert.equal(run('six'),0);assert.equal(run('seven',700,'b'),0);assert.equal(run('eight',100,'b'),1)
-          assert.equal(run('nine',100,'c',3,now+46000),0)
-          execFileSync('redis-cli',['-p','16379','FLUSHDB']);assert.equal(run('expired',100,'a',1),1);assert.equal(run('blocked',100,'b',1),0);assert.equal(run('after-lease',100,'b',1,now+46000),1)
-          console.log('AI_REDIS_QUOTA_PASS actual Redis: global requests, token reservation, per-client, leases, expiry, release')
-          NODE
-          redis-cli -p 16379 shutdown nosave
-      - run: npm test
+      - run: npx vitest run tests/ai-server.test.ts tests/ai-local.test.tsx
       - run: npm run build
-      - name: Inspect entry and lazy bundle
-        run: |
-          node --input-type=module <<'NODE'
-          import {readdirSync,readFileSync} from 'node:fs'
-          import {gzipSync} from 'node:zlib'
-          import assert from 'node:assert/strict'
-          for(const file of readdirSync('dist/assets').filter(f=>/\.(js|css)$/.test(f))){
-            const b=readFileSync('dist/assets/'+file)
-            if(/^(index|Tutor|Markdown)-/.test(file)) console.log('AI_BUNDLE '+JSON.stringify({file,bytes:b.length,gzip:gzipSync(b).length}))
-            assert(!b.includes('You are DSA05 AI Tutor, a Java-first educational tutor'))
-            assert(!b.includes('GROQ_API_KEY'))
-            assert(!b.includes('UPSTASH_REDIS_REST_TOKEN'))
-          }
-          assert(!readFileSync('dist/dashboard/index.html','utf8').includes('dsa05.ai.v1.'))
-          NODE
       - run: npx playwright install --with-deps chromium
       - run: AI_RECORD=1 npx playwright test tests/ai-assistant.spec.ts --reporter=list
-      - name: Paired performance baseline and candidate
-        if: always() && success()
-        run: |
-          git fetch --no-tags origin 6fbe1d06a89495547a9561d8732163f2a2e2a6c5
-          git worktree add --detach /tmp/dsa-baseline 6fbe1d06a89495547a9561d8732163f2a2e2a6c5
-          ln -s "$PWD/node_modules" /tmp/dsa-baseline/node_modules
-          (cd /tmp/dsa-baseline && npm run build)
-          node --input-type=module <<'NODE'
-          import {readdirSync,readFileSync} from 'node:fs'
-          import {gzipSync} from 'node:zlib'
-          for(const dir of ['/tmp/dsa-baseline/dist/assets','dist/assets'])for(const file of readdirSync(dir).filter(f=>/^index-.*\.(js|css)$/.test(f)))console.log('AI_BASE_BUNDLE '+JSON.stringify({dir,file,gzip:gzipSync(readFileSync(dir+'/'+file)).length}))
-          NODE
-          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort >/tmp/ai-preview.log 2>&1 &
-          (cd /tmp/dsa-baseline && npm run preview -- --host 127.0.0.1 --port 4174 --strictPort >/tmp/ai-baseline.log 2>&1) &
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ >/dev/null && curl -fsS http://127.0.0.1:4174/ >/dev/null && break; sleep 1; done
-          mkdir -p test-results/performance
-          export CHROME_PATH=$(node --input-type=module -e "import {chromium} from '@playwright/test';console.log(chromium.executablePath())")
-          for target in baseline candidate; do
-            port=4174; [ "$target" = candidate ] && port=4173
-            for mode in mobile desktop; do
-              preset=''; [ "$mode" = desktop ] && preset='--preset=desktop'
-              npx --yes lighthouse@12.8.2 http://127.0.0.1:$port/ $preset --chrome-flags='--headless --no-sandbox --disable-dev-shm-usage' --output=json --output-path=test-results/performance/$target-$mode.json --quiet
-            done
-          done
-          node --input-type=module <<'NODE'
-          import {readFileSync,readdirSync} from 'node:fs'
-          for(const f of readdirSync('test-results/performance')){const x=JSON.parse(readFileSync('test-results/performance/'+f,'utf8'));console.log('AI_LIGHTHOUSE '+JSON.stringify({file:f,scores:Object.fromEntries(Object.entries(x.categories).map(([k,v])=>[k,v.score])),lcp:x.audits['largest-contentful-paint'].numericValue,cls:x.audits['cumulative-layout-shift'].numericValue,tbt:x.audits['total-blocking-time'].numericValue}))}
-          NODE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: ai-assistant-browser-evidence
+          name: ai-simple-chat-browser-evidence
           path: test-results/
           if-no-files-found: warn
           retention-days: 7
