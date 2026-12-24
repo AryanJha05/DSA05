@@ -179,29 +179,57 @@ return 1
 `
 // Only public, deterministic answers may degrade to a bounded per-instance guard.
 // Inference always requires a successful atomic Redis reservation.
-let windowMinute = -1, count = 0
-const clients = new Map<string,number>()
-function emergencyLocal(ip:string) {
-  const minute=Math.floor(Date.now()/60000)
-  if(minute!==windowMinute){windowMinute=minute;count=0;clients.clear()}
-  const n=clients.get(ip)||0
-  if(count>=120||n>=20||(!clients.has(ip)&&clients.size>=120))return false
-  count++;clients.set(ip,n+1);return true
-}
-export async function protectLocal(request:Request,env:NodeJS.ProcessEnv,transport:typeof fetch) {
-  const ip=request.headers.get('x-forwarded-for')?.trim()||''
-  if(!isIP(ip))return {allowed:false,redis:false}
-  // Invalid inference settings must not prevent independent local protection.
-  const config=quotaConfig({...env,AI_MAX_RPM:undefined,AI_MAX_RPD:undefined,AI_MAX_TPM:undefined,AI_MAX_TPD:undefined,AI_MAX_CONCURRENT:undefined})
-  if(config){
-    const minute=Math.floor(Date.now()/60000),day=Math.floor(Date.now()/86400000)
-    const hash=createHmac('sha256',config.salt).update(ip).digest('hex')
-    const p='dsa05:{ai-local-v1}:'
-    try{
-      const result=await redis(config,['EVAL',localScript,3,p+'ip:'+hash+':'+minute,p+'minute:'+minute,p+'day:'+day],transport)
-      if(result!==0&&result!==1)throw Error('Invalid local quota')
-      return {allowed:result===1,redis:true}
-    }catch{/* Local-only degraded mode; no provider requests. */}
+let windowMinute = -1,
+  count = 0
+const clients = new Map<string, number>()
+function emergencyLocal(ip: string) {
+  const minute = Math.floor(Date.now() / 60000)
+  if (minute !== windowMinute) {
+    windowMinute = minute
+    count = 0
+    clients.clear()
   }
-  return {allowed:emergencyLocal(ip),redis:false}
+  const n = clients.get(ip) || 0
+  if (count >= 120 || n >= 20 || (!clients.has(ip) && clients.size >= 120)) return false
+  count++
+  clients.set(ip, n + 1)
+  return true
+}
+export async function protectLocal(request: Request, env: NodeJS.ProcessEnv, transport: typeof fetch) {
+  const ip = request.headers.get('x-forwarded-for')?.trim() || ''
+  if (!isIP(ip)) return { allowed: false, redis: false }
+  // Invalid inference settings must not prevent independent local protection.
+  const config = quotaConfig({
+    ...env,
+    AI_MAX_RPM: undefined,
+    AI_MAX_RPD: undefined,
+    AI_MAX_TPM: undefined,
+    AI_MAX_TPD: undefined,
+    AI_MAX_CONCURRENT: undefined,
+  })
+  if (config) {
+    const minute = Math.floor(Date.now() / 60000),
+      day = Math.floor(Date.now() / 86400000)
+    const hash = createHmac('sha256', config.salt).update(ip).digest('hex')
+    const p = 'dsa05:{ai-local-v1}:'
+    try {
+      const result = await redis(
+        config,
+        [
+          'EVAL',
+          localScript,
+          3,
+          p + 'ip:' + hash + ':' + minute,
+          p + 'minute:' + minute,
+          p + 'day:' + day,
+        ],
+        transport,
+      )
+      if (result !== 0 && result !== 1) throw Error('Invalid local quota')
+      return { allowed: result === 1, redis: true }
+    } catch {
+      /* Local-only degraded mode; no provider requests. */
+    }
+  }
+  return { allowed: emergencyLocal(ip), redis: false }
 }

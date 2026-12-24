@@ -17,15 +17,40 @@ export function buildIndex(): Index {
   for (const d of catalog) {
     const program = programs[d.id]
     const info = teaching[d.module - 1]
-    const sections: Section[] = ([
-      ['concept', d.concept],
-      ['steps', d.lines.join('\n')],
-      ['complexity', 'Time: ' + d.time + '; Space: ' + d.space + ' (bounds for the catalog implementation, not necessarily a single operation).'],
-      ['mistake', d.tip],
-      ['example', program ? 'Example input: ' + program.input + '\nExpected output: ' + program.expected + (program.note ? '\n' + program.note : '') : ''],
-      ['approach', info.question + '\n' + info.answer + '\n' + info.extra],
-      ['code', program?.code[0] || ''],
-    ] as [Section['type'], string][]).filter(([, content]) => !!content).map(([type,content])=>({id:'lesson:'+d.id+':'+type,parent:'lesson:'+d.id,type,content}))
+    const sections: Section[] = (
+      [
+        ['concept', d.concept],
+        ['steps', d.lines.join('\n')],
+        [
+          'complexity',
+          'Time: ' +
+            d.time +
+            '; Space: ' +
+            d.space +
+            ' (bounds for the catalog implementation, not necessarily a single operation).',
+        ],
+        ['mistake', d.tip],
+        [
+          'example',
+          program
+            ? 'Example input: ' +
+              program.input +
+              '\nExpected output: ' +
+              program.expected +
+              (program.note ? '\n' + program.note : '')
+            : '',
+        ],
+        ['approach', info.question + '\n' + info.answer + '\n' + info.extra],
+        ['code', program?.code[0] || ''],
+      ] as [Section['type'], string][]
+    )
+      .filter(([, content]) => !!content)
+      .map(([type, content]) => ({
+        id: 'lesson:' + d.id + ':' + type,
+        parent: 'lesson:' + d.id,
+        type,
+        content,
+      }))
     const common = {
       title: d.title,
       module: d.module,
@@ -81,7 +106,16 @@ export function buildIndex(): Index {
       tags: [...p.patterns, ...p.subtopics],
       related: p.labs.map((x) => 'lesson:' + x),
       content: [p.platform + ' ' + p.num, p.level, p.tags, ...(guide ? guide.slice(1) : [])].join('\n'),
-      sections: guide ? guide.slice(1).map((content,n)=>({id:'problem:'+p.id+':coaching-'+n,parent:'problem:'+p.id,type:n===0?'concept':n===1?'approach':'steps',content})) : undefined,
+      sections: guide
+        ? guide
+            .slice(1)
+            .map((content, n) => ({
+              id: 'problem:' + p.id + ':coaching-' + n,
+              parent: 'problem:' + p.id,
+              type: n === 0 ? 'concept' : n === 1 ? 'approach' : 'steps',
+              content,
+            }))
+        : undefined,
     })
   }
   for (const m of modules) {
@@ -94,7 +128,17 @@ export function buildIndex(): Index {
       route: '/learn?q=' + encodeURIComponent(m.title),
       keywords: [m.title, ...m.topics].join(' '),
       content: [n.intro, n.question, n.answer, n.extra, 'Syllabus: ' + m.topics.join(', ')].join('\n'),
-      sections: ([['concept',n.intro],['approach',n.question+'\n'+n.answer+'\n'+n.extra]] as [Section['type'],string][]).map(([type,content])=>({id:'module:'+m.id+':'+type,parent:'module:'+m.id,type,content})),
+      sections: (
+        [
+          ['concept', n.intro],
+          ['approach', n.question + '\n' + n.answer + '\n' + n.extra],
+        ] as [Section['type'], string][]
+      ).map(([type, content]) => ({
+        id: 'module:' + m.id + ':' + type,
+        parent: 'module:' + m.id,
+        type,
+        content,
+      })),
     })
   }
   for (const p of patterns)
@@ -180,12 +224,18 @@ export function buildIndex(): Index {
   for (const e of entries) {
     assert(routes.has(e.route.split('?')[0]), e.route)
     e.related = e.related?.filter((id) => ids.has(id))
-    e.sections = e.sections?.map(s=>({...s,topic:e.title,route:e.route,keywords:e.keywords,related:e.related||[]}))
+    e.sections = e.sections?.map((s) => ({
+      ...s,
+      topic: e.title,
+      route: e.route,
+      keywords: e.keywords,
+      related: e.related || [],
+    }))
   }
-  const chunks=entries.flatMap(e=>e.sections||[])
-  assert.equal(new Set(chunks.map(s=>s.id)).size,chunks.length)
-  assert(chunks.every(s=>ids.has(s.parent)&&routes.has(s.route!.split('?')[0])))
-  console.log('Aryan section count:',chunks.length)
+  const chunks = entries.flatMap((e) => e.sections || [])
+  assert.equal(new Set(chunks.map((s) => s.id)).size, chunks.length)
+  assert(chunks.every((s) => ids.has(s.parent) && routes.has(s.route!.split('?')[0])))
+  console.log('Aryan section count:', chunks.length)
   return { version: 1, entries }
 }
 const index = buildIndex()

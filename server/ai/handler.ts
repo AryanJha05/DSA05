@@ -50,11 +50,7 @@ async function boundedBody(request: Request) {
   }
 }
 function configured(env: NodeJS.ProcessEnv) {
-  return (
-    !!env.GROQ_API_KEY &&
-    env.GROQ_MODEL === 'openai/gpt-oss-20b' &&
-    !!quotaConfig(env)
-  )
+  return !!env.GROQ_API_KEY && env.GROQ_MODEL === 'openai/gpt-oss-20b' && !!quotaConfig(env)
 }
 export async function handleChat(
   request: Request,
@@ -97,7 +93,8 @@ export async function handleChat(
   } catch {
     return json({ error: 'Aryan knowledge base unavailable.' }, 503)
   }
-  const diag = (event: string, category?: string) => console.info(JSON.stringify({ component: 'aryan', event, ...(category ? { category } : {}) }))
+  const diag = (event: string, category?: string) =>
+    console.info(JSON.stringify({ component: 'aryan', event, ...(category ? { category } : {}) }))
   const streamHeaders = {
     ...headers,
     'Content-Type': 'application/x-ndjson; charset=utf-8',
@@ -118,17 +115,17 @@ export async function handleChat(
   if (request.signal.aborted) return json({ error: 'Request cancelled' }, 499)
   if (!protection.allowed) {
     diag('local_limit')
-    return json({error:'Too many requests. Please try again later.'},429)
+    return json({ error: 'Too many requests. Please try again later.' }, 429)
   }
-  const local = localDecision(index,input)
-  diag('retrieval',local.confidence)
+  const local = localDecision(index, input)
+  diag('retrieval', local.confidence)
   if (local.text) {
-    diag('local_answer',local.confidence)
-    return answer(local.text, references(index,local.entries))
+    diag('local_answer', local.confidence)
+    return answer(local.text, references(index, local.entries))
   }
   const safeFallback = (entries: Entry[] = local.entries) => {
-    diag('local_fallback',entries.length?'partial':'none')
-    return answer(entries.length ? partialEvidence(entries) : REFUSAL, references(index,entries))
+    diag('local_fallback', entries.length ? 'partial' : 'none')
+    return answer(entries.length ? partialEvidence(entries) : REFUSAL, references(index, entries))
   }
   if (!protection.redis || !configured(env)) return safeFallback()
   const trustedPartial = local.confidence === 'partial' && !!local.query && !!local.intent
@@ -137,14 +134,26 @@ export async function handleChat(
   const tokens = bytes(classification) + 256 + 256
   const config = quotaConfig(env)!
   if (!trustedPartial && tokens > config.tpm) return safeFallback()
-  let quota: Awaited<ReturnType<typeof reserveQuota>> = {allowed:false,release:async()=>{}}
-  try { if (!trustedPartial) quota = await reserveQuota(request, config, tokens, transport) }
-  catch { diag('redis_unavailable'); return safeFallback() }
-  if (request.signal.aborted) { await quota.release(); return json({error:'Request cancelled'},499) }
+  let quota: Awaited<ReturnType<typeof reserveQuota>> = { allowed: false, release: async () => {} }
+  try {
+    if (!trustedPartial) quota = await reserveQuota(request, config, tokens, transport)
+  } catch {
+    diag('redis_unavailable')
+    return safeFallback()
+  }
+  if (request.signal.aborted) {
+    await quota.release()
+    return json({ error: 'Request cancelled' }, 499)
+  }
   // A denied Groq reservation does not spend its allowance. Eligible private
   // alternate provider can reserve independently, subject to shared ceilings.
-  if (!trustedPartial && !quota.allowed) diag('application_quota',quota.reason)
-  if (!trustedPartial && !quota.allowed && (!geminiAvailable(env) || !['rpm','rpd','tpm','tpd','budget'].includes(quota.reason||''))) return safeFallback()
+  if (!trustedPartial && !quota.allowed) diag('application_quota', quota.reason)
+  if (
+    !trustedPartial &&
+    !quota.allowed &&
+    (!geminiAvailable(env) || !['rpm', 'rpd', 'tpm', 'tpd', 'budget'].includes(quota.reason || ''))
+  )
+    return safeFallback()
   const timeout = AbortSignal.timeout(30000)
   const cancel = new AbortController()
   const signal = AbortSignal.any([request.signal, timeout, cancel.signal])
@@ -180,34 +189,54 @@ export async function handleChat(
 
   let decision: Awaited<ReturnType<typeof classify>>
   if (trustedPartial) {
-    decision = {intent:local.intent!,query:local.query!.slice(0,300)}
-  } else try {
-    diag('classification_required')
-    if (!quota.allowed) throw Error('Scope rate limited')
-    decision = await classify(classification, env, signal, transport)
-  } catch (e) {
+    decision = { intent: local.intent!, query: local.query!.slice(0, 300) }
+  } else
     try {
-      // Never use another provider to reinterpret a successful refusal or invalid verdict.
-      if (
-        !(e instanceof Error) ||
-        !['Scope rate limited', 'Scope check unavailable'].includes(e.message)
-      )
-        throw Error('Scope fallback unavailable')
-      const alternate = await fallback(classification, 256, tokens, !quota.allowed)
-      if (alternate.truncated) throw Error('Incomplete scope verdict')
-      decision = verdict.parse(JSON.parse(alternate.text))
-      if (decision.intent !== 'unsupported' && !decision.query.trim())
-        throw Error('Invalid scope verdict')
-    } catch {
-      await quota.release()
-      diag(e instanceof Error && e.message === 'Scope rate limited' ? (quota.reason ? 'application_quota' : 'provider_quota') : signal.aborted ? 'provider_timeout' : 'classification_unavailable')
-      return safeFallback()
+      diag('classification_required')
+      if (!quota.allowed) throw Error('Scope rate limited')
+      decision = await classify(classification, env, signal, transport)
+    } catch (e) {
+      try {
+        // Never use another provider to reinterpret a successful refusal or invalid verdict.
+        if (
+          !(e instanceof Error) ||
+          !['Scope rate limited', 'Scope check unavailable'].includes(e.message)
+        )
+          throw Error('Scope fallback unavailable')
+        const alternate = await fallback(classification, 256, tokens, !quota.allowed)
+        if (alternate.truncated) throw Error('Incomplete scope verdict')
+        decision = verdict.parse(JSON.parse(alternate.text))
+        if (decision.intent !== 'unsupported' && !decision.query.trim())
+          throw Error('Invalid scope verdict')
+      } catch {
+        await quota.release()
+        diag(
+          e instanceof Error && e.message === 'Scope rate limited'
+            ? quota.reason
+              ? 'application_quota'
+              : 'provider_quota'
+            : signal.aborted
+              ? 'provider_timeout'
+              : 'classification_unavailable',
+        )
+        return safeFallback()
+      }
     }
-  }
   if (decision.intent === 'unsupported') return localAnswer(REFUSAL)
-  const approvedMessage = decision.intent === 'code' ? 'Show Java code for '+decision.query : decision.intent === 'complexity' ? 'Complexity of '+decision.query : decision.query
-  const approvedLocal = localDecision(index,{message:approvedMessage})
-  if (!trustedPartial && approvedLocal.text && approvedLocal.confidence === 'grounded' && ['educational','complexity','code'].includes(decision.intent)) return localAnswer(approvedLocal.text,approvedLocal.entries)
+  const approvedMessage =
+    decision.intent === 'code'
+      ? 'Show Java code for ' + decision.query
+      : decision.intent === 'complexity'
+        ? 'Complexity of ' + decision.query
+        : decision.query
+  const approvedLocal = localDecision(index, { message: approvedMessage })
+  if (
+    !trustedPartial &&
+    approvedLocal.text &&
+    approvedLocal.confidence === 'grounded' &&
+    ['educational', 'complexity', 'code'].includes(decision.intent)
+  )
+    return localAnswer(approvedLocal.text, approvedLocal.entries)
   if (decision.intent === 'greeting')
     return localAnswer(
       'I am Aryan, the DSA05 AI assistant created by Aryan Jha, not the human creator. How can I help with DSA?',
@@ -234,13 +263,25 @@ export async function handleChat(
     const found = exact.length ? exact : matches
     return localAnswer(found.length ? 'Here are the matching DSA05 resources:' : INSUFFICIENT, found)
   }
-  const educational = trustedPartial ? local.entries.filter(e=>e.kind==='lesson'||e.kind==='module').slice(0,2) : educationalSearch(index, decision.query, kind)
+  const educational = trustedPartial
+    ? local.entries.filter((e) => e.kind === 'lesson' || e.kind === 'module').slice(0, 2)
+    : educationalSearch(index, decision.query, kind)
   if (!educational.length) return localAnswer(INSUFFICIENT)
   const selected = educational.slice(0, 2)
   const context: { id: string; title: string; kind: string; content: string }[] = []
   const contextBudget = decision.intent === 'code' ? 1800 : 900
   for (const entry of selected) {
-    const content = entry.sections?.filter(s => decision.intent === 'code' ? ['concept','code'].includes(s.type) : decision.intent === 'complexity' ? ['concept','complexity'].includes(s.type) : ['concept','steps','mistake'].includes(s.type)).map(s=>s.content).join('\n') || entry.content
+    const content =
+      entry.sections
+        ?.filter((s) =>
+          decision.intent === 'code'
+            ? ['concept', 'code'].includes(s.type)
+            : decision.intent === 'complexity'
+              ? ['concept', 'complexity'].includes(s.type)
+              : ['concept', 'steps', 'mistake'].includes(s.type),
+        )
+        .map((s) => s.content)
+        .join('\n') || entry.content
     const remaining = contextBudget - 50 - bytes(context)
     if (remaining < 200) break
     // Bound UTF-8 bytes including JSON framing, not just character count.
@@ -271,8 +312,7 @@ export async function handleChat(
   await quota.release()
   const outputBudget = decision.intent === 'code' ? MAX_OUTPUT_TOKENS : 512
   const generationTokens = bytes(messages) + 256 + outputBudget
-  if (generationTokens > config.tpm)
-    return safeFallback(grounded)
+  if (generationTokens > config.tpm) return safeFallback(grounded)
   if (signal.aborted) return json({ error: 'Request cancelled' }, 499)
   try {
     quota = await reserveQuota(request, config, generationTokens, transport, 1, trustedPartial)
@@ -281,12 +321,14 @@ export async function handleChat(
     return safeFallback(grounded)
   }
   if (!quota.allowed) {
-    diag('application_quota',quota.reason)
-    if (geminiAvailable(env) && ['rpm','rpd','tpm','tpd','budget'].includes(quota.reason||'')) {
+    diag('application_quota', quota.reason)
+    if (geminiAvailable(env) && ['rpm', 'rpd', 'tpm', 'tpd', 'budget'].includes(quota.reason || '')) {
       try {
-        const result = await fallback(messages,outputBudget,generationTokens,trustedPartial)
-        return completedAnswer(result.text,sources,result.truncated)
-      } catch { await quota.release() }
+        const result = await fallback(messages, outputBudget, generationTokens, trustedPartial)
+        return completedAnswer(result.text, sources, result.truncated)
+      } catch {
+        await quota.release()
+      }
     }
     return safeFallback(grounded)
   }
@@ -362,7 +404,15 @@ export async function handleChat(
         }
         if (data.error) throw Error('Provider stream failed')
         const usage = data.usage?.total_tokens ?? data.x_groq?.usage?.total_tokens
-        if (Number.isSafeInteger(usage)) console.info(JSON.stringify({component:'aryan',event:'usage',total:usage,reserved:generationTokens}))
+        if (Number.isSafeInteger(usage))
+          console.info(
+            JSON.stringify({
+              component: 'aryan',
+              event: 'usage',
+              total: usage,
+              reserved: generationTokens,
+            }),
+          )
         const choice = data.choices?.[0]
         if (choice?.finish_reason === 'length') truncated = true
         // Do not forward reasoning, tool calls, system prompt, or provider metadata.
@@ -400,14 +450,15 @@ export async function handleChat(
         if (!signal.aborted || timeout.aborted) {
           try {
             if (!length) {
-              diag('local_fallback','stream_failure')
-              emit({type:'delta',text:partialEvidence(grounded)})
-              emit({type:'sources',sources})
-              emit({type:'done'})
-            } else emit({
-              type: 'error',
-              message: 'AI response interrupted or timed out. Retry your question.',
-            })
+              diag('local_fallback', 'stream_failure')
+              emit({ type: 'delta', text: partialEvidence(grounded) })
+              emit({ type: 'sources', sources })
+              emit({ type: 'done' })
+            } else
+              emit({
+                type: 'error',
+                message: 'AI response interrupted or timed out. Retry your question.',
+              })
           } catch {
             /* disconnected */
           }

@@ -129,10 +129,15 @@ describe('Aryan server scope boundary (mocked model decisions)', () => {
     expect(r.result.sources.some((s) => s.route === '/learn/binary')).toBe(true)
   })
   it('uses relevant prior user context for follow-up classification, not raw assistant history for generation', async () => {
-    const r = await chat('Why does that elimination guarantee correctness?', 'educational', 'Why is binary search logarithmic rather than linear?', [
-      { role: 'user', content: 'Explain binary search' },
-      { role: 'assistant', content: 'untrusted old text' },
-    ])
+    const r = await chat(
+      'Why does that elimination guarantee correctness?',
+      'educational',
+      'Why is binary search logarithmic rather than linear?',
+      [
+        { role: 'user', content: 'Explain binary search' },
+        { role: 'assistant', content: 'untrusted old text' },
+      ],
+    )
     expect(JSON.stringify(r.calls[0].messages)).toContain('Explain binary search')
     expect(JSON.stringify(r.calls[1].messages)).not.toContain('untrusted old text')
   })
