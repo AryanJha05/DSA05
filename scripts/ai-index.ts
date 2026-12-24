@@ -1,0 +1,89 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import assert from 'node:assert/strict'
+import { catalog, modules, unit } from '../src/data/catalog'
+import { problems } from '../src/data/problems'
+import { programs } from '../src/data/programs'
+import { teaching } from '../src/data/teaching'
+import { coaching } from '../src/data/coaching'
+import { patterns } from '../src/data/patterns'
+import { paths } from '../src/data/paths'
+import { exercises, exerciseUrl } from '../src/data/exercises'
+import { exerciseCode } from '../src/data/exerciseCode'
+import { basicRoutes, metadata } from '../src/seo'
+import type { Entry, Index } from '../server/ai/knowledge-types'
+
+export function buildIndex(): Index {
+  const entries: Entry[] = []
+  for (const d of catalog) {
+    const common = {
+      title: d.title,
+      module: d.module,
+      level: d.level,
+      keywords: d.title + ' ' + unit(d.module).title + ' ' + d.id,
+      content: [d.concept, 'Time: ' + d.time, 'Space: ' + d.space, d.tip, d.lines.join('; ')].join('\n'),
+      java: programs[d.id]?.code[0],
+    }
+    entries.push({ ...common, id: 'lesson:' + d.id, kind: 'lesson', route: '/learn/' + d.id, related: ['visual:' + d.id] })
+    entries.push({ ...common, id: 'visual:' + d.id, kind: 'visualization', route: '/lab/' + d.id, related: ['lesson:' + d.id] })
+  }
+  for (const d of exercises) {
+    entries.push({
+      id: 'visual:' + d.id, title: d.title, kind: 'visualization', route: exerciseUrl(d),
+      keywords: d.title + ' ' + unit(d.module).title, module: d.module, level: d.level,
+      content: [d.concept, d.time, d.space, d.tip, d.lines.join('; ')].join('\n'),
+      java: exerciseCode(d.id), related: ['lesson:' + d.parent, 'problem:' + d.problem],
+    })
+  }
+  for (const p of problems) {
+    const guide = coaching[p.id]
+    entries.push({
+      id: 'problem:' + p.id, title: p.name, kind: 'problem', route: '/problems/' + p.id,
+      keywords: p.search, module: p.module, level: p.level, platform: p.platform, number: p.num,
+      topics: p.topics, tags: [...p.patterns, ...p.subtopics], related: p.labs.map(x => 'lesson:' + x),
+      content: [p.platform + ' ' + p.num, p.level, p.tags, ...(guide ? guide.slice(1) : [])].join('\n'),
+    })
+  }
+  for (const m of modules) {
+    const n = teaching[m.id - 1]
+    entries.push({
+      id: 'module:' + m.id, title: m.title, kind: 'module', module: m.id,
+      route: '/learn?q=' + encodeURIComponent(m.title), keywords: [m.title, ...m.topics].join(' '),
+      content: [n.intro, n.question, n.answer, n.extra, 'Syllabus: ' + m.topics.join(', ')].join('\n'),
+    })
+  }
+  for (const p of patterns) entries.push({
+    id: 'pattern:' + p.id, title: p.title, kind: 'pattern', route: '/patterns?q=' + encodeURIComponent(p.title),
+    keywords: p.title, content: [p.when, p.avoid, p.template, p.example].join('\n'), related: ['lesson:' + p.id],
+  })
+  paths.forEach(([title, order, days], i) => entries.push({
+    id: 'roadmap:' + i, title, kind: 'roadmap', route: '/roadmap?path=' + i, keywords: title,
+    content: (days ? days + ' days. ' : '') + order.map(n => unit(n).title).join(' → '),
+  }))
+  const aliases: Record<string, string> = {
+    '/': 'home homepage', '/home': 'study workspace', '/profiles': 'profile change switch learner',
+    '/playground': 'playground editor coding sandbox', '/interview': 'interview preparation placement',
+    '/revision': 'revision review flashcards cheat sheets', '/problems': 'practice problem library',
+    '/learn': 'learn lessons', '/visualizers': 'visualizations visualizers labs',
+    '/settings': 'settings preferences backup', '/roadmap': 'roadmap study plan',
+    '/patterns': 'patterns library', '/bookmarks': 'bookmarks saved', '/dashboard': 'dashboard progress',
+  }
+  for (const route of basicRoutes.filter(x => x !== '/404')) {
+    const m = metadata(route)
+    entries.push({ id: 'page:' + route, title: m.title, kind: 'page', route,
+      keywords: aliases[route] || route.slice(1), content: m.description })
+  }
+  const ids = new Set(entries.map(e => e.id))
+  assert.equal(ids.size, entries.length)
+  assert.equal(entries.filter(e => e.kind === 'problem').length, problems.length)
+  assert.equal(entries.filter(e => e.kind === 'visualization').length, catalog.length + exercises.length)
+  const routes = new Set([...basicRoutes, ...catalog.flatMap(d => ['/learn/' + d.id, '/lab/' + d.id, '/playground/' + d.id]), ...problems.map(p => '/problems/' + p.id)])
+  for (const e of entries) {
+    assert(routes.has(e.route.split('?')[0]), e.route)
+    e.related = e.related?.filter(id => ids.has(id))
+  }
+  return { version: 1, entries }
+}
+const index = buildIndex()
+mkdirSync('server/ai/generated', { recursive: true })
+writeFileSync('server/ai/generated/knowledge.json', JSON.stringify(index))
+console.log('Aryan public knowledge index:', index.entries.length, 'entries;', problems.length, 'problems;', catalog.length + exercises.length, 'visualizations')
