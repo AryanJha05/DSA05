@@ -1,0 +1,130 @@
+name: Simple AI production recheck
+on:
+  push:
+    branches: [qa/simple-ai-production-recheck]
+    paths: [.github/workflows/simple-ai-production-recheck.yml]
+permissions:
+  contents: read
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Real public production browser and bounded requests
+        run: |
+          mkdir -p test-results/live
+          node --input-type=module <<'NODE'
+          import {chromium} from '@playwright/test'
+          import assert from 'node:assert/strict'
+          import {writeFileSync} from 'node:fs'
+          const origin='https://dsa05.vercel.app'
+          const check=await fetch(origin+'/api/ai/chat')
+          assert.equal(check.status,200)
+          assert.deepEqual(await check.json(),{configured:true})
+          const browser=await chromium.launch({headless:true})
+          const context=await browser.newContext({viewport:{width:1440,height:960},recordVideo:{dir:'test-results/live'}})
+          const page=await context.newPage()
+          const results={origin,configured:true,requests:[],checks:{}}
+          const apiRequests=[]
+          page.on('request',r=>{if(r.url()===origin+'/api/ai/chat'&&r.method()==='POST')apiRequests.push(r.postDataJSON())})
+          try{
+            await page.goto(origin+'/learn/binary',{waitUntil:'domcontentloaded'})
+            await page.locator('html[data-ready=true]').waitFor()
+            const main=await page.locator('main').boundingBox()
+            await page.getByRole('button',{name:'Ask DSA05 AI'}).click()
+            const panel=page.getByRole('dialog',{name:'DSA05 AI'})
+            const input=page.getByRole('textbox',{name:'Type your question'})
+            await panel.waitFor()
+            assert.equal(await panel.locator('input[type=checkbox], select, input[type=file]').count(),0)
+            assert.equal(await panel.locator('.ai-greeting').innerText(),'Hi! How can I help you today?')
+            assert.deepEqual(await page.locator('main').boundingBox(),main)
+            assert.equal(await panel.evaluate(e=>getComputedStyle(e).width),'380px')
+            assert.equal(await panel.evaluate(e=>getComputedStyle(e).height),'500px')
+            async function ask(question,pattern){
+              const start=Date.now()
+              await input.fill(question)
+              const response=page.waitForResponse(r=>r.url()===origin+'/api/ai/chat'&&r.request().method()==='POST')
+              await page.getByRole('button',{name:'Send message'}).click()
+              const res=await response
+              const body=await res.text()
+              assert.equal(res.status(),200,body.slice(0,250))
+              assert.match(res.headers()['content-type'],/application\/x-ndjson/)
+              const events=body.trim().split('\n').map(JSON.parse)
+              const deltas=events.filter(e=>e.type==='delta')
+              const answer=deltas.map(e=>e.text).join('')
+              assert.ok(deltas.length>1,'expected multiple genuine deltas')
+              assert.ok(events.some(e=>e.type==='done'),'stream completion')
+              assert.match(answer,pattern)
+              await page.getByRole('button',{name:'Send message'}).waitFor()
+              assert.match(await panel.locator('.ai-assistant').last().innerText(),pattern)
+              results.requests.push({question,status:res.status(),deltas:deltas.length,durationMs:Date.now()-start,answer})
+              console.log('LIVE_AI_RESULT '+JSON.stringify(results.requests.at(-1)))
+            }
+            await ask('What is the time complexity of iterative binary search? Give a concise answer.',/O\s*\(\s*log\s*[_ ]?2?\s*n\s*\)/i)
+            await ask('And what is its auxiliary space complexity? Answer in one sentence.',/O\s*\(\s*1\s*\)/i)
+            assert.deepEqual(Object.keys(apiRequests[0]).sort(),['message'])
+            assert.deepEqual(Object.keys(apiRequests[1]).sort(),['history','message'])
+            assert.equal(apiRequests[1].history[0].content,apiRequests[0].message)
+            results.checks.followupHistory=true
+            await page.screenshot({path:'test-results/live/desktop-real-response.png',animations:'disabled'})
+            // Third and final model request: stop while generation is pending.
+            await input.fill('Explain Java merge sort in detail, including implementation and examples.')
+            const failed=page.waitForEvent('requestfailed',{predicate:r=>r.url()===origin+'/api/ai/chat'&&r.method()==='POST',timeout:15000}).catch(()=>null)
+            await page.getByRole('button',{name:'Send message'}).click()
+            await page.getByRole('button',{name:'Stop generation'}).click()
+            await page.getByRole('button',{name:'Send message'}).waitFor()
+            const aborted=await failed
+            results.checks.stopUI=true
+            results.checks.cancelledRequest=!!aborted
+            await page.getByRole('button',{name:'New chat'}).click()
+            assert.equal(await panel.locator('.ai-user').count(),0)
+            assert.equal(await input.inputValue(),'')
+            results.checks.newChat=true
+            await page.getByRole('button',{name:'Close AI'}).click()
+            await panel.waitFor({state:'hidden'})
+            await page.getByRole('button',{name:'Toggle theme'}).click()
+            await page.getByRole('button',{name:'Ask DSA05 AI'}).click()
+            await panel.waitFor()
+            await page.screenshot({path:'test-results/live/desktop-light.png',animations:'disabled'})
+            for(const width of [320,390,414,768,1440]){
+              await page.setViewportSize({width,height:844})
+              await panel.waitFor()
+              const box=await panel.boundingBox()
+              assert.ok(box&&box.x>=-1&&box.x+box.width<=width+1)
+              assert.ok(await input.isVisible())
+              assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+              if(width===390)await page.screenshot({path:'test-results/live/mobile-390.png',animations:'disabled'})
+            }
+            results.checks.responsive=true
+            results.checks.theme=true
+            const invalid=await page.evaluate(async()=>{const r=await fetch('/api/ai/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:'',context:'private'})});return {status:r.status,body:await r.json()}})
+            assert.equal(invalid.status,400)
+            results.checks.invalidRequest=invalid.status
+            const site=await fetch(origin+'/sitemap.xml')
+            assert.equal((await site.text()).match(/<loc>/g).length,333)
+            const dashboard=await fetch(origin+'/dashboard')
+            assert.match(await dashboard.text(),/data-startup-placeholder/)
+            results.checks.sitemap=333
+            results.checks.skeleton=true
+            console.log('LIVE_AI_CHECKS '+JSON.stringify(results.checks))
+          }finally{
+            writeFileSync('test-results/live/results.json',JSON.stringify(results,null,2))
+            await context.close()
+            await browser.close()
+          }
+          NODE
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: simple-ai-production-evidence
+          path: test-results/live/
+          retention-days: 7
