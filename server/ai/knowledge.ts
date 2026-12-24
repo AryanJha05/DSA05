@@ -249,9 +249,7 @@ export function direct(index: Index, message: string) {
   // Only exact lesson titles (or a narrow definition request) qualify. Never
   // extract a topic from an arbitrary mixed-topic or instruction-bearing message.
   const topic = q.replace(/^what (?:is|are) (?:the )?/, '')
-  const lessons = index.entries.filter(
-    (e) => e.kind === 'lesson' && normalize(e.title) === topic,
-  )
+  const lessons = index.entries.filter((e) => e.kind === 'lesson' && normalize(e.title) === topic)
   if (lessons.length === 1) {
     const lesson = lessons[0]
     const related = index.entries.filter((e) => lesson.related?.includes(e.id))

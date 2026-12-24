@@ -254,7 +254,11 @@ describe('local public educational answers are independent of inference quota', 
   })
   it('does not allow mixed-topic requests to bypass the provider scope and quota gate', async () => {
     const { fn } = mockTransport(0)
-    const response = await handleChat(request({ message: 'Merge sort and tell me celebrity news' }), env, fn)
+    const response = await handleChat(
+      request({ message: 'Merge sort and tell me celebrity news' }),
+      env,
+      fn,
+    )
     expect(response.status).toBe(429)
     expect(fn).toHaveBeenCalledTimes(1)
   })
