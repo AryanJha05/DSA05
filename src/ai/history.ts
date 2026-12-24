@@ -15,7 +15,11 @@ const conversation = z.strictObject({
   draft: z.string().max(MAX_MESSAGE),
   messages: z.array(message).max(60),
 })
-const vault = z.strictObject({ version: z.literal(1), active: z.string(), chats: z.array(conversation).max(20) })
+const vault = z.strictObject({
+  version: z.literal(1),
+  active: z.string(),
+  chats: z.array(conversation).max(20),
+})
 export type Message = z.infer<typeof message>
 export type Conversation = z.infer<typeof conversation>
 export type History = z.infer<typeof vault>
@@ -32,9 +36,11 @@ export function loadHistory(profile: string, storage?: Pick<Storage, 'getItem'>)
     const raw = (storage ?? localStorage).getItem(historyKey(profile))
     if (raw && raw.length <= 1000000) {
       const v = vault.parse(JSON.parse(raw))
-      if (v.chats.some(c => c.id === v.active)) return v
+      if (v.chats.some((c) => c.id === v.active)) return v
     }
-  } catch { /* Local history is optional. */ }
+  } catch {
+    /* Local history is optional. */
+  }
   return emptyHistory()
 }
 export function saveHistory(profile: string, history: History, storage?: Pick<Storage, 'setItem'>) {
@@ -44,10 +50,16 @@ export function saveHistory(profile: string, history: History, storage?: Pick<St
     const target = storage ?? localStorage
     target.setItem(historyKey(profile), raw)
     return true
-  } catch { return false }
+  } catch {
+    return false
+  }
 }
-export function updateChat(history: History, id: string, change: (c: Conversation) => Conversation): History {
-  return { ...history, chats: history.chats.map(c => c.id === id ? change(c) : c) }
+export function updateChat(
+  history: History,
+  id: string,
+  change: (c: Conversation) => Conversation,
+): History {
+  return { ...history, chats: history.chats.map((c) => (c.id === id ? change(c) : c)) }
 }
 export function titleFrom(text: string) {
   return text.replace(/\s+/g, ' ').trim().slice(0, 64) || 'New chat'

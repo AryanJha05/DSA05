@@ -289,8 +289,26 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   useEffect(() => {
     if (tab !== 'Visualization' || !f) return
     return registerAIContext('visualization', () => ({
-      kind: 'visualization', title: d.title + ' · step ' + (i + 1),
-      text: JSON.stringify({ algorithm: d.title, step: Math.min(i + 1, frames.length), total: frames.length, explanation: f.text, line: f.line, values: f.values, active: f.active, done: f.done, variables: f.v, grid: f.grid, edges: f.edges, calls: f.calls, parents: f.parents, links: f.links, selected: f.selected, auxiliary: f.auxiliary }),
+      kind: 'visualization',
+      title: d.title + ' · step ' + (i + 1),
+      text: JSON.stringify({
+        algorithm: d.title,
+        step: Math.min(i + 1, frames.length),
+        total: frames.length,
+        explanation: f.text,
+        line: f.line,
+        values: f.values,
+        active: f.active,
+        done: f.done,
+        variables: f.v,
+        grid: f.grid,
+        edges: f.edges,
+        calls: f.calls,
+        parents: f.parents,
+        links: f.links,
+        selected: f.selected,
+        auxiliary: f.auxiliary,
+      }),
     }))
   }, [tab, f, i, frames.length, d.title])
   const wins = useStore((x) => x.data.quizzes['predict/' + id]?.[0] ?? 0)

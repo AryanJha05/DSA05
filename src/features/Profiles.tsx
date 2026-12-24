@@ -13,12 +13,22 @@ export default function Profiles() {
       if (
         type === 'delete' &&
         !confirm(
-          'Permanently delete ' + active.name + ' and all their progress and drafts from this browser?',
+          'Permanently delete ' + active.name + ' and all their progress, drafts and AI conversations from this browser?',
         )
       )
         return
       const ok = editProfile(type, text)
-      if (ok) setValue('')
+      if (ok) {
+        setValue('')
+        if (type === 'delete') {
+          try {
+            localStorage.removeItem('dsa05.ai.v1.' + active.id)
+          } catch {
+            setStatus('Profile removed, but browser storage did not allow clearing its AI history.')
+            return
+          }
+        }
+      }
       setStatus(ok ? 'Saved locally.' : 'Change was not saved. Export your work before reloading.')
     } catch (e) {
       setStatus((e as Error).message)
