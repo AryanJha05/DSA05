@@ -1,4 +1,4 @@
-name: Aryan reliability verification
+name: Aryan independent reliability verification
 on:
   push:
     branches: [qa/aryan-reliability-verify]
@@ -7,7 +7,12 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 15
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
@@ -18,9 +23,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Format and emit exact changed source
+      - name: Format twice and emit final source
         run: |
           git diff --name-only c4ef92534dbd38cbbd3f8927625074d9dc2b26d3 HEAD | grep -E '\.(ts|tsx|css)$' | xargs npx prettier --write
+          git diff --name-only c4ef92534dbd38cbbd3f8927625074d9dc2b26d3 HEAD | grep -E '\.(ts|tsx|css)$' | xargs npx prettier --write
+          npm run format:check
           node --input-type=module <<'NODE'
           import { execFileSync } from 'node:child_process'
           import { readFileSync } from 'node:fs'
@@ -30,6 +37,16 @@ jobs:
       - run: npm run lint
       - run: npm run ai:index
       - run: npx vitest run tests/ai-server.test.ts tests/aryan-knowledge.test.ts tests/ai-local.test.tsx
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq redis-tools
+      - run: node --import tsx scripts/aryan-redis-acceptance.ts
+      - name: Observe current public production baseline
+        run: |
+          node --input-type=module <<'NODE'
+          const origin='https://dsa05.vercel.app'
+          const res=await fetch(origin+'/api/ai/chat',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({message:'What is merge in merge sort?'})})
+          const body=(await res.text()).slice(0,3000)
+          console.log('ARYAN_BASELINE '+JSON.stringify({status:res.status,body}))
+          NODE
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e -- tests/ai-assistant.spec.ts --reporter=list
@@ -38,6 +55,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
-          name: aryan-reliability-evidence
+          name: aryan-reliability-acceptance-evidence
           path: test-results/
           retention-days: 7
