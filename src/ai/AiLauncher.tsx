@@ -5,12 +5,13 @@ import { SkeletonGroup, SkeletonText } from '../components/Skeleton'
 import './launcher.css'
 
 const Tutor = lazy(() => import('./Tutor'))
-class TutorBoundary extends Component<{ children: ReactNode; close: () => void }> {
+class TutorBoundary extends Component<{ children: ReactNode; close: () => void; open: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() {
     return { failed: true }
   }
   render() {
+    if (this.state.failed && !this.props.open) return null
     return this.state.failed ? (
       <div className="ai-load" role="alert">
         <p>AI could not load. Reload to retry; your workspace is unaffected.</p>
@@ -58,7 +59,7 @@ export function AiLauncher() {
       </button>
       {loaded && (
         <div className="ai-host">
-          <TutorBoundary key={profile} close={close}>
+          <TutorBoundary key={profile} close={close} open={open}>
             <Suspense
               fallback={
                 open ? (

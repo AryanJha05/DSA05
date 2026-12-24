@@ -123,6 +123,25 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
     Announce('New chat')
     composer.current?.focus()
   }
+  function stop() {
+    const controller = aborter.current
+    if (!controller) return
+    aborter.current = null
+    controller.abort()
+    if (pending?.text) {
+      Messages(
+        (v) =>
+          [
+            ...v,
+            { role: 'user', text: pending.question, stopped: true },
+            { role: 'assistant', text: pending.text, stopped: true },
+          ].slice(-60) as Message[],
+      )
+      Draft((v) => (v.trim() === pending.question ? '' : v))
+    }
+    Pending(null)
+    Announce('Generation stopped')
+  }
   async function send() {
     const question = draft.trim()
     if (aborter.current || !question) return
@@ -171,15 +190,15 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
       })
       const stream = await consumeChat(res, (text) => {
         output += text
-        if (alive.current) Pending({ question, text: output })
+        if (alive.current && aborter.current === controller) Pending({ question, text: output })
       })
       complete = true
       limited = stream.truncated
     } catch (e) {
-      if (alive.current && !controller.signal.aborted)
+      if (alive.current && aborter.current === controller && !controller.signal.aborted)
         ErrorText(e instanceof Error ? e.message : 'AI unavailable. Please retry.')
     } finally {
-      if (alive.current) {
+      if (alive.current && aborter.current === controller) {
         const stopped = controller.signal.aborted
         if (complete || (stopped && output)) {
           Messages(
@@ -195,7 +214,7 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
         Pending(null)
         Announce(stopped ? 'Generation stopped' : complete ? 'Response complete' : 'Response failed')
       }
-      aborter.current = null
+      if (aborter.current === controller) aborter.current = null
     }
   }
 
@@ -337,7 +356,7 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
                 className="ai-icon"
                 aria-label="Stop generation"
                 title="Stop generation"
-                onClick={() => aborter.current?.abort()}
+                onClick={stop}
               >
                 <Square />
               </button>
