@@ -12,6 +12,7 @@ import './components/route-skeleton.css'
 import { publicPage } from './navigation'
 import { changesPrerenderedView } from './components/loading-view'
 import { Shell, Boundary, type Ready } from './Shell'
+import { AiLauncher } from './ai/AiLauncher'
 
 async function start() {
   const root = document.getElementById('root')!
@@ -37,6 +38,7 @@ async function start() {
     <Boundary>
       <BrowserRouter>
         <Shell ready={ready} />
+        <AiLauncher />
       </BrowserRouter>
     </Boundary>
   )
