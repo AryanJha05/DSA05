@@ -1,0 +1,43 @@
+name: Aryan focused verification
+on:
+  push:
+    branches: [qa/aryan-rag-verify]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Format changed source and emit exact files
+        run: |
+          git diff --name-only 995706062bc73224bc6ff543816545dc5742f0f5 HEAD | grep -E '\.(ts|tsx|css)$' | xargs npx prettier --write
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process'
+          import { readFileSync } from 'node:fs'
+          for (const path of execFileSync('git',['diff','--name-only'],{encoding:'utf8'}).trim().split('\n').filter(Boolean)) console.log('ARYAN_FORMAT '+JSON.stringify({path,content:readFileSync(path,'utf8')}))
+          NODE
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run ai:index
+      - run: npx vitest run tests/aryan-knowledge.test.ts tests/ai-server.test.ts tests/ai-local.test.tsx
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e -- tests/ai-assistant.spec.ts --reporter=list
+        env:
+          AI_RECORD: '1'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: aryan-browser-evidence
+          path: test-results/
+          retention-days: 7
