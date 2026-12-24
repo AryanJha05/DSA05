@@ -272,7 +272,10 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
           }}
         >
           <article className="ai-message ai-assistant ai-greeting">
-            <p>Hi! I'm Aryan, your DSA05 AI assistant. Ask me about algorithms, coding problems, visualizations, or finding your way around DSA05.</p>
+            <p>
+              Hi! I'm Aryan, your DSA05 AI assistant. Ask me about algorithms, coding problems,
+              visualizations, or finding your way around DSA05.
+            </p>
           </article>
           {messages.map((m, i) => (
             <article key={i} className={'ai-message ai-' + m.role}>
@@ -285,7 +288,18 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
                   {!!m.sources?.length && (
                     <section className="ai-sources" aria-label="Learn more on DSA05">
                       <small>Learn more on DSA05</small>
-                      {m.sources.map(s => <Link key={s.id} to={s.route} onClick={() => { if (matchMedia('(max-width: 620px)').matches) close() }}><strong>{s.title}</strong>{s.detail && <small>{s.detail}</small>}</Link>)}
+                      {m.sources.map((s) => (
+                        <Link
+                          key={s.id}
+                          to={s.route}
+                          onClick={() => {
+                            if (matchMedia('(max-width: 620px)').matches) close()
+                          }}
+                        >
+                          <strong>{s.title}</strong>
+                          {s.detail && <small>{s.detail}</small>}
+                        </Link>
+                      ))}
                     </section>
                   )}
                   {m.stopped && <small>Stopped or output limit reached</small>}
