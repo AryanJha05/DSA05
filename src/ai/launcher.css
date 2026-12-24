@@ -1,0 +1,53 @@
+.ai-launcher {
+  position: fixed;
+  z-index: 70;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: max(20px, env(safe-area-inset-bottom));
+  height: 54px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 28px;
+  background: var(--surface);
+  color: var(--gold);
+  border: 1px solid var(--gold);
+  box-shadow: 0 5px 24px var(--tint), var(--shadow);
+  font-weight: 650;
+  transition: transform 180ms ease;
+}
+.ai-launcher:hover { transform: translateY(-3px); }
+.ai-launcher svg { width: 22px; height: 22px; }
+.ai-host[hidden] { display: none; }
+.ai-load {
+  position: fixed;
+  z-index: 71;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: 86px;
+  width: min(400px, calc(100vw - 32px));
+  padding: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.ai-load .row { margin-bottom: 16px; }
+body:has(.lab.full, .full .editorbox, dialog[open]:not(.ai-panel)) .ai-launcher,
+body:has(.lab.full, .full .editorbox, dialog[open]:not(.ai-panel)) .ai-host { display: none; }
+@media (max-width: 620px) {
+  .ai-launcher {
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: 50px;
+    height: 50px;
+    padding: 0;
+    justify-content: center;
+  }
+  .ai-launcher span { display: none; }
+  /* The visualization and editor controls take priority on small displays. */
+  body:has(.player, .editorbox) .ai-launcher { bottom: auto; top: calc(70px + env(safe-area-inset-top)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-launcher { transition: none; }
+  .ai-launcher:hover { transform: none; }
+}

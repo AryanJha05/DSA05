@@ -1,3 +1,4 @@
+import { registerAIContext } from '../ai/bridge'
 import { LessonCodeSkeleton } from '../components/RouteSkeleton'
 import { studyView, studyViews } from '../components/loading-view'
 import { Hanoi, HanoiCode } from './Hanoi'
@@ -285,6 +286,13 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   const extra = useMemo(() => (third ? lane(third, input, g) : []), [third, input, g])
   const last = Math.max(frames.length, compare.length, extra.length) - 1
   const f = frames[Math.min(i, frames.length - 1)]
+  useEffect(() => {
+    if (tab !== 'Visualization' || !f) return
+    return registerAIContext('visualization', () => ({
+      kind: 'visualization', title: d.title + ' · step ' + (i + 1),
+      text: JSON.stringify({ algorithm: d.title, step: Math.min(i + 1, frames.length), total: frames.length, explanation: f.text, line: f.line, values: f.values, active: f.active, done: f.done, variables: f.v, grid: f.grid, edges: f.edges, calls: f.calls, parents: f.parents, links: f.links, selected: f.selected, auxiliary: f.auxiliary }),
+    }))
+  }, [tab, f, i, frames.length, d.title])
   const wins = useStore((x) => x.data.quizzes['predict/' + id]?.[0] ?? 0)
   const challenge = guided && !other
   const wantsPause = challenge && checkpoint(frames, i)
