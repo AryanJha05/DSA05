@@ -35,3 +35,7 @@ Corrected exact preview at d9e7935: dpl_Cwcp1sY9WqXdHw7hfAzjKUKKZx61 READY; auth
 ## Outstanding verification
 
 Final exact-head full regression, actual authorized Groq credentials/model benchmark/stream/cancellation, actual free-tier Redis account and live quota test, protected preview interactive browser testing and independent acceptance. Real mobile software keyboard behavior, exact launcher overlap across all page/control combinations and long-session/multi-tab behavior require further independent review. No image capability claimed. The QA-only branch is not a merge candidate.
+
+## Full-regression release correction
+
+Quality run [51473886905](https://github.com/AryanJha05/DSA05/actions/runs/51473886905) completed 124/126 browser tests; both failures were WCAG label-content-name mismatch on the launcher (visible label AI Tutor, accessible name Ask DSA05 AI). Corrected visible label to match accessible name without weakening either accessibility test. Re-run exact-head Quality. No Groq or Redis environment variables are configured in the Vercel project; live inference remains fail-closed until actual provider and quota account verification.

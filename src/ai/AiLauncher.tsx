@@ -55,7 +55,7 @@ export function AiLauncher() {
         }}
       >
         {open ? <X /> : <Sparkles />}
-        <span>AI Tutor</span>
+        <span>Ask DSA05 AI</span>
       </button>
       {loaded && (
         <div hidden={!open} className="ai-host">
