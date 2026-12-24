@@ -20,7 +20,21 @@ export const chatRequest = z
   })
   .refine((v) => (v.history || []).reduce((n, m) => n + m.content.length, 0) <= MAX_HISTORY)
 export type ChatRequest = z.infer<typeof chatRequest>
+export const sourceSchema = z.strictObject({
+  id: z.string().max(200),
+  title: z.string().min(1).max(250),
+  detail: z.string().max(400),
+  route: z
+    .string()
+    .max(500)
+    .refine((r) => !r.startsWith('//'))
+    .pipe(
+      z.string().regex(/^\/(?:[a-zA-Z0-9_-]+\/?)*(?:\?(?:q|path|exercise|view)=[a-zA-Z0-9_%.-]+)?$/),
+    ),
+})
+export type ChatSource = z.infer<typeof sourceSchema>
 export type ChatEvent =
+  | { type: 'sources'; sources: ChatSource[] }
   | { type: 'delta'; text: string }
   | { type: 'done'; truncated?: boolean }
   | { type: 'error'; message: string }
@@ -37,6 +51,7 @@ export async function consumeChat(response: Response, onDelta: (text: string) =>
     total = 0,
     done = false,
     truncated = false
+  let sources: ChatSource[] = []
   function line(raw: string) {
     if (!raw.trim()) return
     const event = JSON.parse(raw) as ChatEvent
@@ -44,6 +59,10 @@ export async function consumeChat(response: Response, onDelta: (text: string) =>
       total += event.text.length
       if (total > MAX_RESPONSE) throw Error('Response exceeded the safe display limit.')
       onDelta(event.text)
+    } else if (event.type === 'sources' && !done) {
+      const parsed = z.array(sourceSchema).max(6).safeParse(event.sources)
+      if (!parsed.success) throw Error('Invalid source references.')
+      sources = parsed.data
     } else if (event.type === 'done') {
       done = true
       truncated = !!event.truncated
@@ -67,7 +86,7 @@ export async function consumeChat(response: Response, onDelta: (text: string) =>
       line(pending)
     }
     if (!done || !total) throw Error('AI response interrupted. Please retry.')
-    return { truncated }
+    return { truncated, sources }
   } finally {
     await reader.cancel().catch(() => {})
     reader.releaseLock()

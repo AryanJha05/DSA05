@@ -337,3 +337,30 @@
     animation: none;
   }
 }
+
+.ai-sources {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.ai-sources > small {
+  color: var(--ai-muted);
+}
+.ai-sources a {
+  display: grid;
+  gap: 3px;
+  border: 1px solid var(--ai-border);
+  border-radius: 7px;
+  padding: 8px;
+  color: var(--ai-text);
+  font-size: 12px;
+  text-decoration: none;
+}
+.ai-sources a:hover,
+.ai-sources a:focus-visible {
+  border-color: var(--ai-accent);
+  text-decoration: underline;
+}
+.ai-sources a small {
+  color: var(--ai-muted);
+}

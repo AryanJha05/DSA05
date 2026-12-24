@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { Sparkles, Plus, X, Send, Square, ArrowDown } from 'lucide-react'
-import { MAX_MESSAGE, MAX_HISTORY, chatRequest, consumeChat } from './protocol'
+import { Link } from 'react-router-dom'
+import { MAX_MESSAGE, MAX_HISTORY, chatRequest, consumeChat, type ChatSource } from './protocol'
 import Markdown from './Markdown'
 import './tutor.css'
 
-type Message = { role: 'user' | 'assistant'; text: string; stopped?: boolean }
+type Message = { role: 'user' | 'assistant'; text: string; stopped?: boolean; sources?: ChatSource[] }
 
 export default function Tutor({ open, close }: { profile: string; open: boolean; close: () => void }) {
   const [messages, Messages] = useState<Message[]>([])
@@ -177,6 +178,7 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
     let output = '',
       complete = false,
       limited = false
+    let sources: ChatSource[] = []
     ErrorText('')
     Announce('Generating response')
     NearBottom(true)
@@ -194,6 +196,7 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
       })
       complete = true
       limited = stream.truncated
+      sources = stream.sources
     } catch (e) {
       if (alive.current && aborter.current === controller && !controller.signal.aborted)
         ErrorText(e instanceof Error ? e.message : 'AI unavailable. Please retry.')
@@ -206,7 +209,7 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
               [
                 ...v,
                 { role: 'user', text: question },
-                { role: 'assistant', text: output, stopped: stopped || limited },
+                { role: 'assistant', text: output, stopped: stopped || limited, sources },
               ].slice(-60) as Message[],
           )
           Draft((v) => (v.trim() === question ? '' : v))
@@ -222,7 +225,7 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
     <dialog
       ref={dialog}
       className="ai-panel"
-      aria-label="DSA05 AI"
+      aria-label="Aryan"
       onCancel={(e) => {
         e.preventDefault()
         close()
@@ -237,8 +240,8 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
             <Sparkles aria-hidden="true" />
           </div>
           <div className="ai-heading">
-            <h2>DSA05 AI</h2>
-            <small>Powered by Groq</small>
+            <h2>Aryan</h2>
+            <small>Your DSA05 AI Assistant</small>
           </div>
           <button
             type="button"
@@ -269,16 +272,36 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
           }}
         >
           <article className="ai-message ai-assistant ai-greeting">
-            <p>Hi! How can I help you today?</p>
+            <p>
+              Hi! I'm Aryan, your DSA05 AI assistant. Ask me about algorithms, coding problems,
+              visualizations, or finding your way around DSA05.
+            </p>
           </article>
           {messages.map((m, i) => (
             <article key={i} className={'ai-message ai-' + m.role}>
-              <small>{m.role === 'user' ? 'You' : 'DSA05 AI'}</small>
+              <small>{m.role === 'user' ? 'You' : 'Aryan'}</small>
               {m.role === 'user' ? (
                 <p className="ai-user-text">{m.text}</p>
               ) : (
                 <>
                   <Markdown text={m.text} />
+                  {!!m.sources?.length && (
+                    <section className="ai-sources" aria-label="Learn more on DSA05">
+                      <small>Learn more on DSA05</small>
+                      {m.sources.map((s) => (
+                        <Link
+                          key={s.id}
+                          to={s.route}
+                          onClick={() => {
+                            if (matchMedia('(max-width: 620px)').matches) close()
+                          }}
+                        >
+                          <strong>{s.title}</strong>
+                          {s.detail && <small>{s.detail}</small>}
+                        </Link>
+                      ))}
+                    </section>
+                  )}
                   {m.stopped && <small>Stopped or output limit reached</small>}
                 </>
               )}
@@ -291,7 +314,7 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
                 <p className="ai-user-text">{pending.question}</p>
               </article>
               <article className="ai-message ai-assistant">
-                <small>DSA05 AI</small>
+                <small>Aryan</small>
                 {pending.text ? (
                   <Markdown text={pending.text} />
                 ) : (
@@ -337,8 +360,8 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
           <div className="ai-input-row">
             <textarea
               ref={composer}
-              aria-label="Type your question"
-              placeholder="Type your question..."
+              aria-label="Ask Aryan about DSA"
+              placeholder="Ask Aryan about DSA..."
               rows={1}
               maxLength={MAX_MESSAGE}
               value={draft}

@@ -25,7 +25,10 @@
     "repo:check": "node scripts/repository.mjs",
     "validate": "node --import tsx scripts/validate.ts",
     "e2e": "playwright test",
-    "links": "node --import tsx scripts/check-links.ts"
+    "links": "node --import tsx scripts/check-links.ts",
+    "ai:index": "node --import tsx scripts/ai-index.ts",
+    "prebuild": "npm run ai:index",
+    "pretest": "npm run ai:index"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.8",

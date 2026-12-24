@@ -5,7 +5,18 @@ import {
   MAX_RESPONSE,
   type ChatEvent,
 } from '../../src/ai/protocol.js'
-import { SYSTEM_PROMPT } from './prompt.js'
+import { SYSTEM_PROMPT, REFUSAL, INSUFFICIENT } from './prompt.js'
+import { classify, scopeMessages, verdict } from './scope.js'
+import { geminiAvailable, geminiText } from './gemini.js'
+import {
+  direct,
+  educationalSearch,
+  knowledge,
+  references,
+  relatedProblems,
+  search,
+} from './knowledge.js'
+import type { Entry } from './knowledge-types.js'
 import { quotaConfig, reserveQuota } from './quota.js'
 
 const headers = {
@@ -50,7 +61,17 @@ export async function handleChat(
   env: NodeJS.ProcessEnv = process.env,
   transport: typeof fetch = fetch,
 ): Promise<Response> {
-  if (request.method === 'GET') return json({ configured: configured(env) })
+  if (request.method === 'GET') {
+    let ready = configured(env)
+    if (ready) {
+      try {
+        knowledge()
+      } catch {
+        ready = false
+      }
+    }
+    return json({ configured: ready })
+  }
   if (request.method !== 'POST')
     return json({ error: 'Method not allowed' }, 405, { Allow: 'GET, POST' })
   if (
@@ -70,25 +91,30 @@ export async function handleChat(
   const data = chatRequest.safeParse(parsed)
   if (!data.success) return json({ error: 'Invalid or oversized request' }, 400)
   const input = data.data
-  const messages = [
-    { role: 'system', content: SYSTEM_PROMPT },
-    ...(input.history || []),
-    { role: 'user', content: input.message },
-  ]
-  // Reserve conservatively by UTF-8 bytes plus message framing allowance and max output.
-  // This is an application estimate, not a provider tokenizer guarantee.
-  const tokens = new TextEncoder().encode(JSON.stringify(messages)).length + 512 + MAX_OUTPUT_TOKENS
-  if (tokens > quotaConfig(env)!.tpm)
+  let index: ReturnType<typeof knowledge>
+  try {
+    index = knowledge()
+  } catch {
+    return json({ error: 'Aryan knowledge base unavailable.' }, 503)
+  }
+  const local = direct(index, input.message)
+  const classification = scopeMessages(input)
+  const bytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).length
+  // First reserve the actual classifier input plus completion budget. The second
+  // provider call is independently reserved before generation, under the same limits.
+  const tokens = local ? 1 : bytes(classification) + 256 + 256
+  const config = quotaConfig(env)!
+  if (tokens > config.tpm)
     return json(
       {
         error:
-          'This message is too large for the current AI budget. Try a shorter question or start a new chat.',
+          'This message is too large for the current AI budget. Try a shorter question or new chat.',
       },
       400,
     )
   let quota: Awaited<ReturnType<typeof reserveQuota>>
   try {
-    quota = await reserveQuota(request, quotaConfig(env)!, tokens, transport)
+    quota = await reserveQuota(request, config, tokens, transport)
   } catch {
     return json({ error: 'Quota protection unavailable. AI access is paused.' }, 503)
   }
@@ -103,6 +129,156 @@ export async function handleChat(
   const timeout = AbortSignal.timeout(30000)
   const cancel = new AbortController()
   const signal = AbortSignal.any([request.signal, timeout, cancel.signal])
+  const streamHeaders = {
+    ...headers,
+    'Content-Type': 'application/x-ndjson; charset=utf-8',
+    'X-Accel-Buffering': 'no',
+  }
+  async function completedAnswer(
+    text: string,
+    sources: ReturnType<typeof references>,
+    truncated = false,
+  ) {
+    await quota.release()
+    const events: ChatEvent[] = [
+      { type: 'delta', text: text.slice(0, MAX_RESPONSE) },
+      { type: 'sources', sources },
+      { type: 'done', truncated: truncated || text.length > MAX_RESPONSE },
+    ]
+    return new Response(events.map((e) => JSON.stringify(e)).join('\n') + '\n', {
+      headers: streamHeaders,
+    })
+  }
+  function localAnswer(text: string, entries: Entry[] = []) {
+    return completedAnswer(text, references(index, entries))
+  }
+
+  // Each attempted provider request consumes its own reservation; failed calls are
+  // never refunded. The shared application limits still apply to both providers.
+  async function fallback(
+    messages: { role: string; content: string }[],
+    maxTokens: number,
+    budget: number,
+  ) {
+    if (!geminiAvailable(env) || signal.aborted) throw Error('AI fallback unavailable')
+    await quota.release()
+    quota = await reserveQuota(request, config, budget, transport, 1, false)
+    if (!quota.allowed || signal.aborted) {
+      await quota.release()
+      throw Error('AI fallback unavailable')
+    }
+    return geminiText(messages, maxTokens, env, signal, transport)
+  }
+
+  if (local)
+    return localAnswer(
+      local.entries.length || !local.text.startsWith('Matching') ? local.text : INSUFFICIENT,
+      local.entries,
+    )
+  let decision: Awaited<ReturnType<typeof classify>>
+  try {
+    decision = await classify(classification, env, signal, transport)
+  } catch (e) {
+    try {
+      // Never use another provider to reinterpret a successful refusal or invalid verdict.
+      if (
+        !(e instanceof Error) ||
+        !['Scope rate limited', 'Scope check unavailable'].includes(e.message)
+      )
+        throw Error('Scope fallback unavailable')
+      const alternate = await fallback(classification, 256, tokens)
+      if (alternate.truncated) throw Error('Incomplete scope verdict')
+      decision = verdict.parse(JSON.parse(alternate.text))
+      if (decision.intent !== 'unsupported' && !decision.query.trim())
+        throw Error('Invalid scope verdict')
+    } catch {
+      await quota.release()
+      return json(
+        { error: 'Aryan could not verify the question scope. Try again.' },
+        e instanceof Error && e.message === 'Scope rate limited' ? 429 : 503,
+      )
+    }
+  }
+  if (decision.intent === 'unsupported') return localAnswer(REFUSAL)
+  if (decision.intent === 'greeting')
+    return localAnswer(
+      'I am Aryan, the DSA05 AI assistant created by Aryan Jha, not the human creator. How can I help with DSA?',
+    )
+  const kind =
+    decision.intent === 'problem'
+      ? 'problem'
+      : decision.intent === 'visualization'
+        ? 'visualization'
+        : decision.intent === 'lesson'
+          ? 'lesson'
+          : decision.intent === 'recommendation'
+            ? 'roadmap'
+            : undefined
+  const count = Math.min(
+    6,
+    Number(/\b([1-6])\s+(?:\w+\s+){0,3}(?:problems|questions)\b/i.exec(decision.query)?.[1] || 5),
+  )
+  const resolved = direct(index, 'open ' + decision.query)
+  const matches = search(index, decision.query, kind, count)
+  const isSearch = ['problem', 'lesson', 'visualization', 'navigation'].includes(decision.intent)
+  if (isSearch) {
+    const exact = resolved?.entries.filter((e) => !kind || e.kind === kind) || []
+    const found = exact.length ? exact : matches
+    return localAnswer(found.length ? 'Here are the matching DSA05 resources:' : INSUFFICIENT, found)
+  }
+  const educational = educationalSearch(index, decision.query, kind)
+  if (!educational.length) return localAnswer(INSUFFICIENT)
+  const selected = educational.slice(0, 2)
+  const context: { id: string; title: string; kind: string; content: string }[] = []
+  const contextBudget = decision.intent === 'code' ? 1800 : 900
+  for (const entry of selected) {
+    const content =
+      entry.content + (decision.intent === 'code' && entry.java ? '\nJava example:\n' + entry.java : '')
+    const remaining = contextBudget - 50 - bytes(context)
+    if (remaining < 200) break
+    // Bound UTF-8 bytes including JSON framing, not just character count.
+    let excerpt = content.slice(0, Math.min(content.length, remaining - 100))
+    while (
+      excerpt &&
+      bytes([...context, { id: entry.id, title: entry.title, kind: entry.kind, content: excerpt }]) >
+        contextBudget
+    )
+      excerpt = excerpt.slice(0, -32)
+    if (excerpt) context.push({ id: entry.id, title: entry.title, kind: entry.kind, content: excerpt })
+  }
+  if (!context.length) return localAnswer(INSUFFICIENT)
+  const grounded = selected.filter((e) => context.some((c) => c.id === e.id))
+  const sources = references(index, [
+    ...grounded,
+    ...grounded.flatMap((e) =>
+      (e.related || [])
+        .map((id) => index.entries.find((x) => x.id === id))
+        .filter((x): x is Entry => !!x),
+    ),
+    ...relatedProblems(index, grounded),
+  ])
+  const messages = [
+    { role: 'system', content: SYSTEM_PROMPT },
+    { role: 'user', content: JSON.stringify({ approvedQuestion: decision.query, records: context }) },
+  ]
+  await quota.release()
+  const generationTokens = bytes(messages) + 256 + MAX_OUTPUT_TOKENS
+  if (generationTokens > config.tpm)
+    return json({ error: 'Question exceeds the safe AI context budget.' }, 400)
+  if (signal.aborted) return json({ error: 'Request cancelled' }, 499)
+  try {
+    quota = await reserveQuota(request, config, generationTokens, transport, 1, false)
+  } catch {
+    return json({ error: 'Quota protection unavailable. AI access is paused.' }, 503)
+  }
+  if (!quota.allowed)
+    return json({ error: 'AI quota or concurrency limit reached. Try again later.' }, 429, {
+      'Retry-After': '60',
+    })
+  if (signal.aborted) {
+    await quota.release()
+    return json({ error: 'Request cancelled' }, 499)
+  }
   let upstream: Response
   try {
     upstream = await transport('https://api.groq.com/openai/v1/chat/completions', {
@@ -127,9 +303,17 @@ export async function handleChat(
   }
   if (!upstream.ok || !upstream.body) {
     await upstream.body?.cancel().catch(() => {})
+    if ([429, 500, 502, 503, 504].includes(upstream.status) && geminiAvailable(env) && !signal.aborted) {
+      try {
+        const result = await fallback(messages, MAX_OUTPUT_TOKENS, generationTokens)
+        return completedAnswer(result.text, sources, result.truncated)
+      } catch {
+        // Never expose raw upstream details or start another retry.
+      }
+    }
     await quota.release()
     if (upstream.status === 429)
-      return json({ error: 'Groq rate limit reached. Try again later.' }, 429, { 'Retry-After': '60' })
+      return json({ error: 'AI rate limit reached. Try again later.' }, 429, { 'Retry-After': '60' })
     return json({ error: unavailable }, 503)
   }
   if (!upstream.headers.get('content-type')?.includes('text/event-stream')) {
@@ -190,6 +374,7 @@ export async function handleChat(
           parse(pending)
         }
         if (!ended || !length) throw Error('Incomplete stream')
+        emit({ type: 'sources', sources })
         emit({ type: 'done', truncated })
       } catch {
         if (!signal.aborted || timeout.aborted) {
