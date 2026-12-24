@@ -2,6 +2,7 @@ name: Aryan focused verification
 on:
   push:
     branches: [qa/aryan-rag-verify]
+    paths-ignore: ['api/qa/**', 'vercel.json']
 permissions:
   contents: read
 jobs:

@@ -35,6 +35,10 @@
       "maxDuration": 45,
       "supportsCancellation": true,
       "includeFiles": "server/ai/generated/knowledge.json"
+    },
+    "api/qa/aryan.ts": {
+      "maxDuration": 45,
+      "includeFiles": "server/ai/generated/knowledge.json"
     }
   }
 }
