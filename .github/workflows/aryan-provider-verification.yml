@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: 6241cad86f767dfaa74e9c92a2f8b62894c7bb58
+          ref: 0b8565f176a81193e1c71911730b86ea8c56bbf7
           persist-credentials: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         with:
@@ -21,7 +21,7 @@ jobs:
       - run: npm ci
       - name: Format and report exact changed files
         run: |
-          npx prettier --write server/ai/gemini.ts server/ai/handler.ts tests/ai-server.test.ts
+          npx prettier --write server/ai/knowledge.ts tests/ai-server.test.ts
           node --input-type=module <<'NODE'
           import {execFileSync} from 'node:child_process'
           import {readFileSync} from 'node:fs'
