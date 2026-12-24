@@ -103,7 +103,170 @@
   color: var(--ai-accent);
   background: var(--ai-surface-raised);
 }
-.ai-feed,
+.ai-feed {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: 12px;
+}
+.ai-message {
+  max-width: 100%;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+.ai-message > small {
+  display: block;
+  font-size: 10px;
+  color: var(--ai-muted);
+  margin-bottom: 5px;
+}
+.ai-user {
+  margin-left: auto;
+  width: fit-content;
+  max-width: 90%;
+  padding: 9px 12px;
+  border: 1px solid var(--ai-border);
+  border-radius: 12px 12px 3px 12px;
+  background: var(--ai-user-bubble);
+}
+.ai-user-text {
+  white-space: pre-wrap;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ai-text);
+}
+.ai-assistant {
+  padding: 9px 10px;
+  background: var(--ai-assistant-bubble);
+  border: 1px solid var(--ai-border);
+  border-radius: 3px 12px 12px 12px;
+}
+.ai-markdown {
+  font-size: 13px;
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.ai-markdown p {
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+.ai-markdown h3 {
+  display: block;
+  font-size: 14px;
+}
+.ai-markdown ul,
+.ai-markdown ol {
+  margin: 0;
+  padding-left: 20px;
+}
+.ai-markdown code {
+  font-family: var(--mono);
+}
+.ai-code {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--ai-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.ai-code > div {
+  padding: 5px 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--ai-surface);
+}
+.ai-code pre {
+  margin: 0;
+  padding: 10px;
+  overflow: auto;
+  white-space: pre;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.ai-syntax {
+  color: var(--ai-accent);
+}
+.ai-table {
+  overflow: auto;
+}
+.ai-table table {
+  font-size: 12px;
+  width: 100%;
+  border-collapse: collapse;
+}
+.ai-table td,
+.ai-table th {
+  padding: 6px;
+  border: 1px solid var(--ai-border);
+}
+.ai-copy {
+  width: auto;
+  gap: 4px;
+  font-size: 10px;
+}
+.ai-copy svg {
+  width: 13px;
+}
+.ai-stream {
+  font-size: 12px;
+  color: var(--ai-muted);
+}
+.ai-latest {
+  align-self: center;
+  font-size: 11px;
+  min-height: 28px;
+  padding: 3px 8px;
+}
+.ai-composer {
+  flex: none;
+  padding: 10px;
+  border-top: 1px solid var(--ai-border);
+  display: grid;
+  gap: 6px;
+  background: var(--ai-surface);
+  margin: 0;
+}
+.ai-input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--ai-border);
+  border-radius: 12px;
+  background: var(--ai-surface-raised);
+}
+.ai-input-row textarea {
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 6px;
+  max-height: 100px;
+  resize: none;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+}
+.ai-input-row .ai-icon {
+  color: var(--ai-accent);
+  border: 1px solid var(--ai-border);
+  flex-shrink: 0;
+}
+.ai-error {
+  flex: none;
+  padding: 6px 12px;
+  font-size: 11px;
+  color: var(--ai-text);
+  border-left: 3px solid var(--ai-accent);
+  max-height: 72px;
+  overflow-y: auto;
+}
 .ai-panel[open][data-closing='true'] {
   animation: ai-close 180ms ease-in both;
   pointer-events: none;
