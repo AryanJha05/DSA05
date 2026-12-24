@@ -7,7 +7,14 @@ import {
 } from '../../src/ai/protocol.js'
 import { SYSTEM_PROMPT, REFUSAL, INSUFFICIENT } from './prompt.js'
 import { classify, scopeMessages } from './scope.js'
-import { direct, educationalSearch, knowledge, references, relatedProblems, search } from './knowledge.js'
+import {
+  direct,
+  educationalSearch,
+  knowledge,
+  references,
+  relatedProblems,
+  search,
+} from './knowledge.js'
 import type { Entry } from './knowledge-types.js'
 import { quotaConfig, reserveQuota } from './quota.js'
 

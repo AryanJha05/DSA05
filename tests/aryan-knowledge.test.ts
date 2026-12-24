@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { knowledge, direct, search, references, educationalSearch, relatedProblems } from '../server/ai/knowledge'
+import {
+  knowledge,
+  direct,
+  search,
+  references,
+  educationalSearch,
+  relatedProblems,
+} from '../server/ai/knowledge'
 import { catalog } from '../src/data/catalog'
 import { exercises } from '../src/data/exercises'
 import { problems } from '../src/data/problems'
