@@ -9,3 +9,5 @@ playwright-report/
 link-check.jsonl
 sbom.cdx.json
 browser.junit.xml
+
+server/ai/generated/

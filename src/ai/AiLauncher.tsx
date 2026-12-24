@@ -44,8 +44,8 @@ export function AiLauncher() {
       <button
         ref={trigger}
         className="ai-launcher"
-        aria-label="Ask DSA05 AI"
-        title="Ask DSA05 AI"
+        aria-label="Ask Aryan"
+        title="Ask Aryan"
         aria-expanded={open}
         onClick={() => {
           if (open) close()
@@ -65,7 +65,7 @@ export function AiLauncher() {
                 open ? (
                   <div className="ai-load">
                     <div className="row space">
-                      <strong>DSA05 AI</strong>
+                      <strong>Aryan</strong>
                       <button aria-label="Close AI" onClick={close}>
                         <X />
                       </button>

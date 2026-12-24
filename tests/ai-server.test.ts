@@ -37,6 +37,7 @@ function mockTransport(
     calls.push({ url, body })
     if (url.includes('upstash.io'))
       return Response.json({ result: body.includes('"EVAL"') ? allowed : 1 })
+    if (JSON.parse(body).stream === false) return Response.json({choices:[{message:{content:JSON.stringify({intent:'educational',query:'Binary Search'})}}]})
     return new Response(sse, {
       status: providerStatus,
       headers: { 'Content-Type': 'text/event-stream' },
@@ -105,13 +106,14 @@ describe('AI server boundary (mock transports; not live Groq)', () => {
     const { fn, calls } = mockTransport()
     const res = await handleChat(request(), env, fn)
     let answer = ''
-    expect(await consumeChat(res, (t) => (answer += t))).toEqual({ truncated: false })
+    expect(await consumeChat(res, (t) => (answer += t))).toMatchObject({ truncated: false })
     expect(answer).toBe('Use a sorted array.')
     expect(calls[0].body).toContain('EVAL')
     expect(calls[0].body).not.toContain('203.0.113.5')
     expect(calls[1].url).toBe('https://api.groq.com/openai/v1/chat/completions')
-    expect(JSON.parse(calls[1].body).max_completion_tokens).toBe(768)
-    expect(calls[2].body).toContain('ZREM')
+    expect(JSON.parse(calls[1].body).stream).toBe(false)
+    expect(JSON.parse(calls[2].body).max_completion_tokens).toBe(768)
+    expect(calls[3].body).toContain('ZREM')
   })
   it('does not call provider when persistent quota denies or fails', async () => {
     const { fn } = mockTransport(0)

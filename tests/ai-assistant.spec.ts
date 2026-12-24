@@ -22,11 +22,11 @@ async function setup(page: Page, path = '/settings') {
   })
   await page.goto(path)
   await expect(page.locator('html')).toHaveAttribute('data-ready', 'true')
-  await page.getByRole('button', { name: 'Ask DSA05 AI' }).click()
-  await expect(page.getByRole('dialog', { name: 'DSA05 AI' })).toBeVisible()
+  await page.getByRole('button', { name: 'Ask Aryan' }).click()
+  await expect(page.getByRole('dialog', { name: 'Aryan' })).toBeVisible()
   return bodies
 }
-const input = (page: Page) => page.getByRole('textbox', { name: 'Type your question' })
+const input = (page: Page) => page.getByRole('textbox', { name: 'Ask Aryan about DSA' })
 test('widget is lazy, responsive, theme-native and does not shift underlying main', async ({
   page,
 }, info) => {
@@ -35,8 +35,8 @@ test('widget is lazy, responsive, theme-native and does not shift underlying mai
   await expect(page.locator('main h1')).toHaveText('Dashboard')
   const before = await page.locator('main').boundingBox()
   await expect(page.locator('.ai-panel')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Ask DSA05 AI' }).click()
-  const panel = page.getByRole('dialog', { name: 'DSA05 AI' })
+  await page.getByRole('button', { name: 'Ask Aryan' }).click()
+  const panel = page.getByRole('dialog', { name: 'Aryan' })
   await expect(panel).toBeVisible()
   await expect(panel).toHaveCSS('width', '380px')
   await expect(panel).toHaveCSS('height', '500px')
@@ -91,11 +91,11 @@ test('widget is lazy, responsive, theme-native and does not shift underlying mai
   expect(axe.violations).toEqual([])
   await page.getByRole('button', { name: 'Close AI' }).click()
   await expect(panel).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Ask DSA05 AI' })).toBeFocused()
+  await expect(page.getByRole('button', { name: 'Ask Aryan' })).toBeFocused()
 })
 test('send and follow up naturally without consent or private page context', async ({ page }, info) => {
   const bodies = await setup(page, '/learn/binary')
-  await expect(page.getByText('Hi! How can I help you today?')).toBeVisible()
+  await expect(page.getByText('Hi! I'm Aryan, your DSA05 AI assistant. Ask me about algorithms, coding problems, visualizations, or finding your way around DSA05.')).toBeVisible()
   await expect(
     page.locator('.ai-panel input[type=checkbox], .ai-panel select, .ai-panel input[type=file]'),
   ).toHaveCount(0)
@@ -125,8 +125,8 @@ test('send and follow up naturally without consent or private page context', asy
   await page.screenshot({ path: info.outputPath('mock-response.png') })
   await input(page).fill('unsent draft')
   await page.getByRole('button', { name: 'Close AI' }).click()
-  await expect(page.getByRole('dialog', { name: 'DSA05 AI' })).toBeHidden()
-  await page.getByRole('button', { name: 'Ask DSA05 AI' }).click()
+  await expect(page.getByRole('dialog', { name: 'Aryan' })).toBeHidden()
+  await page.getByRole('button', { name: 'Ask Aryan' }).click()
   await expect(input(page)).toHaveValue('unsent draft')
   await page.getByRole('button', { name: 'New chat' }).click()
   await expect(input(page)).toHaveValue('')
@@ -178,9 +178,9 @@ test('new chat leaves learner vault and legacy AI history untouched; profile swi
   expect(await page.evaluate(() => localStorage.getItem('dsa05.ai.v1.guest'))).toBe('legacy history')
   await input(page).fill('guest question')
   await page.getByRole('button', { name: 'Close AI' }).click()
-  await expect(page.getByRole('dialog', { name: 'DSA05 AI' })).toBeHidden()
+  await expect(page.getByRole('dialog', { name: 'Aryan' })).toBeHidden()
   await page.getByPlaceholder('Enter a new name').fill('QA Learner')
   await page.getByRole('button', { name: 'Create profile' }).click()
-  await page.getByRole('button', { name: 'Ask DSA05 AI' }).click()
+  await page.getByRole('button', { name: 'Ask Aryan' }).click()
   await expect(input(page)).toHaveValue('')
 })
