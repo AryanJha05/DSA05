@@ -7,7 +7,7 @@ import {
 } from '../../src/ai/protocol.js'
 import { SYSTEM_PROMPT, REFUSAL, INSUFFICIENT } from './prompt.js'
 import { classify, scopeMessages } from './scope.js'
-import { direct, knowledge, references, search } from './knowledge.js'
+import { direct, educationalSearch, knowledge, references, relatedProblems, search } from './knowledge.js'
 import type { Entry } from './knowledge-types.js'
 import { quotaConfig, reserveQuota } from './quota.js'
 
@@ -179,8 +179,7 @@ export async function handleChat(
     const found = exact.length ? exact : matches
     return localAnswer(found.length ? 'Here are the matching DSA05 resources:' : INSUFFICIENT, found)
   }
-  if (!matches.length) return localAnswer(INSUFFICIENT)
-  const educational = matches.filter((e) => e.kind !== 'visualization')
+  const educational = educationalSearch(index, decision.query, kind)
   if (!educational.length) return localAnswer(INSUFFICIENT)
   const selected = educational.slice(0, 2)
   const context: { id: string; title: string; kind: string; content: string }[] = []
@@ -209,7 +208,7 @@ export async function handleChat(
         .map((id) => index.entries.find((x) => x.id === id))
         .filter((x): x is Entry => !!x),
     ),
-    ...search(index, decision.query, 'problem', 2),
+    ...relatedProblems(index, grounded),
   ])
   const messages = [
     { role: 'system', content: SYSTEM_PROMPT },

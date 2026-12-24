@@ -171,6 +171,38 @@ export function search(index: Index, query: string, kind?: Entry['kind'], limit 
     .slice(0, limit)
     .map((x) => x.e)
 }
+// Educational retrieval must not rank unrelated contest titles above a named lesson.
+export function educationalSearch(index: Index, query: string, kind?: Entry['kind']) {
+  const q = ' ' + normalize(query) + ' '
+  const explicit = /\b(leetcode|codeforces|codechef|hackerrank|geeksforgeeks|cses|atcoder)\b/.test(q)
+  const exact = index.entries.filter(
+    (e) =>
+      e.kind === 'lesson' &&
+      q.includes(' ' + normalize(e.title) + ' '),
+  )
+  if (exact.length && !explicit && !kind)
+    return exact.sort((a, b) => b.title.length - a.title.length).slice(0, 2)
+  const records = index.entries.filter(
+    (e) =>
+      e.kind !== 'visualization' &&
+      (e.kind !== 'problem' ||
+        explicit ||
+        (!exact.length && normalize(e.title).length >= 5 &&
+          q.includes(' ' + normalize(e.title) + ' '))),
+  )
+  return search({ version: 1, entries: records }, query, kind, 5)
+}
+export function relatedProblems(index: Index, selected: Entry[]) {
+  const ids = new Set(selected.map((e) => e.id))
+  const titles = new Set(selected.filter((e) => e.kind === 'lesson' || e.kind === 'pattern').map((e) => normalize(e.title)))
+  return index.entries
+    .filter(
+      (e) => e.kind === 'problem' &&
+        (e.related?.some((id) => ids.has(id)) || e.tags?.some((tag) => titles.has(normalize(tag)))),
+    )
+    .sort((a, b) => Number(b.platform === 'LeetCode') - Number(a.platform === 'LeetCode') || a.id.localeCompare(b.id))
+    .slice(0, 2)
+}
 export function references(index: Index, selected: Entry[]) {
   const ids = new Set<string>()
   const result: { id: string; title: string; route: string; detail: string }[] = []

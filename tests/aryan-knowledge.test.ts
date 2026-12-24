@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { knowledge, direct, search, references } from '../server/ai/knowledge'
+import { knowledge, direct, search, references, educationalSearch, relatedProblems } from '../server/ai/knowledge'
 import { catalog } from '../src/data/catalog'
 import { exercises } from '../src/data/exercises'
 import { problems } from '../src/data/problems'
@@ -38,6 +38,13 @@ describe('Aryan authoritative retrieval', () => {
       ),
     ).toBe(true)
     expect(search(index, 'xyzzyplugh', 'lesson')).toEqual([])
+  })
+  it('prioritizes named lessons and only genuinely related practice', () => {
+    const selected = educationalSearch(index, 'Explain time complexity of Binary Search')
+    expect(selected[0]?.id).toBe('lesson:binary')
+    expect(selected.every((e) => e.kind === 'lesson')).toBe(true)
+    expect(relatedProblems(index, selected).some((e) => e.id === 'problem:Codeforces-2109A')).toBe(false)
+    expect(educationalSearch(index, 'Explain xyzzyplugh')).toEqual([])
   })
   it('resolves citations by ID and rejects forged URL schemes', () => {
     const e = index.entries.find((x) => x.id === 'lesson:binary')!
