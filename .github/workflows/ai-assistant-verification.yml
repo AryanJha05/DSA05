@@ -1,0 +1,57 @@
+name: AI assistant isolated verification
+on:
+  push:
+    branches: [qa/ai-learning-assistant-verification]
+    paths: [.github/workflows/ai-assistant-verification.yml]
+permissions:
+  contents: read
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 4a8cb5472de9eeac9ad9f271b80102b070fd7e8d
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Format candidate and emit exact source corrections
+        run: |
+          npx prettier --write src/ai src/main.tsx src/features/Lab.tsx src/features/Editor.tsx api server tests/ai-*.ts tests/ai-*.tsx
+          node --input-type=module <<'NODE'
+          import {execFileSync} from 'node:child_process'
+          import {readFileSync} from 'node:fs'
+          for(const p of execFileSync('git',['diff','--name-only'],{encoding:'utf8'}).trim().split('\n').filter(Boolean)) console.log('AI_FORMAT '+JSON.stringify({path:p,content:readFileSync(p,'utf8')}))
+          NODE
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Inspect entry and lazy bundle
+        run: |
+          node --input-type=module <<'NODE'
+          import {readdirSync,readFileSync} from 'node:fs'
+          import {gzipSync} from 'node:zlib'
+          import assert from 'node:assert/strict'
+          for(const file of readdirSync('dist/assets').filter(f=>/\.(js|css)$/.test(f))){
+            const b=readFileSync('dist/assets/'+file)
+            if(/^(index|Tutor|Markdown)-/.test(file)) console.log('AI_BUNDLE '+JSON.stringify({file,bytes:b.length,gzip:gzipSync(b).length}))
+            assert(!b.includes('You are DSA05 AI Tutor, a Java-first educational tutor'))
+            assert(!b.includes('GROQ_API_KEY'))
+            assert(!b.includes('UPSTASH_REDIS_REST_TOKEN'))
+          }
+          assert(!readFileSync('dist/dashboard/index.html','utf8').includes('dsa05.ai.v1.'))
+          NODE
+      - run: npx playwright install --with-deps chromium
+      - run: AI_RECORD=1 npx playwright test tests/ai-assistant.spec.ts --reporter=list
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: ai-assistant-browser-evidence
+          path: test-results/
+          if-no-files-found: warn
+          retention-days: 7
