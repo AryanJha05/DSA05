@@ -1,0 +1,38 @@
+name: Skeleton live production acceptance
+on:
+  push:
+    branches: [qa/skeleton-loading-verification]
+    paths: [.github/workflows/skeleton-production.yml]
+permissions:
+  contents: read
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 6fbe1d06a89495547a9561d8732163f2a2e2a6c5
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run accepted browser tests against public production
+        run: |
+          cat > playwright.production.config.ts <<'EOF'
+          import { defineConfig } from '@playwright/test'
+          export default defineConfig({
+            testDir: 'tests', workers: 1, retries: 0, timeout: 90000,
+            use: { baseURL: 'https://dsa05.vercel.app', video: 'on', screenshot: 'on', trace: 'retain-on-failure' }
+          })
+          EOF
+          SKELETON_RECORD=1 npx playwright test --config=playwright.production.config.ts tests/skeleton.spec.ts tests/skeleton-acceptance.spec.ts tests/static.spec.ts --reporter=list
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: live-production-skeleton-evidence
+          path: test-results/
+          retention-days: 7
