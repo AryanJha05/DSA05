@@ -698,7 +698,7 @@
     padding: 0 10px;
   }
   .sample-tools small {
-    font-size: 11px;
+    font-size: clamp(11px, 3.2vw, 12px);
     white-space: nowrap;
   }
   .sample-tools button {
@@ -706,7 +706,7 @@
   }
   .sample-tools .plain {
     padding: 4px;
-    min-width: 36px;
+    min-width: clamp(36px, 10.5vw, 42px);
   }
   .sample-tools button.primary {
     min-width: 70px;

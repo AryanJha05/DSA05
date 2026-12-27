@@ -83,6 +83,12 @@ test('widget is lazy, responsive, theme-native and does not shift underlying mai
   await expect(input(page)).toBeVisible()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   expect(await panel.evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
+  await expect(panel).toHaveCSS('transition-duration', '0s')
+  await page.getByRole('button', { name: 'Close AI' }).click()
+  await expect(panel).toBeHidden()
+  await page.getByRole('button', { name: 'Ask Aryan' }).click()
+  await expect(panel).toBeVisible()
+  expect(await panel.evaluate((el) => el.getAnimations().length)).toBe(0)
   await page.setViewportSize({ width: 1440, height: 980 })
   const axe = await new AxeBuilder({ page })
     .include('.ai-panel')
@@ -248,9 +254,17 @@ test('the launcher clears the phone sorting preview and the menu', async ({ page
   await page.goto('/')
   const ask = page.getByRole('button', { name: 'Ask Aryan', exact: true })
   await expect(ask).toBeVisible()
-  const preview = await page.locator('.sample').boundingBox()
-  const button = await ask.boundingBox()
-  expect(button!.y + button!.height).toBeLessThanOrEqual(preview!.y)
-  await page.getByLabel('Open navigation').click()
-  await expect(page.getByRole('dialog')).toBeVisible()
+  for (const [width, height] of [
+    [320, 700],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const preview = await page.locator('.sample').boundingBox()
+    const button = await ask.boundingBox()
+    expect(button!.y + button!.height).toBeLessThanOrEqual(preview!.y)
+    await page.getByLabel('Open navigation').click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
 })
