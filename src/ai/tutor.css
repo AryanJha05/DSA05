@@ -282,8 +282,8 @@
   }
 }
 .ai-greeting {
-  width: fit-content;
-  font-size: 13px;
+  color: var(--ai-muted);
+  line-height: 1.6;
 }
 .ai-footnote {
   display: block;

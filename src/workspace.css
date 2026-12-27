@@ -58,11 +58,13 @@
   .shell :is(button, .btn):active:not(:disabled) {
     transform: scale(0.98);
   }
-  .public-site .calls {
-    animation: workspace-in 0.28s var(--ease);
+  .dash-meter i {
+    transform-origin: left;
+    animation: extend 280ms var(--ease);
   }
+}
+@media (hover: hover) {
   .dash-links a:hover {
-    transform: translateY(-2px);
     border-color: var(--bar);
   }
 }
@@ -89,13 +91,12 @@
 }
 .dash .resume {
   gap: 13px;
-  background: linear-gradient(108deg, var(--surface) 62%, var(--tint));
 }
 .dash .resume h2 {
   margin: 0;
 }
 .dash .daily svg,
-.dash-links svg:first-child {
+.dash-shortcut > svg:first-child {
   color: var(--bar);
   width: 22px;
   height: 22px;
@@ -142,6 +143,19 @@
   color: var(--ink);
   gap: 10px;
 }
+.dash-shortcut {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--ink);
+}
+.dash-shortcut > svg:last-child {
+  color: var(--muted);
+  width: 16px;
+}
 .dash-links strong {
   font-size: 17px;
 }
@@ -167,6 +181,9 @@
   }
   .dash-links {
     grid-template-columns: 1fr;
+  }
+  .dash-links:has(.dash-shortcut) {
+    gap: 0;
   }
   .dash-kpi > div {
     border-bottom: 1px solid var(--line);

@@ -2,7 +2,7 @@
 
 ## Rendering and route boundaries
 
-Vite builds a React and TypeScript static site. The build uses React’s server renderer in Node, without a request-time server. `scripts/prerender.tsx` iterates route IDs, resolves metadata, renders public content with a neutral Zustand snapshot and emits nested index files, a standalone 404, sitemap and robots file. Only canonical indexable URLs enter the sitemap. The inspector verifies metadata, internal links, assets, privacy exclusions and the runner script hash. All canonical URLs use https://dsa05.vercel.app.
+Vite builds a React and TypeScript static site. The build uses React’s server renderer in Node, so reading a lesson does not require a server render. The optional [Aryan chat](ARYAN_AI.md) runs separately as a Vercel function at `/api/ai/chat`. Its credentials stay on the server. `scripts/prerender.tsx` iterates route IDs, resolves metadata, renders public content with a neutral Zustand snapshot and emits nested index files, a standalone 404, sitemap and robots file. Only canonical indexable URLs enter the sitemap. The inspector verifies metadata, internal links, assets, privacy exclusions and the runner script hash. All canonical URLs use https://dsa05.vercel.app.
 
 `src/main.tsx` loads the initial feature and hydrates matching HTML. Query variants and private pages mount directly. A disabled fieldset protects interactive controls during startup while normal reading links remain available. React Router owns navigation. Shell tracks title, metadata, theme, common search, bounded history positions and error boundaries.
 

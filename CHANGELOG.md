@@ -19,6 +19,8 @@ This history follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). T
 
 ### Changed
 
+- On phones the workspace header gives Aryan a dedicated button, keeping lesson bookmarks and playback controls accessible. The dashboard shows direct study links and no longer downloads the animation library just to fill progress bars.
+- The homepage introduces insertion sort using the live example. The privacy page explains which messages the optional assistant sends.
 - Start Learning enters the dashboard. Workspace navigation preserves the shell, recent study and filter queries.
 - Practice facets match multiple tags. Recent keeps unvisited matches. Failed application loads offer a user-controlled reload with no storage reset.
 

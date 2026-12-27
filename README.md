@@ -2,7 +2,7 @@
 
 [![Quality](https://github.com/AryanJha05/DSA05/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AryanJha05/DSA05/actions/workflows/ci.yml) · [Live website](https://dsa05.vercel.app/) · [MIT for original work](LICENSE) · [Contribute](CONTRIBUTING.md)
 
-DSA05 is a Java-first learning site for data structures and algorithms. A correct answer alone can hide why a search discarded the wrong half or a pointer lost the rest of a list. DSA05 lets you pause on the decision, inspect the previous state, then try a different input.
+DSA05 teaches data structures and algorithms with Java examples and interactive traces. Pause a binary search to see which half gets discarded, or rewind a linked list reversal to see when a pointer changes.
 
 ![DSA05 learning homepage](docs/website/homepage.png)
 
@@ -24,7 +24,7 @@ Topics include arrays, strings, complexity, search, sorting, hashing, linked str
 
 ## Aryan AI assistant
 
-Aryan is DSA05's AI learning assistant, created by Aryan Jha. It uses the public DSA05 educational index, a restricted scope and verified internal links. The optional chat sends the question and bounded recent conversation context to Groq; learner storage and editor drafts are not transmitted. See [assistant architecture](docs/ARYAN_AI.md).
+Aryan, built by Aryan Jha, answers DSA questions and links to lessons and labs. The server can answer some questions from the course index. For model-generated answers, it may send your question and up to six recent chat messages to Groq. The chat does not automatically include editor drafts or learner records. See the [assistant architecture](docs/ARYAN_AI.md) for scope and privacy controls.
 
 ## A first study session
 
@@ -53,7 +53,7 @@ Guest and named profiles live in browser storage. They have no passwords, server
 
 ## Run locally
 
-Use Node 24 with npm. From a checkout, run the following in the repository root. No API key, database or server account is needed.
+Use Node 24 with npm. From a checkout, run the following in the repository root. The lessons, labs and practice library work without credentials. Vite alone does not serve the optional chat endpoint.
 
 ```sh
 npm ci

@@ -152,7 +152,8 @@ function DashboardSkeleton() {
   })
   const data = useStore((s) => s.data)
   const path = paths[data.studyPath ?? 0] ?? paths[0]
-  const next = path[1].flatMap(inUnit).find((d) => !data.done.includes(d.id))
+  const track = path[1].flatMap(inUnit)
+  const next = track.find((d) => !data.done.includes(d.id))
   const suggested =
     next &&
     unit(next.module)
@@ -166,23 +167,16 @@ function DashboardSkeleton() {
         <div>
           <S className="sk-page-title" width={150} />
           <Paragraph
-            copy={
-              fresh
-                ? 'Welcome. Start with one lesson or choose a study path.'
-                : 'Welcome back. Your progress on this browser.'
-            }
+            copy={fresh ? 'Start with a lesson or choose a path.' : 'Study activity in this browser.'}
           />
         </div>
         <ControlShape copy={data.studyPath == null ? 'Choose a path' : 'Change path'} icon />
       </div>
       <div className="dash-top">
         <Card className="resume">
-          <div className="row wrap space">
-            <small className="sk-copy">
-              {last ? 'CONTINUE LEARNING' : 'FIRST STEP'} · {unit(lesson.module).title}
-            </small>
-            <S width={22} height={22} />
-          </div>
+          <small className="sk-copy">
+            {last ? 'Continue' : 'First lesson'} · {unit(lesson.module).title}
+          </small>
           <h2>
             <span className="sk-copy">{lesson.title}</span>
           </h2>
@@ -201,7 +195,11 @@ function DashboardSkeleton() {
             <strong className="sk-copy">{fresh ? path[0] : 'Actions today'}</strong>
             <div className="dash-meter" />
             <Paragraph
-              copy={fresh ? '87 lessons · 3 actions a day' : 'Actions this week (last 7 days)'}
+              copy={
+                fresh
+                  ? track.length + ' lessons · ' + data.daily + ' actions a day'
+                  : 'Actions in the last 7 days'
+              }
             />
           </div>
           <div className="row space wrap">
@@ -215,11 +213,11 @@ function DashboardSkeleton() {
           <S width={220} height={22} />
           <div className="dash-links">
             {[0, 1, 2].map((i) => (
-              <Card key={i}>
-                <S width={24} height={24} />
-                <S width="72%" height={19} />
-                <S width="88%" height={13} />
-              </Card>
+              <div className="dash-shortcut" key={i}>
+                <S width={22} height={22} />
+                <SkeletonText widths={['70%', '90%']} />
+                <S width={16} height={16} />
+              </div>
             ))}
           </div>
           <SkeletonText widths={['86%', '53%']} />
