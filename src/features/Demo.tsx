@@ -32,6 +32,7 @@ function snapshots() {
   return steps
 }
 const steps = snapshots()
+const values = [...steps[0].a].sort((a, b) => a - b)
 export function Demo() {
   const [at, setAt] = useState(0),
     [playing, setPlaying] = useState(false)
@@ -60,24 +61,26 @@ export function Demo() {
       </div>
       <div className="sample-grid">
         <div className="sample-bars" aria-label="Array values" role="list">
-          {[...frame.a]
-            .sort((a, b) => a - b)
-            .map((value) => {
-              const i = frame.a.indexOf(value)
-              return (
-                <div
-                  key={value}
-                  role="listitem"
-                  aria-label={'Position ' + i + ', value ' + value}
-                  className={i === frame.focus ? 'working' : i < frame.end ? 'placed' : ''}
-                  style={{ left: (i / 9) * 100 + '%', height: value * 0.93 + '%' }}
-                >
-                  <b>{value}</b>
-                  <span />
-                  <small>{i}</small>
-                </div>
-              )
-            })}
+          {values.map((value) => {
+            const i = frame.a.indexOf(value)
+            return (
+              <div
+                key={value}
+                role="listitem"
+                aria-label={'Position ' + i + ', value ' + value}
+                className={i === frame.focus ? 'working' : i < frame.end ? 'placed' : ''}
+                style={{
+                  transform: 'translateX(' + i * 100 + '%)',
+                  width: 100 / values.length + '%',
+                  height: value * 0.93 + '%',
+                }}
+              >
+                <b>{value}</b>
+                <span />
+                <small>{i}</small>
+              </div>
+            )
+          })}
         </div>
       </div>
       <div className="sample-note">

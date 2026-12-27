@@ -32,34 +32,36 @@ export default function Tutor({ open, close }: { open: boolean; close: () => voi
   useEffect(() => {
     const el = dialog.current!
     const media = matchMedia('(max-width: 620px)')
-    let timer: ReturnType<typeof setTimeout> | undefined
     let frame = 0
+    let cancelled = false
     function sync() {
       cancelAnimationFrame(frame)
       delete el.dataset.closing
-      if (el.open) el.close()
-      if (open) {
+      if (el.open && el.matches(':modal') !== media.matches) el.close()
+      if (!el.open) {
         if (media.matches) el.showModal()
         else el.show()
-        frame = requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }))
       }
+      frame = requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }))
     }
     if (open) {
       sync()
       media.addEventListener('change', sync)
     } else if (el.open) {
       el.dataset.closing = 'true'
-      const finish = () => {
-        if (el.open) el.close()
+      const transitions = el.getAnimations().map((animation) => animation.finished)
+      void Promise.allSettled(transitions).then(() => {
+        if (cancelled) return
+        const restoreFocus = el.contains(document.activeElement)
+        el.close()
         delete el.dataset.closing
-        document.querySelector<HTMLButtonElement>('.ai-launcher')?.focus({ preventScroll: true })
-      }
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish()
-      else timer = setTimeout(finish, 180)
+        if (restoreFocus)
+          document.querySelector<HTMLButtonElement>('.ai-launcher')?.focus({ preventScroll: true })
+      })
     }
     return () => {
+      cancelled = true
       cancelAnimationFrame(frame)
-      clearTimeout(timer)
       media.removeEventListener('change', sync)
     }
   }, [open])

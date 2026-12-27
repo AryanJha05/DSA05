@@ -67,7 +67,7 @@
   margin: 0;
   letter-spacing: -0.02em;
   gap: 5px;
-  transition: color 0.16s;
+  transition: color var(--quick);
 }
 .mast nav a:hover,
 .mast a[aria-current],
@@ -214,14 +214,15 @@
   position: relative;
   border-bottom: 1px solid var(--stroke);
   font: 500 12px var(--mono);
+  font-variant-numeric: tabular-nums slashed-zero;
 }
 .sample-bars > div {
   --tone: var(--bar);
   position: absolute;
   bottom: 0;
-  width: calc(100% / 9);
+  left: 0;
   text-align: center;
-  transition: left 0.34s ease;
+  transition: transform 300ms var(--ease);
 }
 .sample-bars > div.placed {
   --tone: var(--good);
@@ -238,7 +239,6 @@
   border-radius: 6px 6px 0 0;
   background: linear-gradient(var(--tone), color-mix(in srgb, var(--tone) 68%, var(--surface)));
   box-shadow: inset 0 1px #fff3;
-  transition: background 0.22s;
 }
 .sample-bars b {
   display: block;
@@ -698,11 +698,15 @@
     padding: 0 10px;
   }
   .sample-tools small {
-    font-size: 10px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .sample-tools button {
+    min-height: 40px;
   }
   .sample-tools .plain {
     padding: 4px;
-    min-width: 30px;
+    min-width: 36px;
   }
   .sample-tools button.primary {
     min-width: 70px;
