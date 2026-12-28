@@ -131,8 +131,8 @@ textarea {
   color: var(--ink);
   max-width: 100%;
   transition:
-    background 0.16s,
-    border-color 0.16s;
+    background-color var(--quick),
+    border-color var(--quick);
   letter-spacing: -0.01em;
 }
 button,
@@ -1280,8 +1280,11 @@ dialog::backdrop {
     background: none;
   }
   .topactions .plain,
-  .searchbox {
+  .searchbox,
+  .labintro button[aria-pressed]:has(> svg:only-child) {
     padding: 8px;
+    min-width: 40px;
+    min-height: 40px;
   }
   .topactions svg {
     height: 17px;

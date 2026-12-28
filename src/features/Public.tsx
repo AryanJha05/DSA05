@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   ArrowRight,
   ArrowUpRight,
@@ -225,18 +225,15 @@ function Home({ count }: { count: number }) {
         <div className="intro">
           <div className="overline">
             <span />
-            Free interactive DSA course
+            Free Java-first course
           </div>
           <h1>
-            Master Data
-            <br />
-            Structures &amp;
-            <br />
-            <em>Algorithms.</em>
+            Data Structures <br />
+            <em>&amp; Algorithms</em>
           </h1>
           <p>
-            DSA05 is a free, Java-first DSA learning platform. Watch algorithms step by step, try your
-            own inputs and practice coding problems.
+            Where does 36 belong in the sorted part of the array? Step through insertion sort, then try
+            your own input in the lab.
           </p>
           <div className="calls">
             <Start />
@@ -260,10 +257,7 @@ function Home({ count }: { count: number }) {
       </dl>
       <section className="band">
         <div className="heading">
-          <div>
-            <span className="kicker">Interactive labs</span>
-            <h2>See an algorithm in action</h2>
-          </div>
+          <h2>Algorithm labs</h2>
           <Link to="/visualizers">
             All visualizers <ArrowRight />
           </Link>
@@ -286,8 +280,7 @@ function Home({ count }: { count: number }) {
         </div>
       </section>
       <section className="band">
-        <span className="kicker">Study guide</span>
-        <h2>From first read to interview practice</h2>
+        <h2>Study sequence</h2>
         <div className="steps">
           {learnSteps.map(([Icon, title, a, u, b, v], i) => (
             <div key={title}>
@@ -309,29 +302,29 @@ function Home({ count }: { count: number }) {
       </section>
       <section className="band">
         <div className="heading">
-          <div>
-            <span className="kicker">Curriculum</span>
-            <h2>Explore DSA topics</h2>
-          </div>
+          <h2>Topics by module</h2>
           <Link to="/learn">
             Browse lessons <ArrowRight />
           </Link>
         </div>
         <p>
-          Counts include published lessons only. The full syllabus also lists outline topics. Each worked
-          example covers time and space complexity.
+          Each lesson includes a worked example and time and space complexity. The syllabus also lists
+          topics without a lesson.
         </p>
         <div className="topic-grid">
-          {modules.slice(0, expanded ? modules.length : 8).map((m) => (
-            <Link key={m.id} to={'/learn?q=' + encodeURIComponent(m.title)}>
-              <small>{String(m.id).padStart(2, '0')}</small>
-              <strong>{m.title}</strong>
-              <span>
-                {inUnit(m.id).length} {inUnit(m.id).length === 1 ? 'lesson' : 'lessons'}
-              </span>
-              <ChevronRight />
-            </Link>
-          ))}
+          {modules.slice(0, expanded ? modules.length : 8).map((m) => {
+            const lessons = inUnit(m.id).length
+            return (
+              <Link key={m.id} to={'/learn?q=' + encodeURIComponent(m.title)}>
+                <small>{String(m.id).padStart(2, '0')}</small>
+                <strong>{m.title}</strong>
+                <span>
+                  {lessons} {lessons === 1 ? 'lesson' : 'lessons'}
+                </span>
+                <ChevronRight />
+              </Link>
+            )
+          })}
         </div>
         <button className="more-topics" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
           {expanded ? 'Show fewer modules' : 'Show all ' + modules.length + ' modules'}
@@ -339,12 +332,8 @@ function Home({ count }: { count: number }) {
       </section>
       <section className="band halves">
         <div>
-          <span className="kicker">Roadmap</span>
           <h2>Pick a learning path</h2>
-          <p>
-            Follow the beginner sequence, focus on a topic or prepare for placements. Change paths
-            anytime and keep your completed lessons.
-          </p>
+          <p>Choose a topic or follow a full roadmap. Switching paths keeps your completed lessons.</p>
           <Link className="btn" to="/roadmap">
             <GitBranch /> Explore roadmap
           </Link>
@@ -361,11 +350,10 @@ function Home({ count }: { count: number }) {
       </section>
       <section className="band halves">
         <div>
-          <span className="kicker">Code playground</span>
           <h2>Start with Java</h2>
           <p>
-            Read a worked solution, change it and save your draft locally. Run and trace JavaScript or a
-            supported TypeScript subset in an isolated browser worker.
+            Edit a worked solution and save your draft locally. Run and trace JavaScript or a supported
+            TypeScript subset in an isolated browser worker.
           </p>
           <Link className="btn" to="/playground">
             <Terminal /> Open playground
@@ -393,8 +381,7 @@ function Home({ count }: { count: number }) {
         </table>
       </section>
       <section className="band">
-        <span className="kicker">Your workspace</span>
-        <h2>Build a study routine</h2>
+        <h2>Study tools</h2>
         <div className="tool-list">
           {tools.map(([to, name, sub]) => (
             <Link key={to} to={to}>
@@ -409,8 +396,8 @@ function Home({ count }: { count: number }) {
       </section>
       <section className="closing">
         <div>
-          <h2>Ready for your first lesson?</h2>
-          <p>Choose a topic and work through one example at your own pace.</p>
+          <h2>Start with one lesson</h2>
+          <p>Your dashboard saves your place in this browser.</p>
         </div>
         <Start />
       </section>
@@ -443,6 +430,13 @@ function Information({ privacy }: { privacy: boolean }) {
             Private sessions, quotas or clearing site data can affect saving. Export before leaving if a
             warning appears. Settings can reset the current learner. Profiles can delete a named learner.
             Clear site data in your browser to remove all local copies, including legacy backups.
+          </p>
+          <h2>Questions you send to Aryan</h2>
+          <p>
+            When you send a message, DSA05 receives your question and up to six recent chat messages.
+            Some answers use the course material directly. Others may send this text to an external AI
+            service. Aryan does not automatically include your notes, drafts or progress. Leave out
+            passwords and personal information.
           </p>
           <h2>Code and external sites</h2>
           <p>
@@ -518,25 +512,6 @@ export default function Public({
 }) {
   const light = useStore((x) => x.data.theme) === 'light'
   const [menu, setMenu] = useState(false)
-  const main = useRef<HTMLElement>(null)
-  useEffect(() => {
-    if (
-      !main.current ||
-      !('IntersectionObserver' in window) ||
-      matchMedia('(prefers-reduced-motion: reduce)').matches
-    )
-      return
-    const observer = new IntersectionObserver((entries) =>
-      entries.forEach((e) => {
-        if (e.isIntersecting) {
-          e.target.classList.add('arrive')
-          observer.unobserve(e.target)
-        }
-      }),
-    )
-    main.current.querySelectorAll('.band').forEach((el) => observer.observe(el))
-    return () => observer.disconnect()
-  }, [path])
   const warning = useStore((s) => s.warning)
   return (
     <div className="public-site">
@@ -579,7 +554,7 @@ export default function Public({
           </nav>
         </Dialog>
       )}
-      <main id="content" tabIndex={-1} className="public-width" ref={main}>
+      <main id="content" tabIndex={-1} className="public-width">
         {warning && <p role="alert">{warning}</p>}
         {path === '/about' || path === '/privacy' ? (
           <Information privacy={path === '/privacy'} />

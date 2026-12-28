@@ -7,7 +7,7 @@ import './tutor.css'
 
 type Message = { role: 'user' | 'assistant'; text: string; stopped?: boolean; sources?: ChatSource[] }
 
-export default function Tutor({ open, close }: { profile: string; open: boolean; close: () => void }) {
+export default function Tutor({ open, close }: { open: boolean; close: () => void }) {
   const [messages, Messages] = useState<Message[]>([])
   const [draft, Draft] = useState('')
   const [pending, Pending] = useState<{ question: string; text: string } | null>(null)
@@ -32,31 +32,36 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
   useEffect(() => {
     const el = dialog.current!
     const media = matchMedia('(max-width: 620px)')
-    let timer: ReturnType<typeof setTimeout> | undefined
+    let frame = 0
+    let cancelled = false
     function sync() {
+      cancelAnimationFrame(frame)
       delete el.dataset.closing
-      if (el.open) el.close()
-      if (open) {
+      if (el.open && el.matches(':modal') !== media.matches) el.close()
+      if (!el.open) {
         if (media.matches) el.showModal()
         else el.show()
-        requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }))
       }
+      frame = requestAnimationFrame(() => composer.current?.focus({ preventScroll: true }))
     }
     if (open) {
       sync()
       media.addEventListener('change', sync)
     } else if (el.open) {
       el.dataset.closing = 'true'
-      const finish = () => {
-        if (el.open) el.close()
+      const transitions = el.getAnimations().map((animation) => animation.finished)
+      void Promise.allSettled(transitions).then(() => {
+        if (cancelled) return
+        const restoreFocus = el.contains(document.activeElement)
+        el.close()
         delete el.dataset.closing
-        document.querySelector<HTMLButtonElement>('.ai-launcher')?.focus({ preventScroll: true })
-      }
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) finish()
-      else timer = setTimeout(finish, 180)
+        if (restoreFocus)
+          document.querySelector<HTMLButtonElement>('.ai-launcher')?.focus({ preventScroll: true })
+      })
     }
     return () => {
-      clearTimeout(timer)
+      cancelled = true
+      cancelAnimationFrame(frame)
       media.removeEventListener('change', sync)
     }
   }, [open])
@@ -99,9 +104,9 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
     if (nearBottom && feed.current) feed.current.scrollTop = feed.current.scrollHeight
   }, [pending, messages, nearBottom, open])
   useEffect(() => {
+    if (!open) return
     function escape(e: KeyboardEvent) {
       if (
-        open &&
         e.key === 'Escape' &&
         !e.defaultPrevented &&
         dialog.current?.contains(document.activeElement)
@@ -170,7 +175,7 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
       ...(previous.length ? { history: previous } : {}),
     })
     if (!result.success) {
-      ErrorText('Question is too long. Please shorten it.')
+      ErrorText('Shorten your question and try again.')
       return
     }
     const controller = new AbortController()
@@ -241,7 +246,7 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
           </div>
           <div className="ai-heading">
             <h2>Aryan</h2>
-            <small>Your DSA05 AI Assistant</small>
+            <small>DSA05 AI tutor</small>
           </div>
           <button
             type="button"
@@ -271,12 +276,11 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
             NearBottom(el.scrollHeight - el.scrollTop - el.clientHeight < 100)
           }}
         >
-          <article className="ai-message ai-assistant ai-greeting">
-            <p>
-              Hi! I'm Aryan, your DSA05 AI assistant. Ask me about algorithms, coding problems,
-              visualizations, or finding your way around DSA05.
+          {!messages.length && !pending && (
+            <p className="ai-greeting">
+              Ask about a DSA problem or find a lesson. Try “Why does binary search need a sorted array?”
             </p>
-          </article>
+          )}
           {messages.map((m, i) => (
             <article key={i} className={'ai-message ai-' + m.role}>
               <small>{m.role === 'user' ? 'You' : 'Aryan'}</small>
@@ -361,7 +365,7 @@ export default function Tutor({ open, close }: { profile: string; open: boolean;
             <textarea
               ref={composer}
               aria-label="Ask Aryan about DSA"
-              placeholder="Ask Aryan about DSA..."
+              placeholder="Ask a DSA question"
               rows={1}
               maxLength={MAX_MESSAGE}
               value={draft}

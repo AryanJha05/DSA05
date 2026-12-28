@@ -22,23 +22,26 @@
   background: var(--ai-surface);
   color: var(--ai-text);
   box-shadow:
-    0 18px 56px #0004,
+    0 18px 56px color-mix(in srgb, var(--nav) 18%, #0003),
     var(--ai-shadow);
   overflow: hidden;
   z-index: 72;
 }
 .ai-panel[open] {
-  animation: ai-open 200ms ease-out both;
+  transition:
+    opacity var(--change) ease-out,
+    transform var(--change) var(--ease);
 }
-@keyframes ai-open {
-  from {
+@starting-style {
+  .ai-panel[open] {
     opacity: 0;
-    transform: translateY(6px) scale(0.985);
+    transform: translateY(6px);
   }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+}
+.ai-panel[open][data-closing='true'] {
+  opacity: 0;
+  transform: translateY(6px);
+  pointer-events: none;
 }
 .ai-inner {
   display: flex;
@@ -76,7 +79,7 @@
   margin: 0;
 }
 .ai-heading small {
-  font-size: 10px;
+  font-size: 12px;
   display: block;
   line-height: 1.4;
 }
@@ -119,7 +122,7 @@
 }
 .ai-message > small {
   display: block;
-  font-size: 10px;
+  font-size: 12px;
   color: var(--ai-muted);
   margin-bottom: 5px;
 }
@@ -185,7 +188,7 @@
   padding: 10px;
   overflow: auto;
   white-space: pre;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
 }
 .ai-syntax {
@@ -207,7 +210,7 @@
 .ai-copy {
   width: auto;
   gap: 4px;
-  font-size: 10px;
+  font-size: 12px;
 }
 .ai-copy svg {
   width: 13px;
@@ -218,7 +221,7 @@
 }
 .ai-latest {
   align-self: center;
-  font-size: 11px;
+  font-size: 12px;
   min-height: 28px;
   padding: 3px 8px;
 }
@@ -261,33 +264,19 @@
 .ai-error {
   flex: none;
   padding: 6px 12px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ai-text);
   border-left: 3px solid var(--ai-accent);
   max-height: 72px;
   overflow-y: auto;
 }
-.ai-panel[open][data-closing='true'] {
-  animation: ai-close 180ms ease-in both;
-  pointer-events: none;
-}
-@keyframes ai-close {
-  from {
-    opacity: 1;
-    transform: none;
-  }
-  to {
-    opacity: 0;
-    transform: translateY(6px) scale(0.985);
-  }
-}
 .ai-greeting {
-  width: fit-content;
-  font-size: 13px;
+  color: var(--ai-muted);
+  line-height: 1.6;
 }
 .ai-footnote {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
 }
 .ai-input-row .ai-icon {
@@ -327,17 +316,10 @@
 }
 @media (max-height: 470px) {
   .ai-panel {
-    height: min(500px, calc(100dvh - 18px));
+    height: min(500px, calc(var(--ai-visual-height, 100dvh) - 18px));
     bottom: max(9px, var(--ai-keyboard-offset, 0px));
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ai-panel[open],
-  .ai-panel[open][data-closing='true'] {
-    animation: none;
-  }
-}
-
 .ai-sources {
   display: grid;
   gap: 6px;

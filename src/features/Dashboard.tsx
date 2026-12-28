@@ -1,17 +1,7 @@
 import { PracticeStatsSkeleton } from '../components/RouteSkeleton'
-import { useEffect, useMemo, useRef, lazy, Suspense } from 'react'
+import { useMemo, lazy, Suspense } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  ArrowRight,
-  ArrowUpRight,
-  BookOpen,
-  Check,
-  Layers3,
-  Network,
-  Route,
-  Target,
-  TimerReset,
-} from 'lucide-react'
+import { ArrowRight, Check, Layers3, Network, Route, Target, TimerReset } from 'lucide-react'
 import { catalog, inUnit, modules, unit, find } from '../data/catalog'
 import { exerciseById, exerciseUrl } from '../data/exercises'
 import { paths, ordered } from '../data/paths'
@@ -80,32 +70,6 @@ export default function Dashboard() {
     m.month +
     m.due.length
   )
-  const region = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    const root = region.current
-    if (!root || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    let stop = false,
-      ctx: gsap.Context | undefined
-    const start = performance.now()
-    void import('gsap')
-      .then(({ gsap }) => {
-        if (stop || performance.now() - start > 350) return
-        ctx = gsap.context(() => {
-          gsap.from('.dash-meter i', {
-            scaleX: 0,
-            transformOrigin: 'left',
-            duration: 0.36,
-            ease: 'power2.out',
-            stagger: 0.035,
-          })
-        }, root)
-      })
-      .catch(() => {})
-    return () => {
-      stop = true
-      ctx?.revert()
-    }
-  }, [])
   const recent = data.recent
     .map(find)
     .filter(Boolean)
@@ -114,14 +78,13 @@ export default function Dashboard() {
   const track = m.path[1].flatMap(inUnit)
   const progress = track.filter((x) => data.done.includes(x.id)).length
   return (
-    <div className="dash stack page" ref={region}>
+    <div className="dash stack page">
       <div className="row wrap space">
         <div>
           <h1>Dashboard</h1>
           <p>
-            {fresh ? 'Welcome' : 'Welcome back'}
-            {name === 'Guest' ? '' : ', ' + name}.{' '}
-            {fresh ? 'Start with one lesson or choose a study path.' : 'Your progress on this browser.'}
+            {name !== 'Guest' && name + ' · '}
+            {fresh ? 'Start with a lesson or choose a path.' : 'Study activity in this browser.'}
           </p>
         </div>
         <Link className="btn" to="/roadmap">
@@ -130,12 +93,9 @@ export default function Dashboard() {
       </div>
       <div className="dash-top">
         <section className="card pad stack resume">
-          <div className="row wrap space">
-            <small>
-              {last ? 'CONTINUE LEARNING' : 'FIRST STEP'} · {unit(current.module).title}
-            </small>
-            <BookOpen />
-          </div>
+          <small>
+            {last ? 'Continue' : 'First lesson'} · {unit(current.module).title}
+          </small>
           <h2>{current.title}</h2>
           <p>{current.concept}</p>
           <div className="row wrap">
@@ -172,7 +132,7 @@ export default function Dashboard() {
             <p>
               {fresh
                 ? track.length + ' lessons · ' + data.daily + ' actions a day'
-                : m.week + ' / ' + data.weekly + ' actions this week (last 7 days)'}
+                : m.week + ' / ' + data.weekly + ' actions in the last 7 days'}
             </p>
           </div>
           <div className="row space wrap">
@@ -183,29 +143,26 @@ export default function Dashboard() {
       </div>
       {fresh ? (
         <section className="stack">
-          <h2>Explore the workspace</h2>
+          <h2>Study tools</h2>
           <div className="dash-links">
             {(
               [
                 [Layers3, 'Learn DSA', 'Browse ' + modules.length + ' modules', '/learn'],
                 [Network, 'Explore visualizers', 'Step through algorithms', '/visualizers'],
-                [Check, 'Practice problems', 'Track external practice', '/problems'],
+                [Check, 'Practice problems', 'Record attempts and solves', '/problems'],
               ] as const
             ).map(([Icon, title, hint, to]) => (
-              <Link className="card pad stack" key={to} to={to}>
-                <div className="row space">
-                  <Icon />
-                  <ArrowUpRight />
+              <Link className="dash-shortcut" key={to} to={to}>
+                <Icon />
+                <div>
+                  <strong>{title}</strong>
+                  <p>{hint}</p>
                 </div>
-                <strong>{title}</strong>
-                <p>{hint}</p>
+                <ArrowRight />
               </Link>
             ))}
           </div>
-          <p>
-            Complete a lesson, record a solve or finish a review to start your activity history. Progress
-            stays in your local profile.
-          </p>
+          <p>Your profile tracks completed lessons, practice attempts and reviews in this browser.</p>
         </section>
       ) : (
         <>

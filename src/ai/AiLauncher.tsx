@@ -14,7 +14,7 @@ class TutorBoundary extends Component<{ children: ReactNode; close: () => void; 
     if (this.state.failed && !this.props.open) return null
     return this.state.failed ? (
       <div className="ai-load" role="alert">
-        <p>AI could not load. Reload to retry; your workspace is unaffected.</p>
+        <p>Aryan couldn’t load. Reload the page to retry. This won’t reset your progress.</p>
         <button onClick={this.props.close}>Close</button>
       </div>
     ) : (
@@ -77,7 +77,7 @@ export function AiLauncher() {
                 ) : null
               }
             >
-              <Tutor profile={profile} open={open} close={close} />
+              <Tutor open={open} close={close} />
             </Suspense>
           </TutorBoundary>
         </div>

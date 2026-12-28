@@ -83,6 +83,12 @@ test('widget is lazy, responsive, theme-native and does not shift underlying mai
   await expect(input(page)).toBeVisible()
   await page.emulateMedia({ reducedMotion: 'reduce' })
   expect(await panel.evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
+  await expect(panel).toHaveCSS('transition-duration', '0s')
+  await page.getByRole('button', { name: 'Close AI' }).click()
+  await expect(panel).toBeHidden()
+  await page.getByRole('button', { name: 'Ask Aryan' }).click()
+  await expect(panel).toBeVisible()
+  expect(await panel.evaluate((el) => el.getAnimations().length)).toBe(0)
   await page.setViewportSize({ width: 1440, height: 980 })
   const axe = await new AxeBuilder({ page })
     .include('.ai-panel')
@@ -97,7 +103,7 @@ test('send and follow up naturally without consent or private page context', asy
   const bodies = await setup(page, '/learn/binary')
   await expect(
     page.getByText(
-      "Hi! I'm Aryan, your DSA05 AI assistant. Ask me about algorithms, coding problems, visualizations, or finding your way around DSA05.",
+      'Ask about a DSA problem or find a lesson. Try “Why does binary search need a sorted array?”',
     ),
   ).toBeVisible()
   await expect(
@@ -108,6 +114,7 @@ test('send and follow up naturally without consent or private page context', asy
   await page.getByRole('button', { name: 'Send message' }).click()
   await expect(page.locator('.ai-assistant').last()).toContainText('halves the sorted search range')
   await expect(page.getByRole('button', { name: 'Send message' })).toBeVisible()
+  await expect(page.locator('.ai-greeting')).toHaveCount(0)
   expect(bodies[0]).toEqual({ message: 'Explain midpoint' })
   await expect(page.locator('.ai-assistant img')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Copy code' })).toBeVisible()
@@ -224,4 +231,40 @@ test('verified source navigation keeps the SPA and conversation', async ({ page 
   await expect(page).toHaveURL(/\/lab\/binary$/)
   await expect(page.locator('html')).toHaveAttribute('data-ai-navigation-marker', 'same-document')
   await expect(page.locator('.ai-user')).toContainText('Show me Binary Search visualization')
+})
+
+test('phone lab bookmarks and Aryan are independently reachable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/lab/hanoi')
+  const ask = page.getByRole('button', { name: 'Ask Aryan', exact: true })
+  await expect(ask).toBeVisible()
+  const bookmark = page.getByRole('button', { name: 'Bookmark', exact: true })
+  await bookmark.click({ timeout: 4000 })
+  await expect(page.getByRole('button', { name: 'Remove bookmark' })).toBeVisible()
+  await ask.click()
+  await expect(page.getByRole('dialog', { name: 'Aryan' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(ask).toBeFocused()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Remove bookmark' })).toBeVisible()
+})
+
+test('the launcher clears the phone sorting preview and the menu', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 })
+  await page.goto('/')
+  const ask = page.getByRole('button', { name: 'Ask Aryan', exact: true })
+  await expect(ask).toBeVisible()
+  for (const [width, height] of [
+    [320, 700],
+    [844, 390],
+  ]) {
+    await page.setViewportSize({ width, height })
+    const preview = await page.locator('.sample').boundingBox()
+    const button = await ask.boundingBox()
+    expect(button!.y + button!.height).toBeLessThanOrEqual(preview!.y)
+    await page.getByLabel('Open navigation').click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
 })
