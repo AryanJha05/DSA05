@@ -1,5 +1,5 @@
 import { activate, useCanvas, matrices } from './Workspace'
-import { useId } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { Frame, Cell } from '../algorithms/core'
 import type { Links } from '../algorithms/events'
 
@@ -12,6 +12,18 @@ export function Chain({ links, previous }: { links: Links; previous?: Links }) {
   const positions = new Map(nodes.map((n, i) => [n.id, col(i)]))
   const titles = Object.entries(pointers)
   const width = col(nodes.length) + 44
+  const strip = useRef<HTMLDivElement>(null)
+  const [canScroll, scrollable] = useState(false)
+  useEffect(() => {
+    const el = strip.current!
+    const observer = new ResizeObserver(() => scrollable(el.scrollWidth > el.clientWidth + 1))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [width])
+  function pan(dir: number) {
+    const el = strip.current!
+    el.scrollBy({ left: dir * Math.max(112, el.clientWidth - 112), behavior: 'instant' })
+  }
   return (
     <div className="studio-chain">
       <div className="row wrap">
@@ -21,7 +33,7 @@ export function Chain({ links, previous }: { links: Links; previous?: Links }) {
           </code>
         ))}
       </div>
-      <div className="tablewrap" role="region" aria-label="Next references" tabIndex={0}>
+      <div ref={strip} className="tablewrap" role="region" aria-label="Next references" tabIndex={0}>
         <svg
           width={width}
           height="206"
@@ -74,7 +86,7 @@ export function Chain({ links, previous }: { links: Links; previous?: Links }) {
             <g
               key={id}
               {...activate(
-                'Edit node ' + id + ', value ' + value,
+                value + ' #' + id + ' · Edit node',
                 canvas ? () => canvas.edit(id) : undefined,
               )}
               transform={`translate(${col(i)} 100)`}
@@ -90,7 +102,7 @@ export function Chain({ links, previous }: { links: Links; previous?: Links }) {
                 stroke={Object.values(pointers).includes(id) ? 'var(--gold)' : 'var(--stroke)'}
               />
               <text y="5">{value}</text>
-              <text y="47">#{id}</text>
+              <text y="47">{' #' + id}</text>
             </g>
           ))}
           <text x={col(nodes.length)} y="105">
@@ -98,6 +110,17 @@ export function Chain({ links, previous }: { links: Links; previous?: Links }) {
           </text>
         </svg>
       </div>
+      {canScroll && (
+        <div className="row space list-navigation">
+          <button aria-label="Scroll list left" className="plain" onClick={() => pan(-1)}>
+            ←
+          </button>
+          <small>{nodes.length} nodes · scroll sideways</small>
+          <button aria-label="Scroll list right" className="plain" onClick={() => pan(1)}>
+            →
+          </button>
+        </div>
+      )}
     </div>
   )
 }

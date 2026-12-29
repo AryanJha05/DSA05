@@ -333,7 +333,7 @@ export default function Network({ f, g }: { f: Frame; g?: Graph }) {
               aria-label={
                 'Node ' +
                 f.values[i] +
-                (tag ? ' · ' + tag : '') +
+                (tag ? ' ' + tag : '') +
                 (hot ? ' · active' : done ? ' · visited' : '')
               }
               onKeyDown={(e) => {
@@ -370,7 +370,7 @@ export default function Network({ f, g }: { f: Frame; g?: Graph }) {
                 </text>
                 {tag && (
                   <text y="43" paintOrder="stroke" stroke="var(--surface)" strokeWidth={7}>
-                    {tag}
+                    {' ' + tag}
                   </text>
                 )}
               </g>

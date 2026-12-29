@@ -192,6 +192,13 @@ export function sourceIndex(d: Algorithm, source: string, f: Frame, i: number) {
     .trim()
     .split(/[\s,]+/)
   const key = f.keys[i]
+  // Counting sort writes values into slots. Match each completed occurrence in input order.
+  if (d.id === 'count' && f.done.includes(i)) {
+    const value = f.values[i]
+    const occurrence = f.values.slice(0, i).filter((v) => v === value).length
+    return items.flatMap((v, j) => (Number(v) === value ? [j] : []))[occurrence]
+  }
+  if (d.id === 'insert' && key === items.length) return key
   if (d.module === 14) {
     const found = items.findIndex((x) => Number(x) === f.values[i])
     return found < 0 ? undefined : found
@@ -208,7 +215,7 @@ function guidance(d: Algorithm) {
   if (d.module === 6 || d.id === 'recBinary') return 'Select a value to edit it or use it as the target.'
   if (matrices.includes(d.id) || ['rat', 'sudoku', 'word'].includes(d.id))
     return 'Select a cell to edit the starting board.'
-  if (d.module === 5) return 'Select a bar to edit. Drag to reorder at step 1.'
+  if (d.module === 5) return 'Select a bar to edit or move it. Drag at step 1 when all bars fit.'
   if (['queens', 'maze', 'fib', 'factorial', 'subseq', 'perms', 'combo', 'subsets'].includes(d.id))
     return 'Select a call to revisit its first step.'
   if (['bits', 'interval', 'insert', 'balance', 'palindrome'].includes(d.id))
@@ -283,7 +290,7 @@ export function WorkspaceGuide({ d, input, frames, index, jump, edit, playing }:
         <button
           className="work-input"
           title={input || 'Empty input'}
-          aria-label="Change starting input"
+          aria-label={'Change starting input ' + (input || 'Empty input')}
           onClick={() => edit()}
         >
           <code>{input || 'Empty input'}</code>

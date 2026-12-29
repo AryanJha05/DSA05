@@ -297,7 +297,6 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   useEffect(() => {
     if (!full || !study.current) return
     const el = study.current
-    const prev = document.activeElement
     const scroll = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     const nodes: HTMLElement[] = []
@@ -317,7 +316,9 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
     return () => {
       document.body.style.overflow = scroll
       nodes.forEach((n) => (n.inert = false))
-      if (prev instanceof HTMLElement) prev.focus({ preventScroll: true })
+      el.querySelector<HTMLButtonElement>('.work-toolbar [aria-label="Fullscreen"]')?.focus({
+        preventScroll: true,
+      })
     }
   }, [full])
   const container = useRef<HTMLDivElement>(null)
@@ -395,7 +396,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
         tab !== 'Visualization' ||
         document.querySelector('dialog[open]') ||
         (e.target as HTMLElement).closest(
-          'button,input,select,textarea,a,[contenteditable],[role="button"],summary',
+          'button,input,select,textarea,a,[contenteditable],[role="button"],[role="region"][tabindex],summary',
         )
       )
         return

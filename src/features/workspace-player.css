@@ -1,5 +1,5 @@
 /* The player sizes to the diagram, independently of the Java and code columns. */
-.lab .player[data-activity] {
+.lab .player {
   align-self: start;
   width: 100%;
   container: player / inline-size;
@@ -103,6 +103,10 @@
   width: 100%;
   overflow: visible;
 }
+.lab .player .stage:has(> .sk-network) {
+  container-type: inline-size;
+}
+.lab .player .stage .sk-network,
 .lab .player .stage .network-viewport .atlas svg.network {
   height: clamp(220px, 57cqi, 380px);
 }
@@ -121,8 +125,8 @@
   outline-offset: 2px;
   border-radius: 5px;
 }
-.lab .stage .bar[data-action] {
-  touch-action: manipulation;
+.lab .stage .barport[data-reorder] .bar[data-action] {
+  touch-action: pan-y pinch-zoom;
 }
 .lab .stage .matrix td[data-action] {
   min-width: 40px;
@@ -331,4 +335,9 @@
 .lab .player .stage .studio-chain [role='button']:focus-visible rect {
   stroke: var(--gold);
   stroke-width: 4;
+}
+.lab .list-navigation button {
+  min-width: 42px;
+  min-height: 42px;
+  font-size: 20px;
 }

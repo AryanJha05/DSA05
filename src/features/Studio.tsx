@@ -1,6 +1,6 @@
 import { reorder, resizeMatrix } from './inputTools'
 import { matrices } from './Workspace'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Frame } from '../algorithms/core'
 import type { Algorithm } from '../data/catalog'
 import { useStore, update } from '../store'
@@ -17,6 +17,10 @@ export function Inspector({
   jump: (i: number) => void
   d: Algorithm
 }) {
+  const step = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (step.current) step.current.value = String(index + 1)
+  }, [frames, index])
   const f = frames[index],
     delta = changes(f, frames[index - 1])
   return (
@@ -34,7 +38,7 @@ export function Inspector({
               type="number"
               min="1"
               max={frames.length}
-              key={index}
+              ref={step}
               defaultValue={index + 1}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' && e.currentTarget.checkValidity())
@@ -45,9 +49,9 @@ export function Inspector({
           </label>
           <button
             className="mini"
-            onClick={(e) => {
-              const input = e.currentTarget.parentElement!.querySelector('input')!
-              if (input.reportValidity()) jump(input.valueAsNumber - 1)
+            onClick={() => {
+              const input = step.current
+              if (input?.reportValidity()) jump(input.valueAsNumber - 1)
             }}
           >
             Go to step
@@ -171,13 +175,26 @@ export function Builder({
   set: (s: string) => void
   selected?: number
 }) {
-  const [at, choose] = useState(selected ?? 0)
-  const parts = raw.split(':')
-  const values = parts[0]
-    .trim()
-    .split(/[\s,]+/)
-    .filter(Boolean)
   const id = d.id
+  const parts = raw.split(':')
+  const tokens = (text: string) =>
+    text
+      .trim()
+      .split(/[\s,]+/)
+      .filter(Boolean)
+  // The trace uses global node IDs, while the editor addresses each list separately.
+  const [origin] = useState(() => {
+    const n = tokens(parts[0]).length
+    const right = id === 'listMerge' && selected !== undefined && selected >= n
+    return {
+      right,
+      index: right ? selected - n : selected,
+      inserted: (id === 'listAdd' || id === 'insert') && selected === n,
+    }
+  })
+  const [right, setRight] = useState(origin.right)
+  const [at, choose] = useState(origin.index ?? 0)
+  const values = tokens(parts[right ? 1 : 0] ?? '')
   const sort = d.module === 5,
     search = d.module === 6 || id === 'recBinary'
   const matrix = matrices.includes(id),
@@ -268,7 +285,8 @@ export function Builder({
   if (id.startsWith('bst')) presets['Skewed'] = '1 2 3 4 5' + (id === 'bstAdd' ? '' : ':3')
   if (id === 'sudoku') presets['Blank'] = Array(16).fill(0).join(' ')
   function change(items: string[]) {
-    set([items.join(' '), ...parts.slice(1)].join(':'))
+    if (right) set(parts[0] + ':' + items.join(' '))
+    else set([items.join(' '), ...parts.slice(1)].join(':'))
   }
   return (
     <div className="stack">
@@ -286,6 +304,38 @@ export function Builder({
           </button>
         ))}
       </div>
+      {id === 'listMerge' && (
+        <div className="row wrap" role="group" aria-label="List to edit">
+          {['Left list', 'Right list'].map((label, i) => (
+            <button
+              className="mini"
+              key={label}
+              aria-pressed={right === !!i}
+              onClick={() => {
+                setRight(!!i)
+                choose(0)
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {(id === 'listAdd' || id === 'insert') && (
+        <label>
+          Inserted value
+          <input
+            type="number"
+            min="-999"
+            max="999"
+            data-autofocus={origin.inserted || undefined}
+            value={tokens(parts[1] ?? '')[1]?.replace('_', '') ?? ''}
+            onChange={(e) =>
+              set(parts[0] + ':' + (tokens(parts[1] ?? '')[0] ?? '0') + ' ' + (e.target.value || '_'))
+            }
+          />
+        </label>
+      )}
       {values.length <= 16 && values.every((x) => pattern.test(x)) && (
         <>
           {grid && (
@@ -348,7 +398,7 @@ export function Builder({
                 key={i}
                 type="number"
                 aria-label={'Cell ' + i}
-                data-autofocus={selected === i || undefined}
+                data-autofocus={(!origin.inserted && origin.index === i) || undefined}
                 data-picked={index === i}
                 value={v === '_' ? '' : v}
                 min={board ? 0 : -999}
@@ -419,7 +469,7 @@ export function Builder({
                           ':' +
                           index +
                           (['listAdd', 'insert'].includes(id)
-                            ? ' ' + (parts[1]?.trim().split(/\s+/)[1] || '0')
+                            ? ' ' + (tokens(parts[1] ?? '')[1] ?? '0')
                             : ''),
                       )
                     }

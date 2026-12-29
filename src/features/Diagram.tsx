@@ -3,7 +3,7 @@ import { reorder, withoutVertex } from './inputTools'
 import { useMotion } from './motion'
 import { Chain, Auxiliary, Landmarks, Grid } from './Structures'
 import Network from './Network'
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, useEffect, type PointerEvent } from 'react'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { type Frame, type Graph, example, seq } from '../algorithms/core'
 export function GraphEditor({
@@ -240,7 +240,23 @@ export function Diagram({
   const canvas = useCanvas()
   const drag = useRef<{ id: number; from: number; x: number; active: boolean } | undefined>(undefined)
   const [drop, showDrop] = useState<number>()
-  const draggable = sort && canvas && !playing && canvas.index === 0
+  const draggable = sort && !!canvas && !playing && canvas.index === 0
+  const port = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const viewport = port.current
+    if (!viewport || !draggable) return
+    const sync = () => {
+      viewport.toggleAttribute('data-reorder', viewport.scrollWidth <= viewport.clientWidth)
+    }
+    sync()
+    const resize = new ResizeObserver(sync)
+    resize.observe(viewport)
+    resize.observe(viewport.firstElementChild!)
+    return () => {
+      resize.disconnect()
+      viewport.removeAttribute('data-reorder')
+    }
+  }, [draggable])
   function position(event: PointerEvent<HTMLDivElement>) {
     const target = document
       .elementFromPoint(event.clientX, event.clientY)
@@ -251,10 +267,15 @@ export function Diagram({
     drag.current = undefined
     showDrop(undefined)
   }
+  function showKey(i: number) {
+    return sort && id !== 'count' && f.values.indexOf(f.values[i]) !== f.values.lastIndexOf(f.values[i])
+  }
   function item(i: number) {
     if (!canvas) return {}
     const k = sourceIndex(canvas.d, canvas.input, f, i)
-    return activate('Edit value ' + f.values[i] + ' at index ' + i, () => canvas.edit(k))
+    const pointer = !sort && labels(i)
+    const label = (pointer ? pointer + ' ' : '') + f.values[i] + (showKey(i) ? '#' + f.keys[i] : '')
+    return activate(label + ' [' + i + '] · Edit value at index ' + i, () => canvas.edit(k))
   }
   function revisit(depth: number) {
     if (!canvas) return
@@ -288,16 +309,16 @@ export function Diagram({
       ) : sort ? (
         <>
           {!f.values.length && <small>Empty sequence. Edit input to add a value.</small>}
-          <div className="barport">
+          <div className="barport" ref={port}>
             <div
               className="bars"
               onPointerDown={(e) => {
                 if (!draggable || !e.isPrimary || e.button !== 0 || drag.current) return
                 const from = position(e)
-                const port = e.currentTarget.parentElement!
+                const viewport = e.currentTarget.parentElement!
                 if (
                   from === undefined ||
-                  (e.pointerType === 'touch' && port.scrollWidth > port.clientWidth)
+                  (e.pointerType === 'touch' && viewport.scrollWidth > viewport.clientWidth)
                 )
                   return
                 drag.current = { id: e.pointerId, from, x: e.clientX, active: false }
@@ -315,7 +336,9 @@ export function Diagram({
                 if (!drag.current?.active) clearDrag()
               }}
               onPointerCancel={clearDrag}
-              onLostPointerCapture={clearDrag}
+              onLostPointerCapture={(e) => {
+                if (e.target === e.currentTarget) clearDrag()
+              }}
               onPointerUp={(e) => {
                 const hold = drag.current
                 if (!hold || hold.id !== e.pointerId) return
@@ -346,12 +369,10 @@ export function Diagram({
                   >
                     <b>
                       {v}
-                      {id !== 'count' && f.values.indexOf(v) !== f.values.lastIndexOf(v) && (
-                        <sup>#{f.keys[i]}</sup>
-                      )}
+                      {showKey(i) && <sup>#{f.keys[i]}</sup>}
                     </b>
                   </span>
-                  <small>{i}</small>
+                  <small>{' [' + i + ']'}</small>
                 </div>
               ))}
             </div>
@@ -363,6 +384,7 @@ export function Diagram({
                   ...f,
                   tree: true,
                   values: f.values.slice(0, Number(f.v.heapSize)),
+                  keys: f.keys.slice(0, Number(f.v.heapSize)),
                   edges: seq(Number(f.v.heapSize) - 1).map((i) => [i >> 1, i + 1, 1]),
                 }}
               />
@@ -380,9 +402,9 @@ export function Diagram({
               <div className="cells">
                 {f.values.map((v, i) => (
                   <div key={i} className={state(i)} {...item(i)} data-outside={excluded(i)}>
-                    {labels(i) && <span className="index-pointer">{labels(i)}</span>}
+                    {labels(i) && <span className="index-pointer">{labels(i) + ' '}</span>}
                     <b data-origin={f.keys[i]}>{v}</b>
-                    <small>{i}</small>
+                    <small>{' [' + i + ']'}</small>
                     {list && i < f.values.length - 1 && <i>→</i>}
                   </div>
                 ))}
