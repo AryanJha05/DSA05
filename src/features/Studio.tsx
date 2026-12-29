@@ -1,3 +1,5 @@
+import { reorder, resizeMatrix } from './inputTools'
+import { matrices } from './Workspace'
 import { useState } from 'react'
 import type { Frame } from '../algorithms/core'
 import type { Algorithm } from '../data/catalog'
@@ -158,7 +160,18 @@ export function Challenge({
   )
 }
 
-export function Builder({ d, raw, set }: { d: Algorithm; raw: string; set: (s: string) => void }) {
+export function Builder({
+  d,
+  raw,
+  set,
+  selected,
+}: {
+  d: Algorithm
+  raw: string
+  set: (s: string) => void
+  selected?: number
+}) {
+  const [at, choose] = useState(selected ?? 0)
   const parts = raw.split(':')
   const values = parts[0]
     .trim()
@@ -167,15 +180,58 @@ export function Builder({ d, raw, set }: { d: Algorithm; raw: string; set: (s: s
   const id = d.id
   const sort = d.module === 5,
     search = d.module === 6 || id === 'recBinary'
-  const matrix = ['transpose', 'spiral', 'rotateMatrix'].includes(id)
-  const hash = id === 'chainMap' || id === 'probeMap'
-  const numeric =
-    hash ||
-    [2, 5, 6, 10, 13, 14, 15].includes(d.module) ||
-    ['recBinary', 'stack', 'queue', 'sudoku', 'rat'].includes(id)
-  if (!numeric) return null
-  const pattern = /^-?\d{1,3}$/
+  const matrix = matrices.includes(id),
+    hash = id === 'chainMap' || id === 'probeMap'
   const board = id === 'sudoku' || id === 'rat'
+  const pattern = /^(?:-?\d{1,4}|_)$/
+  if (id === 'word') return <Letters raw={raw} set={set} selected={selected} />
+  if (['balance', 'palindrome', 'perms', 'subseq', 'trie', 'trieFind', 'lcs', 'edit'].includes(id))
+    return (
+      <div className="row wrap">
+        <button className="mini" onClick={() => set(d.input)}>
+          Default
+        </button>
+        {d.module === 19 && (
+          <button className="mini" onClick={() => set(parts.slice().reverse().join(':'))}>
+            Swap sequences
+          </button>
+        )}
+      </div>
+    )
+  const fixed = [
+    'bits',
+    'gcd',
+    'queens',
+    'factorial',
+    'fib',
+    'stairs',
+    'fibDP',
+    'paths',
+    'maze',
+  ].includes(id)
+  const index = Math.min(at, Math.max(0, values.length - 1))
+  const width = Number(parts[1])
+  const grid =
+    matrix &&
+    Number.isInteger(width) &&
+    width >= 1 &&
+    width <= 4 &&
+    values.length > 0 &&
+    values.length <= width * 4 &&
+    values.length % width === 0
+  const canResize = !(matrix || board || fixed || ['interval', 'knapsack'].includes(id))
+  const mayMove = canResize && !['binary', 'recBinary', 'pair', 'listMerge'].includes(id)
+  const label =
+    (
+      {
+        stack: 'Push',
+        queue: 'Enqueue',
+        circular: 'Enqueue',
+        maxWindow: 'Push back',
+        heapAdd: 'Insert key',
+        listAdd: 'Append node',
+      } as Record<string, string>
+    )[id] || 'Append value'
   const presets: Record<string, string> = { Default: d.input }
   if (matrix)
     Object.assign(presets, {
@@ -189,6 +245,7 @@ export function Builder({ d, raw, set }: { d: Algorithm; raw: string; set: (s: s
       'Negative keys': '-1 3 -5 3 11',
       Resize: '1 5 9 13',
     })
+  if (id === 'linear') Object.assign(presets, { Sorted: '1 2 3 4 5:3', Reverse: '5 4 3 2 1:3' })
   if (sort)
     Object.assign(presets, {
       Sorted: '1 2 3 4 5 6',
@@ -217,74 +274,198 @@ export function Builder({ d, raw, set }: { d: Algorithm; raw: string; set: (s: s
     <div className="stack">
       <div className="row wrap">
         {Object.entries(presets).map(([k, v]) => (
-          <button className="mini" key={k} onClick={() => set(v)}>
+          <button
+            className="mini"
+            key={k}
+            onClick={() => {
+              choose(0)
+              set(v)
+            }}
+          >
             {k}
           </button>
         ))}
       </div>
       {values.length <= 16 && values.every((x) => pattern.test(x)) && (
         <>
+          {grid && (
+            <div className="row wrap">
+              {['Rows', 'Columns'].map((name, i) => (
+                <label key={name}>
+                  {name}{' '}
+                  <select
+                    value={i ? width : values.length / width}
+                    onChange={(e) => {
+                      const cols = i ? +e.target.value : width
+                      set(
+                        resizeMatrix(
+                          values,
+                          width,
+                          i ? values.length / width : +e.target.value,
+                          cols,
+                        ).join(' ') +
+                          ':' +
+                          cols,
+                      )
+                      choose(0)
+                    }}
+                  >
+                    {[1, 2, 3, 4].map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          )}
           <small>
             {board
               ? 'Board'
-              : d.module === 10
-                ? 'Node values'
-                : d.module === 14
-                  ? 'Insertion order'
-                  : d.module === 13
-                    ? 'Level order'
-                    : 'Values'}{' '}
-            · edit a cell
+              : d.module === 14
+                ? 'Insertion order'
+                : d.module === 13
+                  ? 'Level order'
+                  : fixed
+                    ? 'Parameters'
+                    : 'Starting values'}
+            {values.length > 0 && !fixed && ' · index ' + index}
           </small>
           <div
             className="studio-builder"
             style={
-              matrix &&
-              Number(parts[1]) >= 1 &&
-              Number(parts[1]) <= 4 &&
-              Number.isInteger(Number(parts[1]))
-                ? { gridTemplateColumns: 'repeat(' + Number(parts[1]) + ',minmax(0,1fr))' }
-                : board
-                  ? { gridTemplateColumns: 'repeat(' + (id === 'rat' ? 3 : 4) + ',minmax(0,1fr))' }
-                  : undefined
+              grid || board
+                ? {
+                    gridTemplateColumns:
+                      'repeat(' +
+                      (board ? (id === 'rat' ? Math.sqrt(values.length) : 4) : width) +
+                      ',minmax(0,1fr))',
+                  }
+                : undefined
             }
           >
             {values.map((v, i) => (
               <input
+                key={i}
                 type="number"
                 aria-label={'Cell ' + i}
-                key={i + '-' + v}
-                defaultValue={v}
+                data-autofocus={selected === i || undefined}
+                data-picked={index === i}
+                value={v === '_' ? '' : v}
                 min={board ? 0 : -999}
                 max={id === 'sudoku' ? 4 : id === 'rat' ? 1 : 999}
-                onBlur={(e) => {
-                  if (e.target.value !== '' && e.target.checkValidity())
-                    change(values.map((x, j) => (j === i ? e.target.value : x)))
-                  else e.target.value = v
+                onFocus={(e) => {
+                  choose(i)
+                  e.currentTarget.select()
                 }}
+                onChange={(e) => change(values.map((x, j) => (i === j ? e.target.value || '_' : x)))}
               />
             ))}
           </div>
-          {!board && (
+          {values.includes('_') && <small>Enter a number in each blank cell.</small>}
+          {canResize && (
             <div className="row wrap">
+              {mayMove &&
+                [-1, 1].map((dir) => (
+                  <button
+                    className="mini"
+                    key={dir}
+                    disabled={index + dir < 0 || index + dir >= values.length}
+                    onClick={() => {
+                      change(reorder(values, index, index + dir))
+                      choose(index + dir)
+                    }}
+                  >
+                    Move {dir < 0 ? 'left' : 'right'}
+                  </button>
+                ))}
               <button
                 className="mini"
                 disabled={values.length >= 16}
-                onClick={() => change([...values, '0'])}
+                onClick={() => {
+                  const next = values.length
+                  choose(next)
+                  change([...values, mayMove ? '0' : (values.at(-1) ?? '0')])
+                  requestAnimationFrame(() =>
+                    document
+                      .querySelector<HTMLInputElement>('dialog .studio-builder input:last-child')
+                      ?.focus(),
+                  )
+                }}
               >
-                Append value
+                {label}
               </button>
               <button
                 className="mini"
                 disabled={!values.length}
-                onClick={() => change(values.slice(0, -1))}
+                onClick={() => {
+                  change(values.filter((_, j) => j !== index))
+                  choose(Math.max(0, index - 1))
+                }}
               >
-                Remove last
+                Remove selected
               </button>
+              {values.length > 0 && (search || id === 'bstFind' || id === 'bstDel') && (
+                <button className="mini" onClick={() => set(parts[0] + ':' + values[index])}>
+                  {id === 'bstDel' ? 'Delete key' : 'Use as target'} {values[index]}
+                </button>
+              )}
+              {values.length > 0 &&
+                ['delete', 'listDel', 'listAdd', 'insert', 'cycleList'].includes(id) && (
+                  <button
+                    className="mini"
+                    onClick={() =>
+                      set(
+                        parts[0] +
+                          ':' +
+                          index +
+                          (['listAdd', 'insert'].includes(id)
+                            ? ' ' + (parts[1]?.trim().split(/\s+/)[1] || '0')
+                            : ''),
+                      )
+                    }
+                  >
+                    Use index {index}
+                  </button>
+                )}
             </div>
           )}
         </>
       )}
+    </div>
+  )
+}
+
+function Letters({ raw, set, selected }: { raw: string; set: (s: string) => void; selected?: number }) {
+  const [board, target] = raw.split(':')
+  const rows = board.trim().split(/\s+/)
+  const width = rows[0].length
+  if (!width || width > 4 || rows.length > 4 || rows.some((row) => row.length !== width)) return null
+  return (
+    <div
+      className="studio-builder"
+      style={{ gridTemplateColumns: 'repeat(' + width + ',minmax(0,1fr))' }}
+    >
+      {[...rows.join('')].map((v, i) => (
+        <input
+          key={i}
+          maxLength={1}
+          data-autofocus={selected === i || undefined}
+          aria-label={'Letter ' + i}
+          value={v === '_' ? '' : v}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) =>
+            set(
+              rows
+                .map((row, r) =>
+                  [...row].map((ch, c) => (r * width + c === i ? e.target.value || '_' : ch)).join(''),
+                )
+                .join(' ') +
+                ':' +
+                (target ?? ''),
+            )
+          }
+        />
+      ))}
     </div>
   )
 }

@@ -1,9 +1,11 @@
+import { activate, useCanvas, matrices } from './Workspace'
 import { useId } from 'react'
 import type { Frame, Cell } from '../algorithms/core'
 import type { Links } from '../algorithms/events'
 
 export const value = (x: Cell) => (x === Infinity ? '∞' : String(x))
 export function Chain({ links, previous }: { links: Links; previous?: Links }) {
+  const canvas = useCanvas()
   const marker = useId()
   const { nodes, pointers } = links
   const col = (i: number) => 60 + 112 * i
@@ -24,7 +26,7 @@ export function Chain({ links, previous }: { links: Links; previous?: Links }) {
           width={width}
           height="206"
           style={{ width }}
-          role="img"
+          role={canvas ? 'group' : 'img'}
           aria-label={nodes
             .map((p) => 'Node ' + p.id + ' value ' + p.value + ' points to ' + (p.next ?? 'null'))
             .join('. ')}
@@ -69,7 +71,14 @@ export function Chain({ links, previous }: { links: Links; previous?: Links }) {
             )
           })}
           {nodes.map(({ id, value }, i) => (
-            <g key={id} transform={`translate(${col(i)} 100)`}>
+            <g
+              key={id}
+              {...activate(
+                'Edit node ' + id + ', value ' + value,
+                canvas ? () => canvas.edit(id) : undefined,
+              )}
+              transform={`translate(${col(i)} 100)`}
+            >
               <rect
                 x="-34"
                 y="-24"
@@ -219,6 +228,7 @@ const descriptions: Record<string, string> = {
   edit: 'Prefix lengths',
 }
 export function Grid({ f }: { f: Frame }) {
+  const canvas = useCanvas()
   const id = f.event.algorithm
   if (id === 'chainMap' || id === 'probeMap')
     return (
@@ -300,13 +310,30 @@ export function Grid({ f }: { f: Frame }) {
               {row.map((x, j) => {
                 const hot = (!deps || f.event.kind !== 'read') && i === f.v.row && j === f.v.col
                 const dep = deps?.some(([r, c]) => r === i && c === j)
+                const write = canvas?.writes.get(i + ',' + j)
+                const editable = matrices.includes(id) || ['rat', 'sudoku', 'word'].includes(id)
+                const dest =
+                  canvas && editable
+                    ? () => canvas.edit(i * row.length + j)
+                    : canvas && write !== undefined
+                      ? () => canvas.jump(write, true)
+                      : undefined
+                const name = (hot ? 'Destination ' : dep ? 'Dependency ' : '') + value(x)
                 return (
                   <td
                     key={j}
                     data-col={j}
                     data-input={!!dep}
                     className={hot ? 'hot' : ''}
-                    aria-label={(hot ? 'Destination ' : dep ? 'Dependency ' : '') + value(x)}
+                    data-rejected={hot && f.event.kind === 'reject'}
+                    data-path={
+                      ['rat', 'word', 'maze'].includes(id) && (x === '●' || String(x).startsWith('✓'))
+                    }
+                    aria-label={name}
+                    {...activate(
+                      (editable ? 'Edit starting cell ' : 'Replay cell ') + i + ', ' + j + ' · ' + name,
+                      dest,
+                    )}
                   >
                     {value(x)}
                   </td>

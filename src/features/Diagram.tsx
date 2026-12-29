@@ -1,17 +1,29 @@
+import { activate, useCanvas, sourceIndex } from './Workspace'
+import { reorder, withoutVertex } from './inputTools'
 import { useMotion } from './motion'
 import { Chain, Auxiliary, Landmarks, Grid } from './Structures'
 import Network from './Network'
-import { useState } from 'react'
+import { useRef, useState, type PointerEvent } from 'react'
 import { Minus, Plus, Trash2 } from 'lucide-react'
 import { type Frame, type Graph, example, seq } from '../algorithms/core'
-export function GraphEditor({ g, set, id }: { id: string; g: Graph; set: (g: Graph) => void }) {
-  const [u, U] = useState(0),
-    [v, V] = useState(Math.min(1, g.n - 1)),
+export function GraphEditor({
+  g,
+  set,
+  id,
+  selected,
+}: {
+  selected?: number
+  id: string
+  g: Graph
+  set: (g: Graph) => void
+}) {
+  const [u, U] = useState(selected ?? 0),
+    [v, V] = useState(selected === 1 ? 0 : Math.min(1, g.n - 1)),
     [w, W] = useState(1)
   const weighted = ['prim', 'kruskal', 'dijkstra', 'bellman', 'floyd'].includes(id)
   const source = ['prim', 'bfs', 'dfs', 'dijkstra', 'bellman', 'floyd'].includes(id)
   const pair = ['bfs', 'dijkstra', 'bellman', 'floyd'].includes(id)
-  const [anchor, pick] = useState<number>()
+  const [anchor, pick] = useState<number | undefined>(selected)
   const match = (a: number, b: number) =>
     g.edges.findIndex(([x, y]) => (x === a && y === b) || (!g.directed && x === b && y === a))
   function toggle(i: number) {
@@ -22,12 +34,15 @@ export function GraphEditor({ g, set, id }: { id: string; g: Graph; set: (g: Gra
     set({ ...g, edges: j === -1 ? [...g.edges, [anchor, i, w]] : g.edges.filter((_, k) => k !== j) })
   }
   const opts = seq(g.n).map((i) => <option key={i}>{i}</option>)
-  function resize(n: number) {
-    if (n < 1 || n > 9) return
+  function replaceGraph(next: Graph) {
     pick(undefined)
     U(0)
-    V(Math.min(n - 1, 1))
-    set({
+    V(Math.min(1, next.n - 1))
+    set(next)
+  }
+  function resize(n: number) {
+    if (n < 1 || n > 9) return
+    replaceGraph({
       ...g,
       n,
       edges: g.edges.filter(([a, b]) => a < n && b < n),
@@ -38,26 +53,44 @@ export function GraphEditor({ g, set, id }: { id: string; g: Graph; set: (g: Gra
   return (
     <div className="stack">
       <div className="row wrap">
+        <button onClick={() => replaceGraph(example(id === 'topo'))}>Load example</button>
         <button
-          onClick={() => {
-            set(example(id === 'topo'))
-            pick(undefined)
-            U(0)
-            V(1)
-          }}
+          onClick={() =>
+            replaceGraph({
+              ...g,
+              n: 5,
+              source: 0,
+              target: 4,
+              edges: [
+                [0, 1, 2],
+                [1, 2, 3],
+                [2, 3, 1],
+                [3, 4, 2],
+              ],
+            })
+          }
         >
-          Load example
+          Path
         </button>
         <button
-          onClick={() => {
-            set({ ...g, edges: [] })
-            pick(undefined)
-            U(0)
-            V(Math.min(1, g.n - 1))
-          }}
+          onClick={() =>
+            replaceGraph({
+              ...g,
+              n: 5,
+              source: 0,
+              target: 4,
+              edges: [
+                [0, 1, 2],
+                [0, 2, 1],
+                [0, 3, 4],
+                [0, 4, 3],
+              ],
+            })
+          }
         >
-          Clear edges
+          Star
         </button>
+        <button onClick={() => replaceGraph({ ...g, edges: [] })}>Clear edges</button>
         <small>
           Nodes 0–{g.n - 1} · {g.edges.length} edges
         </small>
@@ -116,6 +149,16 @@ export function GraphEditor({ g, set, id }: { id: string; g: Graph; set: (g: Gra
           : 'From ' + anchor + ' · choose another vertex, or select it again to cancel.'}{' '}
         {weighted ? 'New edges use the weight below.' : ''}
       </small>
+      {anchor !== undefined && (
+        <div className="row wrap">
+          {source && <button onClick={() => set({ ...g, source: anchor })}>Start at {anchor}</button>}
+          {pair && <button onClick={() => set({ ...g, target: anchor })}>End at {anchor}</button>}
+          <button disabled={g.n === 1} onClick={() => replaceGraph(withoutVertex(g, anchor))}>
+            Delete vertex {anchor}
+          </button>
+          <small>Deleting renumbers later vertices and removes attached edges.</small>
+        </div>
+      )}
       <div className="edgelist">
         {g.edges.map(([a, b, x], i) => (
           <div className="row" key={i}>
@@ -124,11 +167,14 @@ export function GraphEditor({ g, set, id }: { id: string; g: Graph; set: (g: Gra
               <input
                 type="number"
                 aria-label={'Weight ' + a + ' to ' + b}
-                value={x}
+                value={Number.isNaN(x) ? '' : x}
                 min={-99}
                 max={99}
                 onChange={(e) =>
-                  set({ ...g, edges: g.edges.map((r, j) => (j === i ? [a, b, +e.target.value] : r)) })
+                  set({
+                    ...g,
+                    edges: g.edges.map((r, j) => (j === i ? [a, b, e.target.valueAsNumber] : r)),
+                  })
                 }
               />
             )}
@@ -150,7 +196,12 @@ export function GraphEditor({ g, set, id }: { id: string; g: Graph; set: (g: Gra
           {opts}
         </select>
         {weighted && (
-          <input type="number" aria-label="New weight" value={w} onChange={(e) => W(+e.target.value)} />
+          <input
+            type="number"
+            aria-label="New weight"
+            value={Number.isNaN(w) ? '' : w}
+            onChange={(e) => W(e.target.valueAsNumber)}
+          />
         )}
         <button
           disabled={u === v || match(u, v) !== -1}
@@ -186,6 +237,38 @@ export function Diagram({
   g?: Graph
 }) {
   const stage = useMotion(f, speed, animate, playing)
+  const canvas = useCanvas()
+  const drag = useRef<{ id: number; from: number; x: number; active: boolean } | undefined>(undefined)
+  const [drop, showDrop] = useState<number>()
+  const draggable = sort && canvas && !playing && canvas.index === 0
+  function position(event: PointerEvent<HTMLDivElement>) {
+    const target = document
+      .elementFromPoint(event.clientX, event.clientY)
+      ?.closest<HTMLElement>('[data-slot]')
+    if (target && event.currentTarget.contains(target)) return Number(target.dataset.slot)
+  }
+  function clearDrag() {
+    drag.current = undefined
+    showDrop(undefined)
+  }
+  function item(i: number) {
+    if (!canvas) return {}
+    const k = sourceIndex(canvas.d, canvas.input, f, i)
+    return activate('Edit value ' + f.values[i] + ' at index ' + i, () => canvas.edit(k))
+  }
+  function revisit(depth: number) {
+    if (!canvas) return
+    let j = canvas.index
+    while (
+      j > 0 &&
+      canvas.frames[j - 1].calls[depth] === f.calls[depth] &&
+      canvas.frames[j].calls.length > depth
+    ) {
+      if (canvas.frames[j].event.kind === 'call' && canvas.frames[j].calls.length === depth + 1) break
+      j--
+    }
+    canvas.jump(j, true)
+  }
   const id = f.event.algorithm
   const excluded = (i: number) =>
     (typeof f.v.lo === 'number' && typeof f.v.hi === 'number' && (i < f.v.lo || i > f.v.hi)) ||
@@ -204,9 +287,44 @@ export function Diagram({
         <Chain links={f.links} previous={previous?.links} />
       ) : sort ? (
         <>
+          {!f.values.length && <small>Empty sequence. Edit input to add a value.</small>}
           <div className="barport">
             <div
               className="bars"
+              onPointerDown={(e) => {
+                if (!draggable || !e.isPrimary || e.button !== 0 || drag.current) return
+                const from = position(e)
+                const port = e.currentTarget.parentElement!
+                if (
+                  from === undefined ||
+                  (e.pointerType === 'touch' && port.scrollWidth > port.clientWidth)
+                )
+                  return
+                drag.current = { id: e.pointerId, from, x: e.clientX, active: false }
+              }}
+              onPointerMove={(e) => {
+                const hold = drag.current
+                if (!hold || hold.id !== e.pointerId) return
+                if (!hold.active && Math.abs(e.clientX - hold.x) > 7) {
+                  hold.active = true
+                  e.currentTarget.setPointerCapture(e.pointerId)
+                }
+                if (hold.active) showDrop(position(e))
+              }}
+              onPointerLeave={() => {
+                if (!drag.current?.active) clearDrag()
+              }}
+              onPointerCancel={clearDrag}
+              onLostPointerCapture={clearDrag}
+              onPointerUp={(e) => {
+                const hold = drag.current
+                if (!hold || hold.id !== e.pointerId) return
+                clearDrag()
+                if (!draggable || !hold.active) return
+                const to = position(e)
+                if (to === undefined || to === hold.from) return
+                canvas.edit(to, reorder(f.values, hold.from, to).join(' '))
+              }}
               style={{
                 minWidth: f.values.length * (f.values.some((x) => String(x).length >= 3) ? 40 : 27),
               }}
@@ -214,7 +332,10 @@ export function Diagram({
               {f.values.map((v, i) => (
                 <div
                   key={i}
+                  data-slot={i}
+                  data-drop={drop === i}
                   className={'bar ' + state(i)}
+                  {...item(i)}
                   data-outside={excluded(i)}
                   data-pivot={f.v.pivotIndex === i}
                   data-boundary={f.v.boundary === i || (id === 'merge' && f.v.mid === i)}
@@ -258,7 +379,7 @@ export function Diagram({
             !!f.values.length && (
               <div className="cells">
                 {f.values.map((v, i) => (
-                  <div key={i} className={state(i)} data-outside={excluded(i)}>
+                  <div key={i} className={state(i)} {...item(i)} data-outside={excluded(i)}>
                     {labels(i) && <span className="index-pointer">{labels(i)}</span>}
                     <b data-origin={f.keys[i]}>{v}</b>
                     <small>{i}</small>
@@ -273,13 +394,21 @@ export function Diagram({
             <div className="row wrap calls">
               <small>Call stack</small>
               {f.calls.map((v, i) => (
-                <code key={i} data-moving={'call-' + i + '-' + v}>
+                <code
+                  key={i}
+                  data-current={i === f.calls.length - 1}
+                  {...activate('Revisit ' + v, canvas ? () => revisit(i) : undefined)}
+                  data-moving={'call-' + i + '-' + v}
+                >
                   {v}
                 </code>
               ))}
             </div>
           )}
         </>
+      )}
+      {!sort && !g && !f.tree && !f.values.length && !f.grid.length && !f.calls.length && !f.links && (
+        <small className="work-result">{f.text}</small>
       )}
       <Auxiliary f={f} />
       <Landmarks f={f} />

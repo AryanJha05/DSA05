@@ -1,3 +1,4 @@
+import { WorkspaceToolbar, Playback, workspaceTitle, CanvasActions, WorkspaceGuide } from './Workspace'
 import { LessonCodeSkeleton } from '../components/RouteSkeleton'
 import { studyView, studyViews } from '../components/loading-view'
 import { Hanoi, HanoiCode } from './Hanoi'
@@ -10,7 +11,7 @@ import { prepareMotion } from './motion'
 import { Missing, resolveTopic } from '../navigation'
 import { teaching } from '../data/teaching'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams, useParams } from 'react-router-dom'
+import { Link, useSearchParams, useParams, useLocation } from 'react-router-dom'
 import {
   ArrowLeftRight,
   BookOpen,
@@ -19,13 +20,7 @@ import {
   ChevronRight,
   Clipboard,
   Code2,
-  RotateCcw,
-  StepBack,
-  StepForward,
   Play,
-  Pause,
-  Shuffle,
-  PencilLine,
   Braces,
   Lightbulb,
   Clock3,
@@ -33,8 +28,6 @@ import {
   NotebookPen,
   ListChecks,
   Check,
-  Maximize2,
-  Minimize2,
   PanelRightClose,
   PanelRightOpen,
 } from 'lucide-react'
@@ -235,6 +228,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
     sort = d.module === 5,
     graph = d.module === 17
   const [params, setParams] = useSearchParams()
+  const { state } = useLocation()
   const options = studyViews
   const tab = studyView(params.toString(), learn)
   const strip = useRef<HTMLDivElement>(null)
@@ -254,7 +248,18 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
   }
   const [picker, Pick] = useState(false),
     [edit, Edit] = useState(false),
-    [input, Input] = useState(d.input),
+    [input, Input] = useState<string>(() => {
+      const carry = state?.labInput
+      if (d.module === 13 && typeof carry === 'string' && carry.length <= 160) {
+        try {
+          run(id, carry)
+          return carry
+        } catch {
+          return d.input
+        }
+      }
+      return d.input
+    }),
     [raw, Raw] = useState(input),
     [error, ErrorText] = useState(''),
     [g, G] = useState(example(id === 'topo')),
@@ -293,6 +298,8 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
     if (!full || !study.current) return
     const el = study.current
     const prev = document.activeElement
+    const scroll = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const nodes: HTMLElement[] = []
     for (let node: HTMLElement | null = el; node && node !== document.body; node = node.parentElement) {
       for (const child of Array.from(node.parentElement?.children ?? []))
@@ -308,6 +315,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
     }
     el.focus({ preventScroll: true })
     return () => {
+      document.body.style.overflow = scroll
       nodes.forEach((n) => (n.inert = false))
       if (prev instanceof HTMLElement) prev.focus({ preventScroll: true })
     }
@@ -386,7 +394,9 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
       if (
         tab !== 'Visualization' ||
         document.querySelector('dialog[open]') ||
-        (e.target as HTMLElement).closest('button,input,select,textarea,a,[contenteditable]')
+        (e.target as HTMLElement).closest(
+          'button,input,select,textarea,a,[contenteditable],[role="button"],summary',
+        )
       )
         return
       if (e.code === 'Space') {
@@ -422,6 +432,29 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
       if (edit) ErrorText((e as Error).message)
       else Notice((e as Error).message)
     }
+  }
+  const [selection, selectInput] = useState<number>()
+  function openEditor(index?: number, draft?: string) {
+    PlayNow(false)
+    selectInput(index)
+    Raw(draft ?? input)
+    Draft(g)
+    ErrorText('')
+    Edit(true)
+  }
+  function regenerate() {
+    if (graph) {
+      const graphValue = example(id === 'topo')
+      graphValue.edges = graphValue.edges.filter(() => Math.random() > 0.17)
+      graphValue.edges.forEach((e) => (e[2] = 1 + Math.floor(Math.random() * 9)))
+      apply(input, graphValue)
+    } else if (exercise) {
+      const row = Array.from(
+        { length: exercise.module === 2 ? 9 : 7 },
+        () => Math.floor(Math.random() * 19) - 9,
+      ).join(' ')
+      apply(row + (exercise.module === 2 ? ':3' : ''), g)
+    } else apply(randomInput(d), g)
   }
   const icons = [ChartNoAxesColumn, BookOpen, ListChecks, ArrowLeftRight, Code2, Layers3, NotebookPen]
   function changeLanes(second: string, additional = '') {
@@ -563,71 +596,17 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
             ref={container}
             style={{ '--size': size + '%' } as React.CSSProperties}
           >
-            <div className="card player">
-              <div className="cardhead">
-                <h2 className="paneltitle">
-                  <ChartNoAxesColumn />
-                  {hanoi
-                    ? 'Hanoi studio'
-                    : sort
-                      ? 'Array visualization'
-                      : graph
-                        ? 'Graph studio'
-                        : f.tree
-                          ? 'Tree studio'
-                          : 'Execution state'}
-                </h2>
-                <div className="row tight">
-                  <button
-                    className="mini"
-                    title="Random input"
-                    aria-label="Random input"
-                    onClick={() => {
-                      if (graph) {
-                        const graphValue = example(id === 'topo')
-                        graphValue.edges = graphValue.edges.filter(() => Math.random() > 0.17)
-                        graphValue.edges.forEach((e) => (e[2] = 1 + Math.floor(Math.random() * 9)))
-                        apply(input, graphValue)
-                      } else if (exercise) {
-                        const row = Array.from(
-                          { length: exercise.module === 2 ? 9 : 7 },
-                          () => Math.floor(Math.random() * 19) - 9,
-                        ).join(' ')
-                        apply(row + (exercise.module === 2 ? ':3' : ''), g)
-                      } else apply(randomInput(d), g)
-                    }}
-                  >
-                    <Shuffle />
-                    <span>Random input</span>
-                  </button>
-                  {!hanoi && (
-                    <button
-                      className="mini"
-                      aria-label="Edit input"
-                      onClick={() => {
-                        PlayNow(false)
-                        Raw(input)
-                        Draft(g)
-                        ErrorText('')
-                        Edit(true)
-                      }}
-                    >
-                      <PencilLine />
-                      <span>Edit input</span>
-                    </button>
-                  )}{' '}
-                  <button
-                    className="plain"
-                    aria-label={full ? 'Exit fullscreen' : 'Fullscreen'}
-                    onClick={() => {
-                      Full(!full)
-                      Zoom(1)
-                    }}
-                  >
-                    {full ? <Minimize2 /> : <Maximize2 />}
-                  </button>
-                </div>
-              </div>
+            <div className="card player" data-activity={id} data-family={d.module}>
+              <WorkspaceToolbar
+                title={workspaceTitle(d)}
+                random={regenerate}
+                edit={hanoi ? undefined : () => openEditor()}
+                full={full}
+                toggle={() => {
+                  Full(!full)
+                  Zoom(1)
+                }}
+              />
               {other && (
                 <div className="studio-compare row wrap space">
                   <small>Same input · one recorded step per lane · counts, not timings</small>
@@ -643,6 +622,17 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                     End comparison
                   </button>
                 </div>
+              )}
+              {!other && (
+                <WorkspaceGuide
+                  d={d}
+                  input={input}
+                  frames={frames}
+                  index={i}
+                  jump={jump}
+                  edit={openEditor}
+                  playing={playing}
+                />
               )}
               <div
                 className="studio-viewport"
@@ -718,16 +708,26 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                       configure={(value) => apply(value, g)}
                     />
                   ) : (
-                    <Diagram
-                      speed={speed}
+                    <CanvasActions
+                      d={d}
+                      input={input}
+                      frames={frames}
+                      index={i}
+                      jump={jump}
+                      edit={openEditor}
                       playing={playing}
-                      animate={animate && !skip}
-                      f={f}
-                      previous={frames[i - 1]}
-                      sort={sort}
-                      g={graph ? g : undefined}
-                      list={d.module === 10}
-                    />
+                    >
+                      <Diagram
+                        speed={speed}
+                        playing={playing}
+                        animate={animate && !skip}
+                        f={f}
+                        previous={frames[i - 1]}
+                        sort={sort}
+                        g={graph ? g : undefined}
+                        list={d.module === 10}
+                      />
+                    </CanvasActions>
                   )}
                 </div>
               </div>
@@ -763,77 +763,16 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                   </label>
                 )}
               </div>
-              <div
-                className="controls stack"
-                onFocus={() => {
-                  if (animate) prepareMotion()
-                }}
-                onPointerEnter={() => {
-                  if (animate) prepareMotion()
-                }}
-              >
-                <div className="row timeline">
-                  <small>
-                    Step <b>{i + 1}</b> / {last + 1}
-                  </small>
-                  <input
-                    aria-label="Timeline"
-                    type="range"
-                    min={0}
-                    max={last}
-                    value={i}
-                    onChange={(e) => jump(+e.target.value, true)}
-                    style={{ '--fill': (last ? (i / last) * 100 : 100) + '%' } as React.CSSProperties}
-                  />
-                </div>
-                <div className="row space transport">
-                  <button
-                    aria-label="Restart"
-                    title="Restart"
-                    className="plain"
-                    onClick={() => jump(0, true)}
-                  >
-                    <RotateCcw />
-                  </button>
-                  <div className="row">
-                    <button
-                      aria-label="Previous step"
-                      className="plain"
-                      disabled={!i}
-                      onClick={() => jump(i - 1)}
-                    >
-                      <StepBack fill="currentColor" />
-                    </button>
-                    <button
-                      className="primary play"
-                      aria-label={playing ? 'Pause' : 'Play'}
-                      onClick={play}
-                    >
-                      {playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" />}
-                      {playing ? 'Pause' : 'Play'}
-                    </button>
-                    <button
-                      aria-label="Next step"
-                      className="plain"
-                      disabled={i >= last}
-                      onClick={() => jump(i + 1)}
-                    >
-                      <StepForward fill="currentColor" />
-                    </button>
-                  </div>
-                  <select
-                    aria-label="Playback speed"
-                    value={speed}
-                    onChange={(e) => Speed(+e.target.value)}
-                  >
-                    {[0.25, 0.5, 1, 1.5, 2, 4].map((n) => (
-                      <option key={n} value={n}>
-                        {n}×
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+              <Playback
+                index={i}
+                last={last}
+                jump={jump}
+                playing={playing}
+                play={play}
+                speed={speed}
+                setSpeed={Speed}
+                animate={animate}
+              />
             </div>
             {!wide && !other && (
               <>
@@ -1050,7 +989,7 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
       {edit && (
         <Dialog title={graph ? 'Edit graph' : 'Edit input'} close={() => Edit(false)}>
           {graph ? (
-            <GraphEditor id={id} g={draft} set={Draft} />
+            <GraphEditor id={id} g={draft} set={Draft} selected={selection} />
           ) : (
             <>
               <label className="stack">
@@ -1059,9 +998,14 @@ function Workspace({ d, learn }: { d: Algorithm; learn: boolean }) {
                     ? 'Values in row order : columns'
                     : 'Keys to count'
                   : formats[id] || (d.input.includes(':') ? 'Input : target' : 'Input values')}
-                <input maxLength={160} value={raw} onChange={(e) => Raw(e.target.value)} autoFocus />
+                <input
+                  maxLength={160}
+                  value={raw}
+                  onChange={(e) => Raw(e.target.value)}
+                  data-autofocus={selection === undefined || undefined}
+                />
               </label>
-              <Builder d={d} raw={raw} set={Raw} />
+              <Builder d={d} raw={raw} set={Raw} selected={selection} />
               {d.module >= 13 && d.module <= 16 && (
                 <div className="row wrap">
                   <button onClick={() => Raw(d.input)}>Reset example</button>
