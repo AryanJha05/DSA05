@@ -18,7 +18,7 @@ export function Dialog({
     el.querySelector<HTMLInputElement>('input[data-autofocus]')?.focus()
     return () => {
       el.close()
-      if (previous instanceof HTMLElement && previous.isConnected)
+      if ((previous instanceof HTMLElement || previous instanceof SVGElement) && previous.isConnected)
         previous.focus({ preventScroll: true })
     }
   }, [])

@@ -804,7 +804,7 @@ function LessonOrStudio({
         <>
           <div className="split sk-split" style={{ '--size': '65%' } as CSSProperties}>
             <div className="card player sk-player">
-              <div className="cardhead">
+              <div className="cardhead work-toolbar">
                 <S width="44%" height={20} />
                 <div className="row tight">
                   <S width={32} height={36} />
@@ -812,6 +812,11 @@ function LessonOrStudio({
                   <S width={28} height={32} />
                 </div>
               </div>
+              {!hanoi && (
+                <div className="work-guide">
+                  <S width="56%" height={13} />
+                </div>
+              )}
               <div className="studio-viewport">
                 <div className="studio-scale">
                   {hanoi ? <HanoiStageSkeleton /> : <Canvas family={family} />}

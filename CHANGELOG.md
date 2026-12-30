@@ -6,6 +6,8 @@ This history follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). T
 
 ### Added
 
+- The [visualization workspace](docs/UNIFIED_VISUALIZATION_SYSTEM.md) shares playback and input tools across the labs. Select values, edit a graph from a vertex, inspect a subtree or replay a DP cell.
+
 - A learner dashboard with study paths and local activity summaries, editable spatial labs and a reversible [Hanoi studio](docs/PHASE_23_HANOI_VISUALIZATION.md) with a separate manual challenge.
 - 2,969 additional attributed practice links, bringing the offline catalog to 4,640 records across seven platforms.
 - 68 additional manually curated tree, BST and graph practice links, bringing the catalog to 4,708 records.

@@ -1,3 +1,4 @@
+import { useCanvas, sourceIndex } from './Workspace'
 import { useId, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Focus, Minus, Plus, RotateCcw } from 'lucide-react'
 import type { Frame, Graph } from '../algorithms/core'
@@ -10,12 +11,33 @@ export default function Network({ f, g }: { f: Frame; g?: Graph }) {
     bst = id.startsWith('bst'),
     heap = id.startsWith('heap'),
     trie = id.startsWith('trie')
+  const canvas = useCanvas()
+  const [selected, pick] = useState<{ key: number; run: Frame[] }>()
+  const root = canvas && selected?.run === canvas.frames ? f.keys.indexOf(selected.key) : -1
+  const branch = new Set<number>()
+  function descend(i: number) {
+    if (branch.has(i)) return
+    branch.add(i)
+    for (const [a, b] of f.edges) if (a === i) descend(b)
+  }
+  if (root >= 0) descend(root)
+  const parent = f.edges.find(([, b]) => b === root)?.[0]
+  function select(i: number) {
+    if (!canvas) return
+    if (g) {
+      canvas.edit(i)
+      return
+    }
+    if (canvas.playing) canvas.jump(canvas.index, true)
+    pick(root === i ? undefined : { key: f.keys[i], run: canvas.frames })
+  }
   const [mode, layout] = useState<Layout>(g?.directed ? 'Directed' : 'Layers')
   const [custom, place] = useState<Record<number, Point>>({})
   const [zoom, scale] = useState(1),
     [pan, center] = useState(origin)
   const marker = 'tip' + useId().replaceAll(':', '')
-  const drag = useRef(new Map<number, { p: Point; i: number }>())
+  const suppressClick = useRef(false)
+  const drag = useRef(new Map<number, { p: Point; i: number; start: Point; moved: boolean }>())
   const model = useMemo(() => (g ? graphPoints(g, mode) : treePoints(f, bst)), [g, mode, f, bst])
   const box = bounds(model)
   const points = model.map((pt, i) => custom[i] ?? pt)
@@ -53,15 +75,18 @@ export default function Network({ f, g }: { f: Frame; g?: Graph }) {
     if (!mat) return
     const pt = { x: e.clientX, y: e.clientY }
     const peer = [...drag.current.values()].find((h) => h !== held)
+    if (distance(held.start, pt) > 5) held.moved = true
     if (peer) {
+      held.moved = peer.moved = true
       const distanceBefore = distance(peer.p, held.p)
       if (distanceBefore > 12) scale((z) => clamp((z * distance(peer.p, pt)) / distanceBefore, 0.6, 4))
-    } else {
+    } else if (held.moved) {
       const dx = (pt.x - held.p.x) / mat.a,
         dy = (pt.y - held.p.y) / mat.d
       if (g && held.i >= 0) move(held.i, dx, dy)
       else shift(-dx, -dy)
     }
+    if (held.moved) suppressClick.current = true
     held.p = pt
   }
   const weighted = ['prim', 'kruskal', 'bellman', 'dijkstra', 'floyd'].includes(id)
@@ -172,13 +197,19 @@ export default function Network({ f, g }: { f: Frame; g?: Graph }) {
         onPointerDown={(e) => {
           if (e.button !== 0) return
           const node = (e.target as Element).closest('[data-vertex]')
+          suppressClick.current = drag.current.size > 0
+          for (const held of drag.current.values()) held.moved = true
           drag.current.set(e.pointerId, {
+            start: { x: e.clientX, y: e.clientY },
+            moved: drag.current.size > 0,
             p: { x: e.clientX, y: e.clientY },
             i: node ? Number(node.getAttribute('data-vertex')) : -1,
           })
-          e.currentTarget.setPointerCapture(e.pointerId)
+          const capture = node ?? e.currentTarget
+          capture.setPointerCapture(e.pointerId)
         }}
         onPointerMove={pointer}
+        onPointerUp={(e) => drag.current.delete(e.pointerId)}
         onLostPointerCapture={(e) => drag.current.delete(e.pointerId)}
         onPointerCancel={(e) => drag.current.delete(e.pointerId)}
       >
@@ -204,6 +235,7 @@ export default function Network({ f, g }: { f: Frame; g?: Graph }) {
           )
           const active = on || rev || (!g && f.active.includes(b))
           const trace = f.parents?.[b] === a || (!g?.directed && f.parents?.[a] === b)
+          const related = branch.has(b) && (branch.has(a) || a === parent)
           const wire = arcs[i]
           const name = f.keys[a] + '-' + f.keys[b]
           return (
@@ -214,8 +246,17 @@ export default function Network({ f, g }: { f: Frame; g?: Graph }) {
                 data-selected={chosen}
                 d={wire.path}
                 fill="none"
-                stroke={chosen ? 'var(--good)' : trace ? 'var(--bar)' : 'var(--muted)'}
-                strokeWidth={chosen ? 4 : trace ? 2.8 : 1.7}
+                data-branch={related}
+                stroke={
+                  related
+                    ? 'var(--gold)'
+                    : chosen
+                      ? 'var(--good)'
+                      : trace
+                        ? 'var(--bar)'
+                        : 'var(--muted)'
+                }
+                strokeWidth={related || chosen ? 4 : trace ? 2.8 : 1.7}
                 strokeOpacity={chosen || trace ? 1 : 0.8}
                 markerEnd={g?.directed ? 'url(#' + marker + ')' : undefined}
               />
@@ -281,16 +322,26 @@ export default function Network({ f, g }: { f: Frame; g?: Graph }) {
             <g
               key={f.keys[i]}
               data-vertex={i}
-              role="group"
+              role={canvas ? 'button' : 'group'}
+              data-branch={branch.has(i)}
+              aria-pressed={!g && canvas ? root === i : undefined}
+              onClick={(e) => {
+                if (e.detail === 0 || !suppressClick.current) select(i)
+              }}
               transform={`translate(${x} ${y})`}
-              tabIndex={g ? 0 : undefined}
+              tabIndex={canvas || g ? 0 : undefined}
               aria-label={
                 'Node ' +
                 f.values[i] +
-                (tag ? ' · ' + tag : '') +
+                (tag ? ' ' + tag : '') +
                 (hot ? ' · active' : done ? ' · visited' : '')
               }
               onKeyDown={(e) => {
+                if (canvas && (e.key === ' ' || e.key === 'Enter')) {
+                  e.preventDefault()
+                  e.stopPropagation()
+                  select(i)
+                }
                 if (g && e.key.startsWith('Arrow')) {
                   e.preventDefault()
                   e.stopPropagation()
@@ -303,8 +354,8 @@ export default function Network({ f, g }: { f: Frame; g?: Graph }) {
                 <circle
                   r="23"
                   data-active={hot}
-                  stroke={tone}
-                  strokeWidth={hot ? 3.8 : 2.3}
+                  stroke={branch.has(i) || i === parent ? 'var(--gold)' : tone}
+                  strokeWidth={root === i ? 5 : hot ? 3.8 : 2.3}
                   fill={hot ? 'var(--tint)' : 'var(--panel)'}
                 />
                 <text
@@ -319,7 +370,7 @@ export default function Network({ f, g }: { f: Frame; g?: Graph }) {
                 </text>
                 {tag && (
                   <text y="43" paintOrder="stroke" stroke="var(--surface)" strokeWidth={7}>
-                    {tag}
+                    {' ' + tag}
                   </text>
                 )}
               </g>
@@ -328,6 +379,23 @@ export default function Network({ f, g }: { f: Frame; g?: Graph }) {
         })}
       </svg>
       <div className="atlas-info">
+        {canvas && root >= 0 && (
+          <div className="row wrap branch-info">
+            <small role="status">
+              {parent !== undefined ? 'Parent ' + f.values[parent] + ' → ' : 'Root '}
+              {f.values[root]} · {branch.size - 1} descendants
+            </small>
+            <button
+              className="mini"
+              onClick={() => canvas.edit(sourceIndex(canvas.d, canvas.input, f, root))}
+            >
+              {trie ? 'Edit words' : 'Edit value'}
+            </button>
+            <button className="mini" onClick={() => pick(undefined)}>
+              Clear selection
+            </button>
+          </div>
+        )}
         {g && (
           <small>
             {caption}
